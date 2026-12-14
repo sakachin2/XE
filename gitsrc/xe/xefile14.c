@@ -1,4 +1,4 @@
-//*CID://+vbBuR~:                             update#=  457;       //~vbBuR~
+//*CID://+vbBuR~:                             update#=  459;       //~vbBuR~
 //*************************************************************
 //*xefile14.c*                                                     //~v54dR~
 //* fileload ,filefindopen/filegetline                             //~v54dR~
@@ -456,7 +456,7 @@ static char Stlineno []="*******|";
     int rc_seek=0;                                                 //~vaz1I~
     int rc2;                                                       //~vb7eI~
 //****************************
-    UTRACEP("%s:entry Ppfile=%s,Pfullpath=%s\n",UTT,Ppfile,Pfullpath);//+vbBuR~
+    UTRACEP("%s:entry Ppfile=%s,Pfullpath=%s\n",UTT,Ppfile,Pfullpath);//~vbBuR~
     opt2=Pfkinisw & FLO2_OPT2;                                     //~v76mI~
     Pfkinisw &= FLO2_FKINI;                                        //~v76mI~
 	*Pppfh=pfh=UALLOCC(1,UFILEHSZ);                             //~v04dR~
@@ -2129,7 +2129,7 @@ static UCHAR Slasteol=0;         //latest line eol                 //~v42yR~
     plh->ULHeolid=(UCHAR)EOLID2LEN(eolid);                         //~v50tR~
 //  plh->ULHmflinetype=mflinetype;                                 //~vaz1R~
     plh->ULHmflinetype=(UCHAR)mflinetype;                          //~vaz1I~
-    UTRACEP("%s:lineno=%d,len=%d,eolid=%d,eolidid=0x%02x,mflinetype=%02x\n",UTT,Pline,len,plh->ULHeolid,plh->ULHeolidid,mflinetype);//~vbBuR~
+    UTRACER("lineno=%d,len=%ld,eolid=%d,eolidid=0x%02x,mflinetype=%02x",Pline,len,plh->ULHeolid,plh->ULHeolidid,mflinetype);//+vbBuR~
 	memcpy(plh->ULHdata,Gfilebuff,(UINT)len);
 	if (Ssplitsw)                                               //~5107I~
 		UCBITON(plh->ULHflag2,ULHF2SPLIT1);                     //~5107I~

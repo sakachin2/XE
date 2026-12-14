@@ -1,9 +1,10 @@
-//*CID://+v6u9R~:                             update#=   21;       //+v6u9R~
+//*CID://+v7h3R~:                             update#=   23;       //~v7h3R~
 //*************************************************************    //~8308I~
 //*uregex.c                                                        //~8308I~
 //gnu regex 2.7 compile ****                                       //~v5mhM~
 //*************************************************************    //~8308I~
-//v6u9:140408 (Win)use UNICODE Api using special filename fmt.     //+v6u9I~
+//v7h3:260429 Axe:compile warning                                  //~v7h3I~
+//v6u9:140408 (Win)use UNICODE Api using special filename fmt.     //~v6u9I~
 //v6a0:110520 Android porting(-DARM)                               //~v6a0I~
 //v5mM:080723 (VC8)compile err,because errcode is typedef name     //~v5mMI~
 //v5mn:080323 regex GCC support                                    //~v5mnI~
@@ -21,14 +22,16 @@
 #include <malloc.h>                                                //~8308I~
 //**************************                                       //~v5mkI~
 //**************************                                       //~8308I~
-#ifdef W32                                                         //+v6u9I~
-	#define NO_MACRO_REDIRECT //for ulibdefw.h macro redirection   //+v6u9I~
-#endif                                                             //+v6u9I~
+#ifdef W32                                                         //~v6u9I~
+	#define NO_MACRO_REDIRECT //for ulibdefw.h macro redirection   //~v6u9I~
+#endif                                                             //~v6u9I~
 #include <ulib.h>                                                  //~8308I~
 //**************************                                       //~8308I~
-#define bool       long                                            //~8308I~
-#define true       TRUE                                            //~8308I~
-#define false      FALSE                                           //~8308I~
+#ifndef ARM      //already in ndk30/../stdbool.h                   //+v7h3I~
+#define bool       long                                            //+v7h3R~
+#define true       TRUE                                            //+v7h3R~
+#define false      FALSE                                           //+v7h3R~
+#endif                                                             //+v7h3I~
 //#ifdef OS2                                                       //~v5mnR~
 #if defined(LNX)||defined(W32)                                     //~v5mnI~
 	#ifdef ARM                                                     //~v6a0I~

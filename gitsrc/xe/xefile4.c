@@ -1,9 +1,10 @@
-//*CID://+vbw4R~:                             update#=  212;       //+vbw4R~
+//*CID://+vbG7R~:                             update#=  216;       //~vbG7R~
 //*************************************************************
 //*xefile4.c*                                                      //~v0enR~
 //**changeid,cid clear/shift                                       //~v0drR~
 //*************************************************************
-//vbw4:221206 space was allowd for cid prefix from old version     //+vbw4I~
+//vbG7:261016 githubPatch#5:                                       //~vbG7I~
+//vbw4:221206 space was allowd for cid prefix from old version     //~vbw4I~
 //vbw3:221205 accept cidtype by unicode fo cid on/clear cmd        //~vbw3I~
 //vbw2:221205 (Bug of vbv6)cid on cmd for ext:unicode file,could not set non unicode cid//~vbw2I~
 //vbw1:221205 (Bug of vbv6)cid chk match by data only. have to chk dbcs for DD fmt//~vbw1I~
@@ -332,6 +333,9 @@ int filegetcid(PUFILEH Ppfh,int Popt,UCHAR *Ppostfix,UCHAR **Ppcid)//~v0avR~
 //static UCHAR  Scid[LINECIDLEN+1];                                //~v09FR~
     UCHAR  cidwk[LINECIDLENMAX+1];                                 //~v09FI~
 	struct tm* plocaltime;       //local time
+#ifdef UNX                                                         //+vbG7I~
+	struct tm wktm;                                                //~vbG7I~
+#endif                                                             //+vbG7I~
 	time_t stck;                 //stck value
 	UCHAR  *pc;                                                 //~5308R~
 //  int cidtype;                                                   //~v09rR~
@@ -390,7 +394,11 @@ int filegetcid(PUFILEH Ppfh,int Popt,UCHAR *Ppostfix,UCHAR **Ppcid)//~v0avR~
         {                                     //v012            //~5611I~
 //  	pcidtbl=Scidtbl+(int)Ppfh->UFHcidtype-1;                   //~v09FR~
     	time(&stck);                                            //~5308R~
-    	plocaltime=localtime(&stck);                            //~5308R~
+#ifdef UNX                                                         //+vbG7I~
+    	plocaltime=localtime_r(&stck,&wktm);                       //+vbG7M~
+#else                                                              //+vbG7I~
+      	plocaltime=localtime(&stck);                            //~5308R~
+#endif                                                             //+vbG7I~
 //    	sprintf(cidwk,pcidtbl->CIDTcidfmt,                         //~v09FR~
       	sprintf(cidwk,Sciddatefmt,                                 //~v09FI~
     			plocaltime->tm_year%10,                         //~5310R~
@@ -671,13 +679,13 @@ int filetoplinecid(PUFILEH Ppfh)                                   //~v0avI~
     	if (swutf8file)                                            //~vbv6I~
         {                                                          //~vbv6I~
         	if (!pcd0)	//before DDfmt, if after , continue to next chk//~vbv6I~
-//      		if (*pc>0x20 && *pc<0x7f) //ascii                  //~vbv6I~//+vbw4R~
-        		if (*pc>=0x20 && *pc<0x7f) //ascii                 //+vbw4I~
+//      		if (*pc>0x20 && *pc<0x7f) //ascii                  //~vbv6I~//~vbw4R~
+        		if (*pc>=0x20 && *pc<0x7f) //ascii                 //~vbw4I~
 		    	    swValid=1;                                     //~vbv6I~
         }                                                          //~vbv6I~
         else                                                       //~vbv6I~
-//  	if (*pc>0x20 && *pc<0x7f) //ascii                      //~vbv6R~//+vbw4R~
-    	if (*pc>=0x20 && *pc<0x7f) //ascii                         //+vbw4I~
+//  	if (*pc>0x20 && *pc<0x7f) //ascii                      //~vbv6R~//~vbw4R~
+    	if (*pc>=0x20 && *pc<0x7f) //ascii                         //~vbw4I~
 	        swValid=1;                                         //~vbv6R~
     }                                                              //~vbv6I~
     fixCIDpos=0;                                                   //~vbv6I~

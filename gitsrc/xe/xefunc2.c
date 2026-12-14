@@ -1,8 +1,11 @@
-//*CID://+vbC0R~:                             update#=  561;       //~vbC0R~
-//************************************************************* //~5428I~
-//* xefunc2.c
-//*        func_char,quit,term,exit,reset,retrieve,help,key,exe    //~v55nR~
-//*************************************************************
+//*CID://+vbGMR~:                             update#=  618;       //~vbGKR~//~vbGMR~
+//************************************************************* //~5428I~       
+//* xefunc2.c                                                                   
+//*        func_char,quit,term,exit,reset,retrieve,help,key,exe    //~v55nR~    
+//*************************************************************                 
+//vbGM:261209 support \uxxxx format for shortcut string            //~vbGMI~
+//vbGK:261206 sortcut key utf8 input support                       //~vbGKI~
+//vbF0:260430 Axe warning                                          //~vbF0I~    
 //vbC0:241220 (gxe) add help dir for gxehome( home2gxe is ok because doc have html help)//~vbC0I~
 //vbAt:240704 (Bug)find -cont should be used in exe cmd file. If not save plh pos may cause 0c4//~vbAtI~
 //vc60 2023/08/03 mediaview as openWith                            //~vc60I~
@@ -199,6 +202,7 @@
 #include <ucvucs.h>                                                //~va3JI~
 #include <ukbd.h>                                                  //~va3JI~
 #include <ufilew.h>                                                //~vavkI~
+#include <utf.h>                                                   //~vbGKI~
                                                                 //~5114I~
 #include "xe.h"
 #include "xescr.h"
@@ -207,6 +211,7 @@
 #include "xefunc.h"
 #include "xefunc2.h"                                            //~5114I~
 #include "xefunct.h"                                               //~v705I~
+#include "xefunct2.h"                                              //~vbGKI~
 #include "xefile.h"                                             //~5318R~
 #include "xefile14.h"                                              //~vbi3I~
 #include "xefile3.h"                                            //~5423R~
@@ -276,6 +281,10 @@ static int    Sretreivecmdtype=0;                                  //~v670I~
                                                                 //~v020I~
 static int    Sstackctsw=0;                                        //~va1rI~
 static int    Suscentryno=0;                                       //~vbi3I~
+char static  Skeystrct[MAXCOLUMN],Skeystrdbcs[MAXCOLUMN],Skeystru8[MAXCOLUMN*MAX_MBCSLEN];//~vbGKR~
+char static  Skeystrdata[MAXCOLUMN];                               //~vbGKI~
+int  static  Skeystru8len,Skeystru8next,Skeystrlcnext;             //~vbGKR~
+                                                                   //~vbGKI~
 //**************************************************               //~v0hmI~
 int funcretrieve(PUCLIENTWE Ppcw,int Pdest);                    //~v04hR~
 int  funcinhibitkey2(int Pchar);                                   //~v218R~
@@ -310,6 +319,9 @@ FILE *funcexelogopenclose(int Popt,char *Pcomment);                //~v77KI~
 #else                                                              //~va3JI~
 	#define KEYDATAUPC_ISUCS(upch) ((upch)=='U')                   //~va3JI~
 #endif                                                             //~va3JI~
+int func_key_utf8(int Popt,PUCLIENTWE Ppcw,char *Ppc);             //~vbGKR~
+int func_key_utf8_get1st(int Popt,PUCLIENTWE Ppcw);                //~vbGKI~
+//int cvUxxxxToUtf8(int Popt,char *Pinp,int Plen,char *Pout,int Pbuffsz,int *Ppoutlen);//~vbGMR~
 //**************************************************               //~va3JI~
 //*odd number hex digit                                            //~va3JI~
 //**************************************************               //~va3JI~
@@ -1007,6 +1019,8 @@ int func_key(PUCLIENTWE Ppcw)                                      //~v0inI~
 	int rc,keytype;                                                //~v0inR~
 	UCHAR savecmd[sizeof(Gcmdbuff)];   //null term and long cmd id on offs=1//~v0inI~
 //****************************                                     //~v0inI~
+    UTRACER("UCWparm=%s",Ppcw->UCWparm);                           //~vbF0I~
+    UTRACER("Gcmdbuff=%s",Gcmdbuff);                               //~vbF0I~
  	if (!(pc=Ppcw->UCWparm))				//parm exist           //~v0inI~
     	return errmissing();                                       //~v0inR~
     if (Ppcw->UCWopdno>1)                                          //~v0inR~
@@ -1014,6 +1028,12 @@ int func_key(PUCLIENTWE Ppcw)                                      //~v0inI~
 	memcpy(savecmd,Gcmdbuff,sizeof(savecmd));                                    //to remain data on cmd line//~v0inR~
     *Gcmdbuff=0;			//for kbdproc,bypass UCWKTCMD set      //~v0inI~
     pc=Ppcw->UCWopdpot;	//enclosing qutation drop data             //~v48iR~
+  if (func_key_utf8(0,Ppcw,pc))	//if not ut8 string                //~vbGKR~
+  {                                                                //~vbGKI~
+    rc=0;                                                          //~vbGKI~
+  }                                                                //~vbGKI~
+  else                                                             //~vbGKI~
+  {                                                                //~vbGKI~
     for (rc=0;*pc;pc++)                                            //~v0inR~
     {                                                              //~v0inI~
 		inputc[0]=*pc;                                             //~v0inR~
@@ -1029,6 +1049,7 @@ int func_key(PUCLIENTWE Ppcw)                                      //~v0inI~
 			keytype=UCWKTSBCS;		//sbcs                         //~v0inR~
         }                                                          //~v0inI~
         Ppcw->UCWkeyshift=0;		//no need shift,bypss search   //~v0inI~
+        UTRACER("keytype=%d,inputc=%02x%02x%02x",keytype,inputc[0],inputc[1],inputc[2]);//~vbF0I~
 		if (rc=funccall(keytype,inputc,Ppcw),rc)                   //~v0inR~
         	break;                                                 //~v0inR~
         if (UCBITCHK(Gprocstatus,GPROCSCSRRIGHT|GPROCSCSRDOWN))    //~v0inR~
@@ -1038,7 +1059,9 @@ int func_key(PUCLIENTWE Ppcw)                                      //~v0inI~
             	break;                                             //~v0inI~
         }                                                          //~v0inI~
 	}                                                              //~v0inI~
+  }                                                                //~vbGKI~
 	memcpy(Gcmdbuff,savecmd,sizeof(savecmd));                                    //to remain data on cmd line//~v0inI~
+    UTRACER("exit rc=%d",rc);                                      //~vbGKI~
     return rc;                                                     //~v0inI~
 }//func_key                                                        //~v0inI~
                                                                    //~v0inI~
@@ -1511,15 +1534,15 @@ int func_help(PUCLIENTWE Ppcw)                                  //~5428I~
     {                                                              //~v71AM~
 #ifdef LNX                                                         //~v71CI~
     	uerrmsg("%s not found. \"%cHD\" cmd-line-parm,Env-Var \"%s\",%s%c%s,%s,%s,%s,%s was searched.",//~v71CR~//~vbC0R~
-                "%s が見つかりません。\"%cHD\"コマンドラインパラメータ,\"%s\" 環境変数, %s%c%s,%s,%s,%s,%sを探しました。",//~v71CR~//+vbC0R~
+                "%s が見つかりません。\"%cHD\"コマンドラインパラメータ,\"%s\" 環境変数, %s%c%s,%s,%s,%s,%sを探しました。",//~v71CR~//~vbC0R~
                  htmlnm,CMDFLAG_PREFIX,XEHELPDIR,WORKDIRPATHID,DIR_SEPC,XEHELPDIR,lnxdir[0],lnxdir[1],lnxdir[2],lnxdir[3]);//~v71CR~
 #else                                                              //~v71CI~
     	uerrmsg("%s not found. \"%cHD\" cmd-line-parm,Env-Var \"%s\" and %s%c%s was searched.",//~v71AM~//~vbC0R~
-                "%s が見つかりません。\"%cHD\"コマンドラインパラメータ,\"%s\" 環境変数,%s%c%sを探しました。",//~v71AM~//+vbC0R~
+                "%s が見つかりません。\"%cHD\"コマンドラインパラメータ,\"%s\" 環境変数,%s%c%sを探しました。",//~v71AM~//~vbC0R~
                  htmlnm,CMDFLAG_PREFIX,XEHELPDIR,WORKDIRPATHID,DIR_SEPC,XEHELPDIR);//~v71AM~
 #endif                                                             //~v71CI~
-    	uerrmsgcat(" check also \"%s\".",                          //+vbC0R~
-    	          " \"%s\" にもあります",                          //+vbC0R~
+    	uerrmsgcat(" check also \"%s\".",                          //~vbC0R~
+    	          " \"%s\" にもあります",                          //~vbC0R~
                   XEHELPURL);                                      //~vbC0I~
         return 4;                                                  //~v71AM~
     }                                                              //~v71AM~
@@ -1918,12 +1941,12 @@ int funcexeredirect(int Popt,FILE *Pfhlog,PUCLIENTWE Ppcw,char **Pppredirectcmd,
 {                                                                  //~v77KI~
 	int rc,opdno,selectsw=0,parmfilesw=0;                          //~v77KR~
     char *pc,*pc2;                                                 //~v77KR~
-    UPODELMTBL *podt;                                              //~v77KI~
+//  UPODELMTBL *podt;                                              //~vbF0R~
 //**********************************                               //~v77KI~
     rc=4;                                                          //~v77KI~
     for (;;)                                                       //~v77KI~
     {                                                              //~v77KI~
-        podt=Ppodt;                                                //~v77KR~
+//      podt=Ppodt;                                                //~vbF0R~
         opdno=Predirectparmno;           //funccmd created already //~v77KR~
         pc=Ppredirectparm;                                         //~v77KR~
         if (opdno && !stricmp(pc,"S"))   //select option           //~v77KR~
@@ -1931,7 +1954,7 @@ int funcexeredirect(int Popt,FILE *Pfhlog,PUCLIENTWE Ppcw,char **Pppredirectcmd,
             selectsw=1;                                            //~v77KR~
             pc+=strlen(pc)+1;                                      //~v77KR~
             opdno--;                                               //~v77KR~
-            podt++;                                                //~v77KR~
+//          podt++;                                                //~vbF0R~
         }                                                          //~v77KR~
         else                                                       //~v77KI~
         if (*pc=='@')   //parmfile                                 //~v77KI~
@@ -2933,6 +2956,7 @@ int funcsetlongcmd(PUCLIENTWE Ppcw,int Popt,UCHAR *Pcmd,int Plen,int *Psetlen)//
     int datalen,srclen/*,fldlen*/,skiplen;                         //~v730R~
     UCHAR /**pc,*pcd,*/*pcmd;                                      //~v730R~
 //**********************                                           //~v0imI~
+	UTRACEP("%s:opt=%04x,Pcmd=%s,Plen=%d\n",UTT,Popt,Pcmd,Plen);   //~vbF0R~
     if (!(srclen=Plen))                                            //~v0imR~
 		srclen=(int)strlen(Pcmd);                                  //~v0imI~
     skiplen=(int)umemspnc(Pcmd,' ',(UINT)srclen);	//top space len//~v0imR~
@@ -2959,6 +2983,7 @@ int funcsetlongcmd(PUCLIENTWE Ppcw,int Popt,UCHAR *Pcmd,int Plen,int *Psetlen)//
   {                                                                //~va1rI~
 //  fldlen=getfldpos(Ppcw,CMDLINENO,0,&pc,&pcd);	//available len//~v730R~
     datalen=setflddata(Ppcw,CMDLINENO,0,pcmd);//actual set len     //~v0imR~
+    UTRACED("after setflddata pcmd",Pcmd,Plen);                    //~vbF0I~
   }                                                                //~va1rI~
     if (Psetlen)                                                   //~v0imM~
     	*Psetlen=datalen;                                          //~v0imI~
@@ -3012,15 +3037,17 @@ int funcgetlongcmd_byutf8(int Popt,PUCLIENTWE Ppcw,UCHAR *Pcmd)    //~va00I~
     int len,headspace,tailspace,fldoffs;                           //~va1rR~
     UFLD    *pfl;                                                  //~va1rI~
 //**********************                                           //~va00I~
+	UTRACEP("%s:opt=%04x,Pcmd=%s\n",UTT,Popt,Pcmd);                //~vbF0I~
     UCBITON(Ppcw->UCWflag2,UCWF2CMDGETU8);	//parm to getfldpos    //~va00R~
 	rc=getfldinput(Ppcw,CMDLINENO,0,Pcmd);	//input on cmdline     //~va00I~
+	UTRACEP("%s:after getfldinput Pcmd=%s\n",UTT,Pcmd);            //~vbF0I~
     UCBITOFF(Ppcw->UCWflag2,UCWF2CMDGETU8);                        //~va00R~
     if (Popt & FGLC8O_SETCT)    //set Gcmdbufflc,Gcmdbuffct        //~va1rI~
     {                                                              //~va1rI~
         if (*Pcmd)                                                 //~va1rI~
         {                                                          //~va1rI~
             strcpy(Gcmdbuffu8,Pcmd);    //to compare when set back at func_cmd//~va1rR~
-            UTRACED("funcsetlongcmd_byutf8",Gcmdbuffu8,(int)strlen(Pcmd));//~vandI~//~vb2DR~
+            UTRACED("Gcmdbuffu8",Gcmdbuffu8,(int)strlen(Pcmd));//~vandI~//~vbF0R~
             ppc=Ppcw->UCWppc;                                      //~va1rR~
             pfl=ppc->UPCline[CMDLINENO].UPLpfld;     //UFLD ptr    //~va1rR~
             fldoffs=pfl->UFLentry[0].UFLstart; //field offset      //~va1rR~
@@ -3040,9 +3067,9 @@ int funcgetlongcmd_byutf8(int Popt,PUCLIENTWE Ppcw,UCHAR *Pcmd)    //~va00I~
             memcpy(Gcmdbuffct,pct+headspace,(UINT)len);            //~va1rR~
             memcpy(Gcmdbuffdbcs,pdbcs+headspace,(UINT)len);        //~va1rR~
             Gcmdbufflclen=len;                                     //~va1rR~
-            UTRACED("funcsetlongcmd_byutf8 lc",Gcmdbufflc,len);    //~vandI~
-            UTRACED("funcsetlongcmd_byutf8 ct",Gcmdbuffct,len);    //~vandI~
-            UTRACED("funcsetlongcmd_byutf8 db",Gcmdbuffdbcs,len);  //~vandI~
+            UTRACED("Gcmdbufflc",Gcmdbufflc,len);                  //~vbF0R~
+            UTRACED("Gcmdbuffct",Gcmdbuffct,len);                  //~vbF0R~
+            UTRACED("Fcmdbuffdbcs",Gcmdbuffdbcs,len);              //~vbF0R~
         }                                                          //~va1rI~
         else                                                       //~va1rI~
         {                                                          //~va1rI~
@@ -3374,3 +3401,187 @@ PUSCMD funcsrchpsc(int Popt,int Pentryno)                          //~vbi3R~
     }                                                              //~vbi3I~
 	return psc;                                                    //~vbi3I~
 }//funcsrchpsc                                                     //~vbi3I~
+#ifdef AAA                                                         //~vbGKI~
+//**************************************************               //~vbGKM~
+int func_key_utf8_get1st(int Popt,PUCLIENTWE Ppcw)                 //~vbGKR~
+{                                                                  //~vbGKM~
+	int rc=0,keytype=0;                                            //~vbGKM~
+    UCHAR *pc;                                                     //~vbGKM~
+    UCHAR inputc[3];                                               //~vbGKM~
+//****************************                                     //~vbGKM~
+    UTRACER("Skeystru8next=%s,u8len=%d",Skeystru8next,Skeystru8len);//~vbGKM~
+    char *pct=Skeystrct+Skeystrlcnext;                             //~vbGKM~
+    if (*pct==XEUTFCT_UTF8)                                        //~vbGKR~
+    {                                                              //~vbGKM~
+    }                                                              //~vbGKM~
+    else                                                           //~vbGKM~
+    {                                                              //~vbGKM~
+	    char *pdbcs=Skeystrdbcs+Skeystrlcnext;                     //~vbGKM~
+        char *pc=Skeystru8+Skeystru8next;                          //~vbGKR~
+		inputc[0]=*pc;                                             //~vbGKR~
+        if (*pdbcs==UDBCSCHK_DBCS1ST)                              //~vbGKM~
+        {                                                          //~vbGKM~
+        	pc++;                                                  //~vbGKM~
+	  		inputc[1]=*pc;                                         //~vbGKM~
+			keytype=UCWKTDBCS;		//dbcs                         //~vbGKM~
+		}                                                          //~vbGKM~
+        else                                                       //~vbGKM~
+        {                                                          //~vbGKM~
+	  		inputc[1]=0;                                           //~vbGKM~
+			keytype=UCWKTSBCS;		//sbcs                         //~vbGKM~
+        }                                                          //~vbGKM~
+        Ppcw->UCWkeyshift=0;		//no need shift,bypss search   //~vbGKM~
+        UTRACER("keytype=%d,inputc=%02x",keytype,inputc[0]);       //~vbGKM~
+		rc+=funccall(keytype,inputc,Ppcw);                         //~vbGKM~
+        if (UCBITCHK(Gprocstatus,GPROCSCSRRIGHT|GPROCSCSRDOWN))    //~vbGKM~
+        {                                                          //~vbGKM~
+            scrdisp();          //update dbcs tbl for csr move     //~vbGKM~
+            rc+=kbdproc();     //csr move                          //~vbGKM~
+        }                                                          //~vbGKM~
+    }                                                              //~vbGKM~
+    if (rc)                                                        //~vbGKM~
+		Gkeystrlclen=0;                                            //~vbGKM~
+    else                                                           //~vbGKM~
+    if (++Skeystrlcnext>=Gkeystrlclen)                             //~vbGKR~
+		Gkeystrlclen=0;                                            //~vbGKM~
+    return keytype;                                                //~vbGKM~
+}//func_key_get1st                                                 //~vbGKM~
+#endif                                                             //~vbGKI~
+//**************************************************               //~vbGKI~
+//*char input process for cmd key                                  //~vbGKI~
+//* rc;0 no ut8 str found                                          //~vbGKI~
+//**************************************************               //~vbGKI~
+int func_key_utf8(int Popt,PUCLIENTWE Ppcw,char *Pstr)             //~vbGKR~
+{                                                                  //~vbGKI~
+	char wkdata[MAXCOLUMN];                                        //~vbGKR~
+	char wkdbcs[MAXCOLUMN];                                        //~vbGKI~
+	char wkct[MAXCOLUMN];                                          //~vbGKR~
+	char wku8[MAXCOLUMN];                                          //~vbGKR~
+	char wku8cv[MAXCOLUMN];                                        //~vbGMI~
+    int lclen,u8len,datalen,rc;                                    //~vbGKR~
+    int cvoutlen;                                                  //~vbGMI~
+//****************************                                     //~vbGKI~
+    UTRACER("Ppc=%s",Pstr);                                        //~vbGKI~
+    int opt=XEUTFGLSMO_UTF8;	//if both ok, select as utf8       //~vbGKI~
+    opt|=XEUTFGLSMO_SELECTU8;   // 0x4000	//no chk in the range of utfgetutf8strlen(ASCIIRET)//~vbGKI~
+    datalen=(int)strlen(Pstr);                                     //~vbGKI~
+    int rc3=cvUxxxxToUtf8(0,Pstr,datalen,wku8cv,sizeof(wku8cv),&cvoutlen);//~vbGMR~
+  if (rc3)	//detecteed \uxxxx                                     //~vbGMR~
+  {                                                                //~vbGMI~
+    if (rc3<0)  //fmt err                                          //~vbGMI~
+        return 4;                                                  //~vbGMI~
+    rc=xeutf_getmixedstr(opt,wku8cv,cvoutlen,wkdata,wkdbcs,wkct,sizeof(wkdata),&lclen,//~vbGMI~
+                        wku8,sizeof(wku8),&u8len);                 //~vbGMI~
+  }                                                                //~vbGMI~
+  else                                                             //~vbGMI~
+    rc=xeutf_getmixedstr(opt,Pstr,datalen,wkdata,wkdbcs,wkct,sizeof(wkdata),&lclen,//~vbGKR~
+                        wku8,sizeof(wku8),&u8len);                 //~vbGKR~
+    if (!(rc & XEUTFGU8MRC_UTF8))                                  //~vbGKI~
+    	return 0;                                                  //~vbGKI~
+    memcpy(Skeystrct,wkct,(size_t)lclen);                          //~vbGKI~
+    UmemcpyZ(Skeystrdata,wkdata,(size_t)lclen);                    //~vbGKI~
+    memcpy(Skeystrdbcs,wkdbcs,(size_t)lclen);                      //~vbGKR~
+    UmemcpyZ(Skeystru8,wku8,(size_t)u8len);                        //~vbGKR~
+    UTRACED("KEY string ct",Skeystrct,lclen);                      //~vbGKI~
+    UTRACER("u8=%s,lc=%s",Skeystru8,Skeystrdata);                  //~vbGKR~
+    UTRACED("KEY string dbcs",Skeystrdbcs,lclen);                  //~vbGKI~
+    Skeystru8len=u8len;                                            //~vbGKI~
+    Skeystru8next=0;                                               //~vbGKI~
+    Skeystrlcnext=0;                                               //~vbGKI~
+	Gkeystrlclen=lclen;                                            //~vbGKM~
+    UTRACER("return rc=1,u8len=%d,Gkeystrlclen=%d",u8len,lclen);   //~vbGKR~
+    return 1;                                                      //~vbGKR~
+}//func_key                                                        //~vbGKI~
+//***********************************************************************//~vbGKI~
+//*get string input                                                //~vbGKI~
+//************************************************************************//~vbGKI~
+int func_key_utf8_getnext(int Popt,PUCLIENTWE Ppcw,char *Pinput,void *Ppkeyinf)//~vbGKR~
+{                                                                  //~vbGKI~
+	int chlenlc,rc=0,keytype=0;                                    //~vbGKR~
+    char *pu8,*pdata,*pdbcs;                                       //~vbGKR~
+	KBDKEYINFO *pki;                                               //~vbGKI~
+//*************************                                        //~vbGKI~
+	pki=(KBDKEYINFO *)Ppkeyinf;                                    //~vbGKI~
+    char *pct=Skeystrct+Skeystrlcnext;                             //~vbGKI~
+    pu8=Skeystru8+Skeystru8next;                                   //~vbGKI~
+    pdata=Skeystrdata+Skeystrlcnext;                               //~vbGKI~
+    pdbcs=Skeystrdbcs+Skeystrlcnext;                               //~vbGKI~
+    int swdbcs=*pdbcs!=0;                                          //~vbGKI~
+    if (swdbcs)                                                    //~vbGKI~
+    	chlenlc=2;                                                 //~vbGKI~
+    else    	                                                   //~vbGKI~
+    	chlenlc=1;                                                 //~vbGKI~
+UTRACER("pct=%p=%02x,remains=%d,pu8=%s,plc=%s",pct,*pct,Gkeystrlclen-Skeystrlcnext,pu8,pdata);//~vbGKR~
+    pki->bNlsShift=0;                                              //~vbGKI~
+    int chlenu8=UTF8CHARLEN(*pu8);                                 //~vbGKI~
+    if (*pct!=XEUTFCT_UTF8)                                        //~vbGKR~
+    {                                                              //~vbGKI~
+    	*Pinput=*pdata;			   //scan code                     //~vbGKI~
+        if (swdbcs)	//dbcs                                         //~vbGKR~
+        {                                                          //~vbGKI~
+    		*(Pinput+1)=*(pdata+1);			   //scan code         //~vbGKR~
+    		*(Pinput+2)=0;                                         //~vbGKI~
+		    keytype=UCWKTDBCS;                                     //~vbGKI~
+        }                                                          //~vbGKI~
+        else                                                       //~vbGKR~
+        {                                                          //~vbGKI~
+    		*(Pinput+1)=0;			   //scan code                 //~vbGKI~
+		    keytype=UCWKTSBCS;                                     //~vbGKI~
+        }                                                          //~vbGKI~
+    	UCBITOFF(Ppcw->UCWflag2,UCWF2UTF8STR);                     //~vbGKI~
+    }                                                              //~vbGKI~
+    else                                                           //~vbGKI~
+    {                                                              //~vbGKI~
+	    funct2kbdsimutf8(0,pu8,chlenu8,pki);  //setup KBDKEYINFO   //~vbGKR~
+        UTRACED("pki",pki,sizeof(KBDKEYINFO));                     //~vbGKI~
+    	UmemcpyZ(Ppcw->UCWkeydata_utf8str,pu8,(size_t)chlenu8);      //~vbGKR~//~vbGMR~
+        UCBITON(Ppcw->UCWflag2,UCWF2UTF8STR);                      //~vbGKI~
+	    Pinput[0]=pki->chChar;    //char code                      //~vbGKR~
+        if (pki->bNlsShift & KBDNLS_DBCS)//locale 2 byte dbcs//~vva1cI~//~vbGKI~
+        {                                                          //~vbGKI~
+        	Pinput[1]=pki->mbstr[1];	//2nd byte     //~vva1cI~  //~vbGKR~
+        	Pinput[2]=0;                                           //~vbGKI~
+		    keytype=UCWKTDBCS;                                     //~vbGKR~
+        }                                                          //~vbGKI~
+        else                                                       //~vbGKI~
+        {                                                          //~vbGKI~
+        	Pinput[1]=0;                                           //~vbGKI~
+		    keytype=UCWKTSBCS;                                     //~vbGKM~
+        }                                                          //~vbGKI~
+	}                                                              //~vbGKI~
+    Skeystrlcnext+=chlenlc;                                        //~vbGKI~
+	Skeystru8next+=chlenu8;                                        //~vbGKI~
+    if (rc || Skeystrlcnext>=Gkeystrlclen)                         //~vbGKR~
+		Gkeystrlclen=0;                                            //~vbGKI~
+UTRACER("keytype=%d,chlenlc=%d,Skeystrlcnext=%d,Gkeystrlclen=%d,ch=%02x-02x",keytype,chlenlc,Skeystrlcnext,Gkeystrlclen,*Pinput,*(Pinput+1));//~vbGKR~//~vbGMR~
+    return keytype;                                                //~vbGKR~
+}//func_key_utf8_getnext                                           //~vbGKR~
+//***********************************************************************//~vbGMI~
+//*replace \uxxxx format to utf8 code                              //~vbGMI~
+//*rc:0 not contains uxxxx, 1:contains uxxxx, -1:err detected      //~vbGMI~
+//************************************************************************//~vbGMI~
+int cvUxxxxToUtf8(int Popt,char *Pinp,int Plen,char *Pout,int Pbuffsz,int *Ppoutlen)//~vbGMI~
+{                                                                  //~vbGMI~
+    int outlen,errctr;                                             //~vbGMR~
+//*****************************                                    //~vbGMI~
+    UTRACER("opt=%04x,buffsz=%d",Popt,Pbuffsz);                    //~vbGMI~
+    UTRACED("Pinp",Pinp,Plen);                                     //~vbGMI~
+    if (!umemstr(Pinp,"\\u",(UINT)Plen))                           //~vbGMR~
+    {                                                              //~vbGMI~
+    	UTRACER("No \\uxxxx found",0);                             //~vbGMR~
+        return 0;                                                  //~vbGMI~
+    }                                                              //~vbGMI~
+    ULONG opt=UCVUCS_UCS4|UCVUCS_ESCUCS|UCVUCS_STRZU8;             //~vbGMR~
+    int rc=ucvsucs2utf(0/*Perr*/,opt,Pinp,Plen,Pout,Pbuffsz,0/*chklen*/,&outlen,&errctr);//~vbGMR~
+    if (rc)                                                        //~vbGMI~
+    {                                                              //~vbGMI~
+        uerrmsg("\"%s\" has %d of \\uxxxx format err.",0,          //~vbGMI~
+        			Pinp,errctr);                                  //+vbGMR~
+        return -1;                                                 //~vbGMI~
+    }                                                              //~vbGMI~
+    if (Ppoutlen)                                                  //~vbGMI~
+	    *Ppoutlen=outlen;                                          //~vbGMR~
+    UTRACED("Pout",Pout,outlen);                                   //~vbGMI~
+    UTRACER("rc=%d,outlen=%d,errctr=%d",rc,outlen,errctr);         //~vbGMR~
+    return 1;                                                      //~vbGMR~
+}                                                                  //~vbGMI~

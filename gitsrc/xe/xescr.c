@@ -1,4 +1,4 @@
-//*CID://+vby4R~:                             update#=  449;       //~vby4R~
+//*CID://+vby4R~:                             update#=  450;       //~vby4R~
 //***********************************************************
 //* xescr.c                                                     //~5513I~
 //***********************************************************   //~v016I~
@@ -703,7 +703,7 @@ static	VIOINTENSITY intensbgh={6,2,1};	//backbround highlight
 #endif                                                             //~va20I~
     uviom_setopt2(opt,optch);                                      //~va1cR~
 #endif                                                             //~va1cR~
-    UTRACEP("%s:Gscrwidth=%d,Gscrheight=%d\n",UTT,Gscrwidth,Gscrheight);//+vby4I~
+    UTRACEP("%s:Gscrwidth=%d,Gscrheight=%d\n",UTT,Gscrwidth,Gscrheight);//~vby4I~
 	return 0;
 }//scrinit
 #ifdef LNX                                                         //~v79TI~
@@ -2133,7 +2133,9 @@ int scrcell2tocell(char *Pdata,char *Pcell,int Poffs,int Plen)     //~va00R~
 	int ii;                                                        //~va00I~
     char *pc,*pcell;                                               //~va00I~
 //***********************                                          //~va00I~
-    UTRACED("in pdata",Pdata+Poffs,Plen);                          //~vbi3I~
+    UTRACEP("%s:offs=%d,len=%d\n",UTT,Poffs,Plen);                 //+vby4I~
+    UTRACED("Ppdata",Pdata+Poffs,Plen);                            //+vby4R~
+    UTRACED("Pcell",Pcell+Poffs+Poffs,Plen);                       //+vby4I~
 	for (ii=Plen,pc=Pdata+Poffs,pcell=Pcell+Poffs+Poffs;ii>0;ii--) //~va00R~
     {                                                              //~va00I~
     	*pcell++=*pc++;                                            //~va00R~

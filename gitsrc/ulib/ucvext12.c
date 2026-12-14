@@ -1,6 +1,8 @@
-//*CID://+v7dTR~:                                   update#=  757; //+v7dTR~
+//*CID://+v7i2R~:                                   update#=  759; //+v7i2R~
 //***********************************************************************
-//v7dT:241120 (Bug)ANK option interfared by SUBCHAR_0a option chk  //+v7dTI~
+//v7i2:260927 UTRACE ptr was %x, it should be %p                   //+v7i2I~
+//v7h3:260429 Axe:compile warning                                  //~v7h3I~
+//v7dT:241120 (Bug)ANK option interfared by SUBCHAR_0a option chk  //~v7dTI~
 //v7dM:241106 ebcmb; use not iconv but wcrstombs for ecs2local;==> but it cv to utf8. set some subchar.//~v7dMI~
 //v7dE:241030 (BUG)coding miss                                     //~v7dEI~
 //v6Bx:160212 (LNX)compiler warning at suse64                      //~v6BxI~
@@ -597,17 +599,17 @@ UTRACEP("%s:@@@@map SBCSMAP/SBCSMAPA2A %02x->%02x,map=%p\n",UTT,*Ppebc,*Pmbs,psb
         }                                                          //~v66DI~
         if (!rc)
         {
-//            if (*Pmbs==0x0a && outlen==1)                        //+v7dTR~
-//            {                                                    //+v7dTR~
-//                if (Sextflag & SEXTF_REPLF)                      //+v7dTR~
-//                    rc=4;       //output subchar                 //+v7dTR~
-//            }                                                    //+v7dTR~
-            if (*Pmbs==0x0a && outlen==1                           //+v7dTI~
-            &&  (Sextflag & SEXTF_REPLF))                          //+v7dTI~
-            {                                                      //+v7dTI~
-            	rc=4;       //output subchar                       //+v7dTI~
-                UTRACEP("%s:rc=4 by SEXTF_REPLF(SUBCHAR_0a option) *Ppebc=%02x,*Pmbs=%02x\n",UTT,*Ppebc,*Pmbs);//+v7dTI~
-            }                                                      //+v7dTI~
+//            if (*Pmbs==0x0a && outlen==1)                        //~v7dTR~
+//            {                                                    //~v7dTR~
+//                if (Sextflag & SEXTF_REPLF)                      //~v7dTR~
+//                    rc=4;       //output subchar                 //~v7dTR~
+//            }                                                    //~v7dTR~
+            if (*Pmbs==0x0a && outlen==1                           //~v7dTI~
+            &&  (Sextflag & SEXTF_REPLF))                          //~v7dTI~
+            {                                                      //~v7dTI~
+            	rc=4;       //output subchar                       //~v7dTI~
+                UTRACEP("%s:rc=4 by SEXTF_REPLF(SUBCHAR_0a option) *Ppebc=%02x,*Pmbs=%02x\n",UTT,*Ppebc,*Pmbs);//~v7dTI~
+            }                                                      //~v7dTI~
             else
          	if (outlen>1 && !(Popt & EBC2ASC_STAT_SO)) //sbcs output is multibyte
             {
@@ -622,10 +624,10 @@ UTRACEP("%s:@@@@map SBCSMAP/SBCSMAPA2A %02x->%02x,map=%p\n",UTT,*Ppebc,*Pmbs,psb
             }
             else                                                   //~v66xI~
             if (*Ppebc<CHAR_EBC_SPACE && !(Popt & EBC2ASC_CTL)) //ANK option//~v66xI~
-            {                                                      //+v7dTI~
+            {                                                      //~v7dTI~
                 rc=4;		//output subchar                       //~v66xI~
-                UTRACEP("%s:rc=4 by ANK option) *Ppebc=%02x\n",UTT,*Ppebc);//+v7dTI~
-            }                                                      //+v7dTI~
+                UTRACEP("%s:rc=4 by ANK option) *Ppebc=%02x\n",UTT,*Ppebc);//~v7dTI~
+            }                                                      //~v7dTI~
             if (swsubch)                                           //~v66DI~
             {                                                      //~v69cI~
               if (!Shandle)	//if handle>0,no cfg subchar will be set//~v69cI~
@@ -1114,7 +1116,7 @@ int ucvext_icumb2ebcs(int Popt,ULPTR *Pconverters,UCHAR *Pibuff,UCHAR *Ppdbcs,in
     ULPTR cvsbcs,cvdbcs,mapsbcs,mapcsbcs;                          //~v6hhI~
 //  ULONG cvu2b;                                                   //~v6x5R~
     ULPTR cvu2b;                                                   //~v6x5I~
-    int   skiplen=0;
+//  int   skiplen=0;                                               //~v7h3R~
     int reslen,dbcschklen,dbcsoutlen,outlen;
     int sbcschklen,sbcsoutlen;
     int topsw=EBC2ASC_BUFTOP;
@@ -1192,7 +1194,7 @@ UTRACED("icumb2ebcs input",Pibuff,Plen);
 				    if (opt0 & EBC2ASC_SOSISHIFT)    //shift by SO/SI insert
                     	if (explen)
                         	explen--;
-                	skiplen++;
+//              	skiplen++;                                     //~v7h3R~
                     pci++;                                         //~v5mPI~
                 	continue;
                 }
@@ -1568,7 +1570,8 @@ int ucvext_icumb2ucs1(int Popt,ULPTR Pconverter,char *Ppmbs,int Pinplen,int *Ppc
     int chklen=0;                                                    //~v6f3I~//~v6h7R~
     int rc=0;                                                      //~v6f3I~
 //***************************                                      //~v6f3I~
-UTRACEP("%s:opt=%x,converter=%x len=%d,mb=%02x\n",UTT,Popt,Pconverter,Pinplen,*Ppmbs);//~v6f3I~//~v6BjR~
+//UTRACEP("%s:opt=%x,converter=%x len=%d,mb=%02x\n",UTT,Popt,Pconverter,Pinplen,*Ppmbs);//~v6f3I~//~v6BjR~//+v7i2R~
+UTRACEP("%s:opt=%x,converter=%p len=%d,mb=%02x\n",UTT,Popt,Pconverter,Pinplen,*Ppmbs);//+v7i2I~
 UTRACED("ucvext_icumb2ucs1 Ppmbcs",Ppmbs,Pinplen);                //~v6BjI~
     if (UTF8ISASCII(*Ppmbs))                                       //~v6f3I~
     {                                                              //~v6f3I~

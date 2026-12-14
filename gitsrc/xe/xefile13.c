@@ -1,9 +1,13 @@
-//*CID://+vby6R~:                             update#=   69;       //+vby6R~
+//*CID://+v7ixR~:                             update#=   97;       //~v7ixR~
 //*************************************************************
 //*xefile13.c*                                                     //~v0d5R~
 //**fileregist,filefree,fileclosefree(2),fncomp                    //~v0d5R~
 //*************************************************************
-//vby6:230402 (ARM)adjust by4; go around by shortname and change to uri at ulib(ufile1l)//+vby6I~
+//vbGi:261107 ovflow chk fnquate( UCWparm minimum=_MAO_PATH when opt=01(additional option)//~vbGiI~
+//v7ix:261108 alternative for v7iw, dulicate \" at enclose and back to single \" at parse//~v7ixI~
+//v7iv:261105 fine not dound when filename contains \" like as e "abc\"efg"//~v7ivI~
+//vbGg:241105 confirm last null                                    //~vbGgI~
+//vby6:230402 (ARM)adjust by4; go around by shortname and change to uri at ulib(ufile1l)//~vby6I~
 //vby4:230402 (ARM)shared resource support by //shareName defined by SP(ShortPath) cmd.//~vby4I~
 //vb79:170104 parsefname chk buffsz                                //~vb79I~
 //v9@8:080717 3270:fs mode del excluded line                       //~v9@8I~
@@ -142,6 +146,7 @@
 #include <ufile.h>                                              //~5318I~
 #include <ufile2.h>                                                //~v0ctI~
 #include <uparse.h>                                                //~v0fsI~
+#include <ustring.h>                                               //~v7ivI~
 #include <utrace.h>                                                //~v9@8I~
 #ifdef FTPSUPP                                                     //~v578I~
 	#include <uftp.h>                                              //~v578R~
@@ -164,6 +169,8 @@
 #ifdef FTPSUPP                                                     //~v578I~
 	#include "xeftp.h"                                             //~v578I~
 #endif                                                             //~v578I~
+static int SposEndOfFilename;                                      //~v7ixI~
+static int SswChkOption;                                           //~v7ixR~
 //****************************************************************
 #define SPFLINENOSZ 8                                              //~v20DR~
 //****************************************************************//~v04dI~
@@ -286,18 +293,18 @@ int fncomp(PUQUEE Ppfnqe,PVOID Ppfname)
 	return stricmp(Ppfname,((PUFILEH)(PVOID)Ppfnqe)->UFHfilename)!=0;//~4C19R~
 #endif //!UNX                                                      //~v20DI~
 }//fncomp                                                     //~4C17R~
-//#ifdef ARMXXE                                                    //~vby4R~//+vby6R~
-////****************************************************************//~vby4R~//+vby6R~
-//int fncompDoc(PUQUEE Ppfnqe,PVOID Ppfname)                       //~vby4R~//+vby6R~
-//{                                                                //~vby4R~//+vby6R~
-//    PUFILEH pfh;                                                 //~vby4R~//+vby6R~
-////**********************************                             //~vby4R~//+vby6R~
-////retrn 0 if match ,1 if unmatch                                 //~vby4R~//+vby6R~
-//    pfh=(PUFILEH)(PVOID)Ppfnqe;                                  //~vby4R~//+vby6R~
-//    return strcmp(Ppfname,pfh->UFHfpathDoc)!=0;                  //~vby4R~//+vby6R~
-//                                                                 //~vby4R~//+vby6R~
-//}//fncompDoc                                                     //~vby4R~//+vby6R~
-//#endif //ARMXXE                                                  //~vby4R~//+vby6R~
+//#ifdef ARMXXE                                                    //~vby4R~//~vby6R~
+////****************************************************************//~vby4R~//~vby6R~
+//int fncompDoc(PUQUEE Ppfnqe,PVOID Ppfname)                       //~vby4R~//~vby6R~
+//{                                                                //~vby4R~//~vby6R~
+//    PUFILEH pfh;                                                 //~vby4R~//~vby6R~
+////**********************************                             //~vby4R~//~vby6R~
+////retrn 0 if match ,1 if unmatch                                 //~vby4R~//~vby6R~
+//    pfh=(PUFILEH)(PVOID)Ppfnqe;                                  //~vby4R~//~vby6R~
+//    return strcmp(Ppfname,pfh->UFHfpathDoc)!=0;                  //~vby4R~//~vby6R~
+//                                                                 //~vby4R~//~vby6R~
+//}//fncompDoc                                                     //~vby4R~//~vby6R~
+//#endif //ARMXXE                                                  //~vby4R~//~vby6R~
 //****************************************************************
 //!filefree                                                        //~v0ctR~
 //*free all ULINEH entry
@@ -602,32 +609,102 @@ int fileinitialleft(PUFILEC Ppfc,PUFILEH Ppfh)                     //~v41oI~
 // filefnquate                                                     //~v0fsI~
 //*filename quatation drop and set both edge                       //~v0fsI~
 //*parm1:filename string                                           //~v0fsR~
+//* size is dlcmdbinbe [_MAX_PATH+32]                              //~vbGiI~
 //*rc   :0 no quatation,1:quatation reset                          //~v0fsI~
 //**************************************************************** //~v0fsI~
 int filefnquate(char *Pfnm)                                        //~v0fsR~
 {                                                                  //~v0fsI~
     UCHAR wkfnm[_MAX_PATH];                                        //~v0fsI~
+    UCHAR wkopt[MAXCOLUMN];                                        //~v7ixI~
     UCHAR *pc;                                                     //~v0fsR~
     int pos,len;                                                   //~v0fsI~
 	int rc;                                                        //~v0fsI~
 //*********************************                                //~v0fsI~
+    UTRACEP("%s:entry SswChkOption=%d,Pfnm=%s\n",UTT,SswChkOption,Pfnm);//~v7ixR~
+  	SposEndOfFilename=0;     	//for filefnQuateChkOtion          //~v7ixI~
 	pc=Pfnm;                                                       //~v0fsR~
   	if (!pc)                                                       //~v0fsI~
-    	return 0;                                                  //~v0fsI~
+    	return 0;                                                  //~v7ixR~
 //	rc=uparsefname(1,pc,wkfnm,&pos,&len);//cut operand             //~vb79R~
   	rc=uparsefname(1,pc,wkfnm,&pos,(int)sizeof(wkfnm),&len);//cut operand//~vb79I~
+//	SposEndOfFilename=pos;     	//for filefnQuateChkOtion          //~v7ixR~
+  	UstrcpyZ(wkopt,Pfnm+pos,sizeof(wkopt));    //append later      //~v7ixI~
     if (rc!=4)		//no quatation detected                        //~v0fsI~
     	return 0;                                                  //~v0fsI~
+#ifdef FFF                                                         //~v7ixI~
     *pc++='"';                                                     //~v0fsI~
+    len=min(len,_MAX_PATH-len-4);   //DQ+len+DQ+null               //~vbGiI~
     memcpy(pc,wkfnm,(UINT)len);                                    //~v0fsI~
     pc+=len;                                                       //~v0fsI~
     *pc++='"';                                                     //~v0fsI~
+    *pc=0;                                                         //~vbGgI~
+#else                                                              //~v7ixI~
+    uparsein(wkfnm,pc,_MAX_PATH,UPARSE_ENCLOSE_CHAR,'\"');         //~v7ixI~
+    len=(int)strlen(pc);                                           //+v7ixI~
+    pc+=len;                                                       //+v7ixI~
+    *pc=0;                                                         //+v7ixI~
+#endif                                                             //~v7ixI~
+#ifdef AAA                                                         //~vbGiI~
     len=pos-(len+2);                                               //~v0fsI~
     if (len>0)                                                     //~v0fsI~
+    {                                                              //~vbGgI~
     	memset(pc,' ',(UINT)len);                                  //~v0fsR~
+    	*(pc+len)=0;                                               //~vbGgI~
+    }                                                              //~vbGgI~
+#else                                                              //~vbGiI~
+	SposEndOfFilename=pos;     	//for filefnquateChkOtion          //~v7ixI~
+	if (SswChkOption)           //req from  ChkOption              //~v7ixI~
+    {                                                              //~v7ixI~
+        if (pos)                                                   //~v7ixI~
+    		UstrcpyZ(pc,wkopt,(size_t)(_MAX_PATH-1-(int)PTRDIFF(pc,Pfnm)/*target residual*/));//~v7ixR~
+    }                                                              //~v7ixR~
+#endif                                                             //~vbGiI~
+    UTRACEP("%s:pos=%d,out Pfnm=%s\n",UTT,pos,Pfnm);               //~v7ixR~
 	return 1;		//quatation detecte                            //~v0fsI~
 }//filefnquate                                                     //~v0fsI~
                                                                    //~v0fsI~
+//**************************************************************** //~v7ivI~
+// filefnquateChkOption                                            //~v7ivI~
+//*!same as fnquate(enclosed fnm+option support double " in filename//~v7ixR~
+//*parm1:filename string+option                                    //~v7ivI~
+//*rc   :0 no quatation,1:quatation reset                          //~v7ivI~
+//**************************************************************** //~v7ivI~
+//int filefnquateChkOption(int Popt,char *Pfnm,int *PpposEndOfFilename)//~v7ixR~
+int filefnquateChkOption(int Popt,char *Pfnm)                      //~v7ixI~
+{                                                                  //~v7ivI~
+#ifdef AAA                                                         //~v7ixI~
+    UCHAR wkopt[MAXCOLUMN];                                        //~v7ivI~
+#endif                                                             //~v7ixI~
+//*********************************                                //~v7ivI~
+    UTRACEP("%s:entry Pfnm=%s\n",UTT,Pfnm);                        //~v7ivI~
+	if (!(Popt & FNQCOO_OPTION))  // 0x01	//option follows       //~v7ivR~
+		return filefnquate(Pfnm);                                  //~v7ivI~
+#ifdef BBB                                                         //~v7ixI~
+    char *pc=strrchr(Pfnm,'\"');                                   //~v7ivR~
+    if (!pc)	//not found                                        //~v7ivI~
+		return filefnquate(Pfnm);                                  //~v7ixI~
+#ifdef AAA                                                         //~v7ixI~
+    UstrncpyZ(wkopt,pc+1,sizeof(wkopt));                           //~v7ivI~
+    UTRACEP("%s:wkopt=%s\n",UTT,wkopt);                            //~v7ivI~
+    *(pc+1)=0;                                                     //~v7ivI~
+    SposEndOfFilename=0;	//output of filefnquate                //~v7ixI~
+	int rc=filefnquate(Pfnm);     //0:no quote,1 quote detected    //~v7ivI~
+    UTRACEP("%s:after fnquate rc=%d,pos=%d,Pfnm=%s\n",UTT,rc,SposEndOfFilename,Pfnm);//~v7ixR~
+//    if (PpposEndOfFilename)                                      //~v7ixR~
+//        PpposEndOfFilename=SposEndOfFilename;   //output of filefnquate//~v7ixR~
+    strcat(Pfnm,wkopt);                                            //~v7ixR~
+#else                                                              //~v7ixI~
+	int rc=filefnquate(Pfnm);     //filefnquate+uparsefname support double \"(\"\") with option operand//~v7ixR~
+    UTRACEP("%s:after fnquate rc=%d,pos=%d,Pfnm=%s\n",UTT,rc,SposEndOfFilename,Pfnm);//~v7ixI~
+#endif                                                             //~v7ixI~
+#else                                                              //~v7ixI~
+	SswChkOption=1;           //req from  ChkOption                //~v7ixI~
+	int rc=filefnquate(Pfnm);                                      //~v7ixR~
+	SswChkOption=0;           //req from  ChkOption                //~v7ixI~
+#endif //BBB                                                       //~v7ixI~
+    UTRACEP("%s:out Pfnm=%s\n",UTT,Pfnm);                          //~v7ixR~
+	return rc;		//quatation detecte                            //~v7ivI~
+}//filefnquateChkOption                                            //~v7ivI~
 //**************************************************************** //~v09YI~
 //!filelinemallocerr                                               //~v0ctR~
 //*malloc failed at line create                                    //~v09YI~

@@ -1,3 +1,56 @@
+//vavq:261114 xcv;add sample of u2f
+//            xcv.c
+//vavp:261104 xff;support split option parm pattern of "-o parm".
+//            xff.c umiscf.c/h
+//vavn:261103 xfs;accept split output gile by wildcard %[n]/$[n] format
+//            xfs.c
+//vavm:261103 xfs;issue "output filename short msg" not before start split but at input file size was gotten.
+//            xfs.c
+//vavk:261103 xff;option to suppress invalid wildcard name
+//            xff.c
+//vavj:261103 xff;(BUG) invalid ts parm msg when -bw__
+//            xff.c
+//vavi:261101 xfs;(BUG) chksum is changed to 8 byte by ULONG. It resulted chksum unmatch chksum unmatch at restore.
+//            windows chksum is 4 byte. back to it also LNX.
+//            xfs.c uedit.c/h umiscf.c/h
+//vavh:261008 xfg;(BUG)wildcard /fmask was not effective( dir
+//            xfg.c
+//*v130E up
+//vavg:260604 xfg;(BUG)file was excluded even under /Fmask dir
+//            xfg.c
+//vavf:260604 xfg; apply /F and /X to subdir by /+F and /+X
+//            xfg.c
+//vave:260517 xfg; /v option(print grep cmd) was not considered
+//            xfg.c
+//vavd:260515 xfg; starting "-" replace by [-]. eg. /p -aaa---> grep -E "[-]aaa"
+//            xfg.c
+//vavc:260515 xfg;allow \" and \'
+//            xfg.c
+//vavb:260514 xfg;if last of word is "\\" like as "aaa\|bbb\\"(patern of not -F but -E) grep wait; repeat \ by \x5c
+//            xfg.c
+//vava:260514 xfg;2nd word was ignored such as "aaa\|bbb\\" as grep aaa
+//            xfg.c
+//vav9:260514 xfg;display grep cmd also when no line found on any file
+//            xfg.c
+//vav8:260513 xfg fail by parm err for search-word:Šg’£‹@”\(last char is 0x5c). "\\" is trated as AND/OR concatination
+//            xfg.c
+//vav7:260513 rmdir fail for Šg’£‹@”\(last char is 0x5c). The logic v049 is for W95. upathren require Gudbcschk_flag setup
+//            xdd.c 
+//vav6:260510 xdc:memicmp return tolower(p1)-tolower(p2), so rc>0 for 8f438f63 and 8f63318f...; should dbcs chk for not only the case of memicmp rc=0 but all
+//            xdc.c 
+//vav5:260430 Axe warning
+//            xfmt.c
+//vav4:260428 xdc:memicmp succeede fail for dbcs (8f438f63 and 8f638f43, 43<-->63)
+//            xdc.c 
+//vav3:260427 xds:v1.13:display symlink dir
+//            xds.c 
+//vav2:260426 xds:v1.13:english spell err(ware-->were)
+//            xds.c 
+//vav1:260424 xdc:new optio /u2 all unmatch except timestamp<=2
+//            xdc.c 
+//vav0:260424 (bug)option /uF(compare timestamp only for file) did not work without /uT. now /uF measns /uT
+//            xdc.c 
+//*v130D *** 2025/12/14 upload ********************************************
 //*v130C *** 2025/08/25 upload 
 //vau1:250706 uerrmsg_init missing.(No dbcs errmsg)
 //            xff.c v1.9 xds.c v1.12

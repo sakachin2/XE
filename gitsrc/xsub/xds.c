@@ -1,7 +1,9 @@
-//*CID://+vau1R~:                             update#=  174;       //~vau1R~
+//*CID://+vav3R~:                             update#=  183;       //~vav3R~
 //***********************************************************      //~v000I~
 //* XDS  : display directory size                                  //~v000I~
 //***********************************************************      //~v000I~
+//vav3:260427 xds:v1.13:display symlink dir                        //~vav3I~
+//vav2:260426 xds:v1.13:english spell err(ware-->were)             //~vav2I~
 //vau1:250706 uerrmsg_init missing.(No dbcs errmsg)                //~vau1I~
 //vas3:230630 ARM;closeall for arm subthread execution             //~vas3I~
 //vae0:170206 xds v1.11 invalid filename fmt msg for unprintable utf8;if not UD_MODE, ufullpath call _fullpath//~vae0I~
@@ -33,7 +35,8 @@
 //xds.c  *v1.1 *000423 v001 modify help msg                        //~v001I~
 //***********************************************************      //~v000I~
                                                                    //~v000I~
-#define VER "V1.12"   //version                                     //~va30R~//~va48R~//~va4rR~//~va71R~//~vaa0R~//~vae0R~//~vau1R~
+//#define VER "V1.12"   //version                                     //~va30R~//~va48R~//~va4rR~//~va71R~//~vaa0R~//~vae0R~//~vav2R~
+#define VER "V1.13"   //version                                    //~vav2I~
 #define PGM "xds"                                                  //~v120R~
                                                                    //~v000I~
 //**********************************************/                  //~v000I~
@@ -78,7 +81,7 @@
 	#include <udos2.h>                                             //~v143I~
 #endif                                                             //~v143I~
 #include <utrace.h>                                                //~va71I~
-#include <udbcschk.h>                                              //+vau1R~
+#include <udbcschk.h>                                              //~vau1R~
 //*********************************************************************//~v000I~
 #define HELPMSG         uerrhelpmsg(stdout,stderr,                 //~v000I~
 //#define MAXDEPTH        20                                       //~v140R~
@@ -286,7 +289,10 @@ int main(int parmc,char *parmp[])                                  //~v000I~
   {                                                                //~va30I~
   	if (Sskipslinksw)                                              //~v141I~
 //    	printf("*** S-link %d dir, %d file ignored.\n",Sslinkdirctr,Sslinkfilectr);//~v141R~//~va71R~
-      	printf("*** Valid Symlink(%d dirs, %d files) ware ignored.\n",Sslinkdirctr,Sslinkfilectr);//~va71I~
+//    	printf("*** Valid Symlink(%d dirs, %d files) ware ignored.\n",Sslinkdirctr,Sslinkfilectr);//~vav2R~
+//      printf("*** Valid Symlink(%d dirs, %d files) were ignored.\n",Sslinkdirctr,Sslinkfilectr);//~vav3R~
+      	printf("*** Valid Symlink(%d dirs, %d files) were ignored. Use %cYs option to check also Symlink target\n",Sslinkdirctr,Sslinkfilectr,//~vav3R~
+				CMDFLAG_PREFIX);                                   //~vav3I~
   	else                                                           //~v141I~
 //    	printf("*** S-link %d dir, %d file included.\n",Sslinkdirctr,Sslinkfilectr);//~v141I~//~va71R~
       	printf("*** Including Valid Symlink %d dirs, %d files.\n",Sslinkdirctr,Sslinkfilectr);//~va71I~
@@ -356,6 +362,7 @@ int psizechk(char *Pdir,char *Pfullpath,UDIRLIST *Ppudirlist,      //~v000I~
     int slinksw;                                                   //~v141I~
 #endif                                                             //~v141I~
 //**************************                                       //~v000I~
+    UTRACEP("%s:Pdir=%s,Pfullpath=%s,Ppudirlist->name=%s\n",UTT,Pdir,(Pfullpath==(char *)(-1)?"last entry":Pfullpath),(Ppudirlist? Ppudirlist->name: "null"));//~vav3R~
 	if (Smultifilesw)                                              //~v143R~
     	Pdepth++;                                                  //~v143R~
 //printf("depth=%d:dir=%s,fullpath=%s\n",Pdepth,Pdir,((Pfullpath==(char*)(-1))?0:Pfullpath));//~v000R~
@@ -386,6 +393,9 @@ int psizechk(char *Pdir,char *Pfullpath,UDIRLIST *Ppudirlist,      //~v000I~
   			slinksw=FILE_ISSLINK(Ppudirlist->attr);                //~va71I~
         else                                                       //~v141I~
         	slinksw=0;                                             //~v141I~
+  		if (slinksw)                                               //~vav3I~
+  			if (Sskipslinksw)                                      //~vav3I~
+      			printf("*** \"%s\"(%s) is SymbolicLink.\n",Ppudirlist->name,Pdir);//+vav3R~
 #endif                                                             //~v141I~
 	 	if (Pfullpath) //file entry                                //~v000R~
     	{                                                          //~v000R~

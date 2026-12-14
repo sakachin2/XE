@@ -1,10 +1,11 @@
-//*CID://+v7aaR~:                              update#=  832;      //~v7aaR~
+//*CID://+v7h2R~:                              update#=  836;      //~v7h2R~
 //**************************************************
 //*DBCS first byte chk
 //*parm :char to be checked
 //*     :if 0,return 1 if dbcs environment exist                   //~v024I~
 //*rc   :0-not DBCS first byte,1:DBCS first byte
 //**************************************************
+//v7h2:260427 Win(Bug):crash when uid string is cut by len(case of xdc:compare case insensitive compare)//~v7h2I~
 //v7aa:240228 support native wcstombs                              //~v7aaI~
 //v7a3:240223 WinCons:ambiguous char of wcwidth=1 by /Yv  misses override next char on CPU8 file(e.g See v7a0).//~v7a3I~
 //            Use F1C1(NarrowDBCS) after 2byte mbcs by wctomb(this is same as WideCharacterToMultiByte).//~v7a3I~
@@ -1765,11 +1766,11 @@ UTRACEP("GetLocaleInfo rc=%d,err=%d,ret=%s\n",rc,GetLastError(),cpgetwk);//~v62y
       cpsys=atoi(cpgetwk);                                         //~v5n8I~
       #ifndef WXE                                                  //~v5n8I~
 		cpcon=(int)GetConsoleCP();                                 //~v5n8I~
-//#ifdef TEST                                                      //+v7aaR~
+//#ifdef TEST                                                      //~v7aaR~
         if (cpcon==CP_UTF8)  //65001                               //~v6t2R~
 			uerrmsg("Cosole codepage:%d(UTF8) is not supported.(xe is supporting utf8 encoded file)",0,//~v6t2R~
 					 CP_UTF8);                                     //~v6t2I~
-//#endif                                                           //+v7aaR~
+//#endif                                                           //~v7aaR~
                                                                    //~v6t2I~
 	UTRACEP("consoleCP=%d,GetLocaleInfo=%d\n",GetConsoleCP(),cpsys);                      //~v5n8M~//~v62uR~
         if (cpcon!=cpsys)                                          //~v5n8I~
@@ -2154,14 +2155,16 @@ int usetdbcstblW(int Popt,UCHAR *Ppdata,UCHAR *Ppdbcs,int Plen)    //~v6uhI~
         if (pc2)                                                   //~v6uhI~
         {                                                          //~v6uhI~
             len=PTRDIFF(pc2,pc);                                   //~v6uhI~
-	        pc3=memchr(pc2+1,UD_NOTLC,reslen-1);                   //~v6uhI~
+//	        pc3=memchr(pc2+1,UD_NOTLC,reslen-1);                   //~v7h2R~
+  	        pc3=memchr(pc2+1,UD_NOTLC,reslen-len-1);               //~v7h2I~
             if (pc3)                                               //~v6uhI~
 	            lenud=PTRDIFF(pc3,pc2)+1;                          //~v6uhI~
             else   //pair err                                      //~v6uhR~
             {                                                      //~v6uhI~
-                pc++;   //avoid loop                               //~v6uhI~
-                *pcd++=0;                                          //~v6uhI~
-            	len=--reslen;                                      //~v6uhR~
+//              pc++;   //avoid loop                               //~v7h2R~
+//              *pcd++=0;                                          //~v7h2R~
+//            	len=--reslen;                                      //~v7h2R~
+              	lenud=reslen-len;   //memset 0 to end of string    //~v7h2R~
             }                                                      //~v6uhI~
         }                                                          //~v6uhI~
         else                                                       //~v6uhI~
@@ -2563,6 +2566,7 @@ int udbcschk_setdbcstype(int Popt,char *Pplocale,ULONG Phiconv)    //~v62UR~
 #ifdef LNX	//i could not test windows Gb18030                     //~v62UR~
 	chklen=4;                                                      //~v62UR~
 	opt=EBC2ASC_PARMUCVEXT|UCVEXTO_CHARLEN; //len parm is for one char(for 3 byte euc char)//~v62UR~
+	UTRACEP("%s:test gb18030 converter char x81308130\n",UTT);     //+v7h2R~
   if (UDBCSCHK_IS_LOCALICU())                                      //~v6f3R~
 	rc2=ucvext_icumb2ucs1(UCVEXTO_SETSUBCHRC,*(ULONG*)Phiconv,testgb18030mb,chklen,&chsz,&ucs4);//~v6f3R~
   else                                                             //~v6f3I~

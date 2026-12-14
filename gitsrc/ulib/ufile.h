@@ -1,7 +1,8 @@
-//*CID://+vat5R~:                             update#=  378;       //~vat5R~
+//*CID://+vbG6R~:                             update#=  382;       //~vbG6R~
 //******************************************************
 //*ufile.h                                                         //~v5d1R~
 //******************************************************        //~5708I~
+//vbG6:261016 githubPatch#1:*************************************************************//~vbG6I~
 //vat5:241023 xdig:add option to apply dirmask once and all        //~vat5I~
 //v794:230818 ARM:confirm IS_DOCPATH excepting "///"               //~v794I~
 //v784:230721 ARM:xdelete; no entry msg and successefull when 0 member//~v784I~
@@ -957,8 +958,8 @@ typedef UDIRLIST *PUDIRLIST;
     #define IS_SLINKERR(attr)   ((attr & FILE_SLINK) && (attr & FILE_SLINKERR))//~v6kcR~
 //*for PUDIRLIST->workflag**                                       //~v6keI~
     #define UDIRLWF_WALK_SLINKERR   0x01 //for dirwalk             //~v6keI~
-    #define UDIRLWF_WALK_DIRMASK_NG 0x02 //for dirwalk             //+vat5R~
-    #define UDIRLWF_WALK_DIRMASK_OK 0x04 //for dirwalk             //+vat5I~
+    #define UDIRLWF_WALK_DIRMASK_NG 0x02 //for dirwalk             //~vat5R~
+    #define UDIRLWF_WALK_DIRMASK_OK 0x04 //for dirwalk             //~vat5I~
 #endif                                                             //~v6kcI~
 //#define MAXUDIRLISTALLOCSZ      0x01000000                         //~v6qbR~//~v6HuR~
 //#define MAXUDIRLISTALLOCSZ      (1<<25)                            //~v6HuI~//~v6J0R~
@@ -1182,3 +1183,5 @@ int udirlist_setnameW(int Popt,PUDIRLIST Ppudl,UWCH *PsrcW,int Pucsctr);//~v6J0I
 int udirlist_setname_cat(int Popt,PUDIRLIST Ppudl,char *Psrc);     //~v6J0I~
 //**************************************************************** //~v6J0I~
 void ufile_udirlist_swap(int Popt,PUDIRLIST Ppudl1,PUDIRLIST Ppudl2);//~v6J0R~
+//**************************************************************** //~vbG6I~
+FILE *ufopens(char *Pfnm,char *Pmode,int Ppermissopn);   //read and write, write set paermission//+vbG6R~

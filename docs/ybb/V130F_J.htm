@@ -1,0 +1,41 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<HTML>
+<HEAD>
+<META http-equiv="Content-Type" content="text/html; charset=utf-8">
+<META http-equiv="Content-Style-Type" content="text/css">
+<TITLE>V130F-J</TITLE>
+<STYLE TYPE="text/css">
+<!--
+a:hover{font-weight:bold;}-->
+</STYLE>
+</HEAD>
+<BODY bgcolor="#FFFFE2">
+<PRE><SPAN STYLE="color:#000000;font-size:12pt;font-family:ＭＳ ゴシック">
+
+130F:2026/12/13
+     1.BUGs
+       -SUBmit コマンドでファイル名に"**"を指定するとパーミッションエラーとなる
+
+     2.機能追加
+       -URL エンコード/デコード サポート
+       -FTP 機能廃止
+       -スペース,コンマ,\," など特殊文字を含むファイル名対応
+       -=A 画面の ショートカットキー設定で UTF8 文字列と \uxxxx 形式のユニコードをサポート
+       -"^"(ファイル名送信) で dir 間の ファイル/Dir コピー機能を追加
+
+     3.その他
+       -バーファオーバーフロー 等の見直し
+       -Linux の 仮想コンソール(Ctrl+Alt+Fx:tty1-tty6) 上で実行するとき
+        Key 対応文字列の変更がRootパーミッションを必要とするので
+        変更しないで省略値のまま利用する(Ctrl/Alt/Shift キーのに利用が有効にならない)
+
+     4.ツール
+       -xfg
+          -f (ファイル名選択)オプションがディレクトリーに効いてなかった
+       -xfs
+          restore の時チェックサムアンマッチが発生
+          subfile 名指定で %n(Win)/$n(Linux) サポート（n 桁順序番号)
+
+</SPAN></PRE>
+</BODY>
+</HTML>

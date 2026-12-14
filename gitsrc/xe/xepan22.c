@@ -1,9 +1,19 @@
-//*CID://+vc60R~:                             update#=  628;       //+vc60R~
+//*CID://+vbGvR~:                             update#=  853;       //~vbGvR~
 //*************************************************************
 //*xepan2.c
 //*   filename list process
 //*************************************************************
-//vc60 2023/08/03 mediaview as openWith                            //+vc60I~
+//vbGv:261118 utf8 filename not partial green ;multiple u8 path    //~vbGvI~
+//vbGu:261118 utf8 filename;optionally show green the path or utf8 char only//~vbGuI~
+//vbGt:261118 on dir list, try to display partial utf8 code attr(green)//~vbGtI~
+//vbGs:261118 ascii code may have codetype=0x01 by expanding to the pathname containing U8 code.//~vbGsI~
+//            It cause cut ddname on filehdr.                      //~vbGsI~
+//vbGr:261117 filename list; path is green on list, but enter show partial green//~vbGrI~
+//vbGp:261115 filenamelist(=1/=2) attr green(utf8) range err       //~vbG3275//~vbGrR~
+//vbGn:261114 (Bug)missing lcmd for help at filename panel         //~vbGnI~
+//vbGm:261114 (Bug)parm droped by lcmd except enter                //~vbGmI~
+//vbGk:261110 =1/=2 panel; filename contins " cause err for edit   //~vbGkI~
+//vc60 2023/08/03 mediaview as openWith                            //~vc60I~
 //vbkc:180619 (BUG)panutil collapse sddata by setting sdlen(width*2)=USDcell size//~vbkcI~
 //vbi3:180211 supprt command history list                          //~vbi3I~
 //vb4g:160804 like vb3d,set hdr attr not to the char but to pathname to draw at uviom by Ligature same as dir member//~vb4gR~
@@ -168,7 +178,8 @@ static int Sspacelcmd=0;	       //put cmd by space lcmd         //~v61fI~
 //static UCHAR Scmdtbl[]="best12hHnNcCkKiIjJ";                     //~v55VR~
 //static UCHAR Scmdtbl[]="best12hHnNcCkKiIjJ!";                    //~v61cR~
 //static UCHAR Scmdtbl[]="best123hHnNcCkKiIjJ!(Space)";            //~v61pR~
-static UCHAR Scmdtbl[]="best123hHnNcCkKiIjJ!(Space)d";             //~v61pI~
+//static UCHAR Scmdtbl[]="best123hHnNcCkKiIjJ!(Space)d";           //~vbGnR~
+static UCHAR Scmdtbl[]="best1238cCiIjJkKhHnN!(Space)(Enter)d";     //~vbGnR~
 #ifdef UTF8SUPPH                                                   //~va1yI~
     static int Scmdbuffoffsfnmp;        //filename parameter position//~va1yI~
     static int Scmdbuffoffsinfpath;      //parm fnm position infpath//~va1yR~
@@ -210,6 +221,14 @@ int pan300scrollsetcsr(PUCLIENTWE Ppcw,int Poldtop,int Pnewtop,int Poldyy);//~v7
 #if defined(LNX) || defined(W32UNICODE)                            //~vavaI~//~vavpI~
 	void setpscddname(PUP300LIST Ppsc,int Pddlen,char *Pdddata,char *Pdddbcs,char *Pddcode);//~vaubR~
 #endif                                                             //~vaubI~
+int	pan300AdjustParseinLC(int Popt,PUP300LIST Ppsc);               //~vbGkR~
+int pan300AdjustDQ_LCCT(int Popt,char *Plc,char *Pct,int Plen);    //~vbGkI~
+int chkEmbedding(int Popt,UCHAR *Pfnm,int Plen);                   //~vbGkI~
+int pan300AdjustDQ_utf8(int Popt,char *Pu8,int Pnetfnmlen);        //~vbGkI~
+int setPathCodetbl(int Popt,PUP300LIST Ppsc,char *Ppct);           //~vbGrR~
+int setPathCodetbl1(int Popt,char *Pplc0,char *Ppct0,char *Pplc,char *Ppct,int Plen);//~vbGrI~
+int setPathCodetblLC(int Popt,char *Pplc0,char *Ppct0,char *Pplc,char *Ppct,int Plen);//~vbGvI~
+//int setPathCodetblDD(int Popt,char *Pdddata0,char *Pdddbcs0,char *Pddcode0,int Poffs,int Plen);//~vbGvR~
 //**************************************************************** //~v76mI~
 //* draw filename list                                             //~v76mI~
 //**************************************************************** //~v76mI~
@@ -222,8 +241,8 @@ void ufreepsc(PUP300LIST Ppsc)                                     //~vaubI~
 {                                                                  //~vaubI~
 //#ifdef LNX                                                         //~vaumI~//~vavpR~
 #if defined(LNX) || defined(W32UNICODE)                            //~vavaI~//~vavpI~
+    UTRACEQ("Psc=%p,dddata=%p\n",Ppsc,Ppsc->U3Ldddata);    //~vavpI~//~vbGvI~
 	UFREEIFNZ(Ppsc->U3Ldddata);                                    //~vaubR~
-    UTRACEP("U3L-get Psc=%p,dddata=%p\n",Ppsc,Ppsc->U3Ldddata);    //~vavpI~
 #endif                                                             //~vaumI~
 	ufree(Ppsc);                                                   //~vaubI~
 }//ufreepsc                                                        //~vaubI~
@@ -306,6 +325,7 @@ int pan300updatelist(PUCLIENTWE Ppcw,int Pwakeupsw)
     char lcmdid[2];                                                //~v61cM~
     int cmdlen;                                                    //~va5tI~
 //************************************
+	UTRACEP("%s:wakeupsw=%d\n",UTT,Pwakeupsw);                     //~vbGkR~
     if (Ppcw->UCWheight!=Ppcw->UCWoldheight)                       //~v557I~
     {                                                              //~v557I~
     	Ppcw->UCWoldheight=Ppcw->UCWheight;                        //~v557I~
@@ -376,7 +396,7 @@ int pan300updatelist(PUCLIENTWE Ppcw,int Pwakeupsw)
 			pfld=ppc->UPCline[yy].UPLpfld;                         //~v20yI~
           if (psc)                                                 //~v557I~
           {                                                        //~v557I~
-            UTRACEP("pan300updatelist pscfnmlen=%d,net=%d,fnm=%s\n",psc->U3Lfnmlen,psc->U3Lnetfnmlen,psc->U3Lfnm);//~vaubI~
+            UTRACEP("%s:ii=%d,pscfnmlen=%d,net=%d,fnm=%s\n",UTT,ii,psc->U3Lfnmlen,psc->U3Lnetfnmlen,psc->U3Lfnm);//~vbGrR~//~vbGvR~
 			UCBITOFF(pfld->UFLentry[PANL300LCMD].UFLflag,UFLEFPROT);//~v20yI~
 //  	    setflddata(Ppcw,yy,PANL300LCMD,LCMDID);//clear input   //~v61cR~
 //  		setflddata(Ppcw,yy,PANL300NAME,psc->U3Lfnm);           //~v61cR~
@@ -385,6 +405,7 @@ int pan300updatelist(PUCLIENTWE Ppcw,int Pwakeupsw)
 #endif                                                             //~va00I~
            cmdlen=                                                 //~va5tM~
 			pan300editcmd(Ppcw,psc,fpathcmd);                      //~v61cR~
+            UTRACEP("%s:fpathcmd=%s\n",UTT,fpathcmd);              //~vbGkI~
 //  		lcmdid[0]=(char)(psc->U3Lflag & U3LFCMDMASK);          //~v61rR~
 			lcmdid[0]=(char)pan300getbecmd(Ppcw,psc,0);            //~v61vR~
             lcmdid[1]=0;                                           //~v61cI~
@@ -431,6 +452,7 @@ int pan300attr(PUCLIENTWE Ppcw,int Prow,PUSCRD Ppsd)               //~v90rI~//~v
     char *pct;                                                     //~va00R~
     int fnmlen;                                                    //~va00I~
 //************************************                             //~v90rI~//~va00I~
+	UTRACEP("%s:row=%d\n",UTT,Prow);                               //~vbGrI~
     if (Prow>=PANL300LISTTOP)                                      //~v90rI~//~va00I~
     {                                                              //~v90rI~//~va00I~
 	    if (!(psc=pan300getpsc(Prow+Ppcw->UCWtopfnlist)))          //~v90rI~//~va00I~
@@ -447,6 +469,7 @@ int pan300attr(PUCLIENTWE Ppcw,int Prow,PUSCRD Ppsd)               //~v90rI~//~v
         {                                                          //~va00I~
 //  	    fnmlen=pupl->UPLctlen;                                 //~va00I~
         	fnmlen=(int)strlen(pupl->UPLbuff);                     //~va00I~
+            UTRACEQ("fnmlen=%d,pupl->UPLbuff=%s\n",fnmlen,pupl->UPLbuff);//~vbGvR~
 //#ifdef LNX                                                         //~vaubI~//~vavpR~
 #if defined(LNX) || defined(W32UNICODE)                            //~vavaI~//~vavpI~
 			panutillf2dd(0,Ppcw,pupl,Ppsd,Prow,0/*fldno*/,fnmlen); //~vaubR~
@@ -468,6 +491,12 @@ int pan300fnmattr(PUCLIENTWE Ppcw,PUSCRD Ppsd,PUP300LIST Ppsc,int Prow)//~va00I~
 #if defined(LNX) || defined(W32UNICODE)                            //~vavaI~//~vavpI~
 	pct=Ppsc->U3Lddcode;                                           //~vaubI~
 	netfnmlen=Ppsc->U3Lddlen;                                      //~vaubI~
+    UTRACED("U3Ldddata",Ppsc->U3Ldddata,netfnmlen);                //~vbGvI~
+    UTRACED("U3Ldddbcs",Ppsc->U3Ldddbcs,netfnmlen);                //~vbGvI~
+    UTRACED("U3Lddcode",pct,netfnmlen);                            //~vbGvI~
+  if (Ppsc->U3Lflag & U3LFSPACEEMBEDED)    //quotation ppreceding  //~vbGpI~
+	pansetfnmattr(Ppcw,Ppsd,Prow,PANL300NAME,pct-1,netfnmlen+1);   //~vbGpR~
+  else                                                             //~vbGpI~
 	pansetfnmattr(Ppcw,Ppsd,Prow,PANL300NAME,pct,netfnmlen);       //~vaubI~
 #else                                                              //~vaubI~
 	pct=Ppsc->U3Lcodetype;                                         //~va00I~
@@ -486,39 +515,89 @@ int pansetfnmattr(PUCLIENTWE Ppcw,PUSCRD Ppsd,int Prow,int Pfldid,char *Pcodetyp
 {                                                                  //~va00I~
 	UFLDE  *pfle;                                                  //~va00I~
 	char nattr,nattrutf8,*pattr,*pct,fgutf8;                       //~va00I~
-    int len,ii,sdlen,fldoffs,fldlen,fldend,fnmend,netfnmlen;       //~va00I~
-	char *pct2,*pattr2,*pc2,ct,*psddata,attr2;                     //~vb4gR~
-    int jj,len0,len2;                                              //~vb4gR~
+    int len,ii,sdlen2,fldoffs,fldlen,fldend,fnmend,netfnmlen;       //~va00I~//~vbGvR~
+	char *psddata;                     //~vb4gR~                   //~vbGvR~
+    char *pdbcs;                                                   //~vbGvI~
+//  int jj,len0,len2;                                              //~vb4gR~//~vbGvR~
+#ifdef DDD                                                         //+vbGvM~
+    int len0;                                                      //~vbGvR~
     int pospath;                                                   //~vbkcR~
+    int len2;                                                      //~vbGvI~
+	char *pct2,*pattr2,*pc2,ct,*psddata,attr2;                     //~vbGvI~
+#endif                                                             //~vbGvI~
+//  char chdbcs;                                                   //~vbGvR~
+//    char wkct[MAXCOLUMN];                                        //~vbGvR~
+//  int ctlen,netctlen;                                            //~vbGvR~
+    int swfnmlist;                                                 //~vbGvI~
+    int ctrCell;                                                   //~vbGvI~
 //*****************                                                //~va00I~
-	UTRACEP("%s:fldid=%x,row=%d,lclen=%d\n",UTT,Pfldid,Prow,Plclen);//~vb4gR~
+    if (((PUPANELC)Ppcw->UCWppc)->UPCid==PANFNAME                  //~vbGvI~
+    &&  Prow>=PANL300LISTTOP)  //pct is U3Lcodetype                //~vbGvR~
+    	swfnmlist=1;                                               //~vbGvI~
+    else                                                           //~vbGvI~
+    	swfnmlist=0;                                               //~vbGvI~
+#ifdef DDD                                                         //~vbGvI~
+	int swPartial=IS_PARTIAL_U8();                                 //~vbGvM~
+	UTRACEQ("fldid=%x,row=%d,Plclen=%d,swfnmlist=%d,swPartial=%d\n",Pfldid,Prow,Plclen,swfnmlist,swPartial);//~vb4gR~//~vbGvR~
+#endif                                                             //~vbGvI~
 //  Ppsd->USDuvioo=UVIOO_FORCELIGATURE|UVIOO_COMBINE;              //~vb4gR~
     Ppsd->USDuvioo=UVIOO_COMBINE;                                  //~vb4gI~
 	pfle=getuflde(Ppcw,Prow,Pfldid);                               //~va00I~
     fldoffs=pfle->UFLstart;                                        //~va00I~
     fldend=pfle->UFLend;                                           //~va00I~
     fldlen=fldend-fldoffs;                                         //~va00I~
-                                                                   //~va00I~
+	UTRACEQ("fldoffs=%d,fldlen=%d\n",fldoffs,fldlen);              //~vbGvR~
+    netfnmlen=Plclen;                                              //~va00I~//~vbGvM~
+    if (!swfnmlist)                                                //~vbGvI~
+    	netfnmlen-=fldoffs;                                        //~vbGvI~
+	UTRACED("Pcodetype",Pcodetype,netfnmlen);                      //~vbGvR~
     pct=Pcodetype;                                                 //~va00R~
 //  if (((PUPANELC)Ppcw->UCWppc)->UPCid!=PANFNAME                  //~va00R~
 //  ||  Prow<PANL300LISTTOP)  //pct is U3Lcodetype                 //~va00R~
 //  	pct+=fldoffs;                                              //~va00R~
-    netfnmlen=Plclen;                                              //~va00I~
-                                                                   //~va00I~
-    sdlen=Ppsd->USDlen;                                            //~va00I~
+//    if (((PUPANELC)Ppcw->UCWppc)->UPCid!=PANFNAME                //~vbGvR~
+//    ||  Prow<PANL300LISTTOP)  //pct is U3Lcodetype               //~vbGvR~
+//    {                                                            //~vbGvR~
+//        pct=Pcodetype;                                           //~vbGvR~
+//        netctlen=netfnmlen;                                      //~vbGvR~
+//    }                                                            //~vbGvR~
+//    else                                                         //~vbGvR~
+//    {                                                            //~vbGvR~
+//        memset(wkct,0x00,(size_t)fldoffs);                       //~vbGvR~
+//        netfnmlen+=fldoffs;                                      //~vbGvR~
+//        ctlen=min(netfnmlen,(int)sizeof(wkct));                  //~vbGvR~
+//        netctlen=ctlen-fldoffs;                                  //~vbGvR~
+//        memcpy(wkct+fldoffs,Pcodetype,(size_t)netctlen);         //~vbGvR~
+//        pct=wkct;                                                //~vbGvR~
+//    }                                                            //~vbGvR~
+    if (Ppsd->USDflag==USDFCELLSTR)	//err attr set                 //~vbGvI~
+    {                                                              //~vbGvI~
+		sdlen2=Ppsd->USDlen;                                       //~vbGvI~
+	    ctrCell=sdlen2/2;                                          //~vbGvR~
+    }                                                              //~vbGvI~
+    else                                                           //~vbGvI~
+    {                                                              //~vbGvI~
+    	ctrCell=Ppsd->USDlen;                                      //~vbGvI~
+    	sdlen2=ctrCell*2;                                          //~vbGvR~
+    }                                                              //~vbGvI~
     nattr=Ppsd->USDnattr;                                          //~va00I~
 	fgutf8=XEUTF_FG_UTF8;                                          //~va00I~
+    UTRACEQ("SDflag=%02x,sdlen2=%d,ctrCell=%d,fgutf8=%02x,nattr=%02x\n",Ppsd->USDflag,sdlen2,ctrCell,fgutf8,nattr);//~vbGvR~
 	pattr=Ppsd->USDcell;                                           //~va00I~
     psddata=Ppsd->USDdata;                                         //~vb4gI~
-    UTRACED("USDdata",psddata,sdlen);                              //~vb4gR~
-    UTRACED("USDcell",pattr,sdlen);                              //~vbi3I~//~vbkcR~
-    UTRACED("pct",pct,netfnmlen);                                  //~vb4gI~
+    UTRACED("USDdata",psddata,ctrCell);                              //~vb4gR~//~vbGvR~
+    UTRACED("USDcell(attr)",pattr,sdlen2);                              //~vbi3I~//~vbkcR~//~vbGvR~
+    pdbcs=Ppsd->USDdbcs;                                           //~vbGvI~
+    UTRACED("USDdbcs",pdbcs,ctrCell);                              //~vbGvR~
     if (Ppsd->USDflag==USDFCELLSTR)	//err attr set                 //~va00I~
     {                                                              //~va00I~
+     //*sdlen:line width*2                                         //~vbGvI~
     	pattr+=fldoffs+fldoffs+1;                                  //~va00I~
-        len=sdlen/2-fldoffs;                                       //~va00I~
+//      len=sdlen/2-fldoffs;                                       //~va00I~//~vbGvR~
+        len=ctrCell-fldoffs;                                       //~vbGvI~
         len=min(len,fldlen);                                       //~va00I~
         len=min(len,netfnmlen);                                    //~va00I~
+#ifdef DDD                                                         //+vbGvM~
         len0=len;                                                  //~vb4gI~
         pospath=len0;                                              //~vbkcR~
 		for (;len>0;len--,pattr+=2)     //char+attr                //~va00I~
@@ -551,35 +630,65 @@ int pansetfnmattr(PUCLIENTWE Ppcw,PUSCRD Ppsd,int Prow,int Pfldid,char *Pcodetyp
                 }                                                  //~vb4gI~
             }                                                      //~vb4gI~
         }                                                          //~va00I~
-    UTRACED("out reverse SDcell",Ppsd->USDcell,len0*2);      //~vb4gR~//~vbkcR~
+#else                                                              //~vbGvI~
+        nattrutf8=(char)((nattr & 0xf0) | fgutf8);  //fg+bg	set green//~vbGvI~
+		for (ii=0;ii<len;ii++,pattr+=2)     //char+attr            //~vbGvR~
+        {                                                          //~vbGvI~
+        	if (*(pct+ii)==XEUTFCT_UTF8) //locale dbcs             //~vbGvR~
+            {                                                      //~vbGvI~
+            	UTRACEQ("ii=%d,ct=%p=%02x,nattrutf8=%02x\n",ii,pct+ii-fldoffs,*(pct+ii-fldoffs),nattrutf8);//~vbGvI~
+           		*pattr=(0x70 | nattrutf8);//excahnge bg & fg       //~vbGvR~
+            }                                                      //~vbGvI~
+            else                                                   //~vbGvI~
+            {                                                      //~vbGvI~
+           		*pattr=((*pattr & 0xf0)>>4 | (*pattr & 0x0f)<<4);//excahnge bg & fg//~vbGvR~
+            }                                                      //~vbGvI~
+            UTRACEQ("ii=%d,*(pattr-1)=%c,*pattr=%02x,\n",ii,*(pattr-1),*pattr);//~vbGvR~
+        }                                                          //~vbGvI~
+#endif                                                             //~vbGvI~
+//    	UTRACED("out reverse SDcell",Ppsd->USDcell,len0*2);      //~vb4gR~//~vbkcR~//+vbGvR~
     }                                                              //~va00I~
     else                                                           //~va00I~
     {                                                              //~va00I~
-        sdlen/=2;   //sdlen=byte length to cell count              //~vbkcI~
+     //*sdlen:line width                                           //~vbGvI~
+//      sdlen/=2;   //sdlen=byte length to cell count              //~vbkcI~//~vbGvR~
     	Ppsd->USDflag=USDFCELLSTR3;	//USDdata and USDcell          //~va00I~
 //dup   Ppsd->USDuvioo=UVIOO_LIGATURE|UVIOO_COMBINE;               //~vb4fI~
     	pattr++;                                                   //~va00I~
         fnmend=fldoffs+netfnmlen;                                  //~va00I~
 //      nattrutf8=(nattr & 0xf0) | fgutf8;  //fg+bg	set green      //~va00I~//~vb30R~
         nattrutf8=(char)((nattr & 0xf0) | fgutf8);  //fg+bg	set green//~vb30I~
+        UTRACEQ("sdlen2=%d,ctrCell=%d,nattrutf8=%02x,fldoffs=%d,netfnmlen=%d\n",sdlen2,ctrCell,nattrutf8,fldoffs,netfnmlen);//~vbGnI~//~vbGvR~
+        UTRACEQ("pct=%p,psddata=%p,pattr=%p\n",pct,psddata,pattr);//~vbGnI~//~vbGvR~
+#ifdef DDD                                                         //~vbGvI~
 		for (ii=0;ii<sdlen;ii++,pattr+=2)     //char+attr          //~va00I~
         {                                                          //~va00I~
+        	UTRACEP("%s:ii=%d,*pct=%02x,psddata=%c,psddata+fldoffs=%c\n",UTT,ii,*pct,*(psddata+ii),*(psddata+fldoffs+ii));//~vbGnR~//~vbGvR~
+        	chdbcs=*(pdbcs+ii);                                    //~vbGvR~
+        	UTRACEP("%s:pdbcs=%02x\n",UTT,chdbcs);                 //~vbGvI~
         	if (ii>=fldoffs && ii<fnmend)                          //~va00I~
             {                                                      //~va00I~
 	        	if (*pct++==XEUTFCT_UTF8)                          //~va00I~
                 {                                                  //~vb4gI~
             		*pattr=nattrutf8;                              //~va00I~
-                    for (jj=ii-1,pct2=pct-2,pattr2=pattr-2,pc2=psddata+ii-1;jj>=fldoffs;jj--,pct2--,pattr2-=2,pc2--)//~vb4gR~
+                    for (jj=ii-1,pct2=pct-2,pattr2=pattr-2,pc2=psddata+ii-1;jj>=fldoffs;jj--,pct2--,pattr2-=2,pc2--)//~vbGnR~
                     {                                              //~vb4gI~
-                    	if (*pct2)                                 //~vb4gI~
+                    	UTRACEP("%s:jj=%d,pct2=%02x,pc2=%c,pattr2=%02x\n",UTT,jj,*pct2,*pc2,*pattr2);//~vbGnR~//~vbGvR~
+                    	UTRACEP("%s:jj=%d,pct2=%p,pc2=%p,pattr2=%p\n",UTT,jj,pct2,pc2,pattr2);//~vbGvI~
+                    	if (*pct2)                                 //~vb4gI~                                     B//~vbGvR~
                         	break;                                 //~vb4gI~
                     	if (*pc2==DIR_SEPC||*pc2==FTP_DIR_SEPC||*pc2==FTP_REMOTEID)//~vb4gR~
                         	break;                                 //~vb4gI~
+                      if (!swPartial)                              //~vbGvR~
                         *pattr2=nattrutf8;                         //~vb4gI~
+                    	UTRACEP("%s:preceding pattr2=%02x\n",UTT,*pattr2);//~vbGvI~
                     }                                              //~vb4gI~
-                    for (ii++,pattr+=2,pc2=psddata+ii;ii<fnmend;ii++,pattr+=2,pc2++)//~vb4gR~
+//                  for (ii++,pattr+=2,pc2=psddata+ii;ii<fnmend;ii++,pattr+=2,pc2++)//~vb4gR~//~vbGvR~
+                    for (/*ii++,*pattr+=2,*/pc2=psddata+ii;ii<fnmend;ii++,pattr+=2,pc2++)//~vbGvR~
                     {                                              //~vb4gI~
+        				chdbcs=*(pdbcs+ii);                        //~vbGvI~
                     	ct=*pct++;                                 //~vb4gI~
+                    	UTRACEP("%s:ii=%d,pdata=%c,attr=%02x,pc2=%c,ct=%02x,dbcs=%02x\n",UTT,ii,*pc2,*pattr,*pc2,ct,chdbcs);//~vbGvR~
                     	if (ct && ct!=XEUTFCT_UTF8)	//locale dbcs  //~vb4gI~
                         {                                          //~vb4gI~
 	    		        	*pattr=nattr;                          //~vb4gI~
@@ -590,7 +699,12 @@ int pansetfnmattr(PUCLIENTWE Ppcw,PUSCRD Ppsd,int Prow,int Pfldid,char *Pcodetyp
 	    		        	*pattr=nattr;                          //~vb4gI~
                         	break;                                 //~vb4gI~
                         }                                          //~vb4gI~
+                      if (chdbcs)                                  //~vbGvI~
+	                  	*pattr=nattrutf8;                          //~vbGvI~
+                      else                                         //~vbGvI~
+                      if (!swPartial)                              //~vbGvR~
                         *pattr=nattrutf8;                          //~vb4gI~
+                    	UTRACEP("%s:following pattr=%02x,chdbcs=%02x\n",UTT,*pattr,chdbcs);//~vbGvR~
                     }                                              //~vb4gI~
                 }                                                  //~vb4gI~
                 else                                               //~va00I~
@@ -599,7 +713,26 @@ int pansetfnmattr(PUCLIENTWE Ppcw,PUSCRD Ppsd,int Prow,int Pfldid,char *Pcodetyp
             else                                                   //~va00I~
             	*pattr=nattr;                                      //~va00I~
         }                                                          //~va00I~
-    UTRACED("out SDcell",Ppsd->USDcell,sdlen*2);                    //~vb4gI~//~vbkcR~
+#else                                                              //~vbGvI~
+//      memcpy(wkct,pct,(size_t)netfnmlen);                        //~vbGvR~
+        UTRACED("ct before CodetblDD",pct,netfnmlen);              //~vbGvR~
+		setPathCodetblDD(0,psddata+fldoffs,pdbcs+fldoffs,pct,0,netfnmlen);//~vbGvR~
+        UTRACED("ct after CodetblDD",pct,netfnmlen);               //~vbGvR~
+		for (ii=0;ii<ctrCell;ii++,pattr+=2)     //char+attr        //~vbGvR~
+        {                                                          //~vbGvI~
+        	if (ii>=fldoffs && ii<fnmend)                          //~vbGvR~
+            {                                                      //~vbGvI~
+	        	if (*pct++==XEUTFCT_UTF8)                          //~vbGvR~
+            		*pattr=nattrutf8;                              //~vbGvI~
+                else                                               //~vbGvI~
+	    		    *pattr=nattr;                                  //~vbGvI~
+            }                                                      //~vbGvI~
+            else                                                   //~vbGvI~
+            	*pattr=nattr;                                      //~vbGvI~
+        	UTRACEP("%s:ii=%d,*pct=%02x,psddata=%c,psddata+fldoffs=%c,*pattr=%02x\n",UTT,ii,*pct,*(psddata+ii),*(psddata+fldoffs+ii),*pattr);//~vbGvI~
+        }                                                          //~vbGvI~
+#endif                                                             //~vbGvI~
+    	UTRACED("out SDcell",Ppsd->USDcell,sdlen2);                    //~vb4gI~//~vbkcR~//~vbGvR~
     }                                                              //~va00I~
     return 0;                                                      //~va00I~
 }//pansetfnmattr                                                   //~va00I~
@@ -689,31 +822,48 @@ int pan300editcmd_utf8(int Popt,PUCLIENTWE Ppcw,PUP300LIST Ppsc,char *Pcmdu8,int
 	char *pfnm;                                                    //~va1rR~
 	char *plc,*pct;                                                //~va1BI~
     int lencmd,lencmdlc,spacesw,offs,lenlc,lenu8,appendlen;        //~va1rR~
+    int ctrDQ=0;                                                   //~vbGkI~
 //************************************                             //~va1rI~
+    UTRACEP("%s:Popt=%04x,Pcmdu8=%s,offs=%d,fnmbylc=%s\n",UTT,Popt,Pcmdu8,Poffs,Ppsc->U3Lfnmbylc);//~vbGkR~
+    UTRACEP("%s:netfnmlen=%d,fnmlen=%d\n",UTT,Ppsc->U3Lnetfnmlen,Ppsc->U3Lfnmlen);//~vbGkI~
 	pfnm=Pcmdu8+Poffs;                                             //~va1rI~
 	lencmd=pan300editcmd(Ppcw,Ppsc,pfnm);	                       //~va1rI~
 	spacesw=(Ppsc->U3Lflag & U3LFSPACEEMBEDED)!=0;                 //~va1BR~
+    UTRACEP("%s:spacesw=%d\n",UTT,spacesw);                        //~vbGkR~
     offs=Poffs+spacesw;                                            //~va1rI~
     memcpy(Pcmdlc,Pcmdu8,(UINT)offs);   //copy cmdid               //~va1rI~
     lenlc=Ppsc->U3Lnetfnmlenbylc;                                  //~va1rI~
     UmemcpyZ(Pcmdlc+offs,Ppsc->U3Lfnmbylc,(UINT)lenlc);              //~va1rR~//~va1AR~
     memset(Pcmdct,0,(UINT)offs);                                   //~va1rI~
     memcpy(Pcmdct+offs,Ppsc->U3Lcodetype,(UINT)lenlc);             //~va1rI~
+    UTRACED("Ppsc->U3Lfnmbylc",Ppsc->U3Lfnmbylc,lenlc);            //~vbGpI~
+    UTRACED("Ppsc->U3Lcodetype",Ppsc->U3Lcodetype,lenlc);          //~vbGpI~
     plc=Pcmdlc+offs+lenlc;                                         //~va1BI~
     pct=Pcmdct+offs+lenlc;                                         //~va1BI~
     if (spacesw)                                                   //~va1BI~
     {                                                              //~va1BI~
+	  	if (Ppsc->U3Lflag & U3LFDQEMBEDED)                         //~vbGkR~
+  		{                                                          //~vbGkI~
+    		ctrDQ=pan300AdjustDQ_LCCT(0,Pcmdlc+offs,Pcmdct+offs,lenlc);//~vbGkR~
+            if (ctrDQ)                                             //~vbGkI~
+	    		pan300AdjustDQ_utf8(0,Pcmdu8+offs,Ppsc->U3Lnetfnmlen);//~vbGkR~
+            plc+=ctrDQ;                                            //~vbGkI~
+            pct+=ctrDQ;                                            //~vbGkI~
+  		}                                                          //~vbGkI~
     	*plc++=*pfnm;   //same quotatuion as start                 //~va1BI~
     	*plc=0;                                                    //~va1BR~
         *pct++=0;                                                  //~va1BI~
     }                                                              //~va1BI~
+    setPathCodetbl(0,Ppsc,Pcmdct+offs);                            //~vbGrR~
   if (Popt & P3ECU8O_NOOPTION)   //drop option parm                //~va1AI~
 	appendlen=0;                                                   //~va1AI~//~va1BR~
   else                                                             //~va1AI~
   {                                                                //~va1AI~
     lenu8=Ppsc->U3Lnetfnmlen;                                      //~va1rI~//~va1AM~
     appendlen=lencmd-lenu8-spacesw-spacesw;		//postfix len              //~va1rI~//~va1AM~//~va1BR~
-    UmemcpyZ(plc,pfnm+lencmd-appendlen,(UINT)appendlen);//~va1rR~//~va1AM~//~va1BR~
+//  UmemcpyZ(plc,pfnm+lencmd-appendlen,(UINT)appendlen);//~va1rR~//~va1AM~//~vbGkR~
+    UmemcpyZ(plc,pfnm+ctrDQ+lencmd-appendlen,(UINT)appendlen);     //~vbGkI~
+    UTRACEP("%s:append=%s\n",UTT,plc);                             //~vbGkR~
     memset(pct,0,(UINT)appendlen);                   //~va1rR~//~va1AM~//~va1BR~
   }                                                                //~va1AI~
 //  lencmdlc=(ULONG)plc-(ULONG)Pcmdlc+appendlen;                   //~va1BR~//~vafkR~
@@ -721,6 +871,8 @@ int pan300editcmd_utf8(int Popt,PUCLIENTWE Ppcw,PUP300LIST Ppsc,char *Pcmdu8,int
     lencmdlc=PTRDIFF(plc,Pcmdlc)+appendlen;                        //~vb2FI~
     if (Pplclen)                                                   //~va1rI~
     	*Pplclen=lencmdlc;                                         //~va1rR~
+    lencmd+=ctrDQ;                                                 //~vbGkI~
+    UTRACEP("%s:exit lencmd=%d,Pcmdlc=%s\n",UTT,lencmd,Pcmdlc);    //~vbGkR~
     return lencmd;                                                 //~va1rI~
 }//pan300editcmd_utf8                                              //~va1rI~
 //**************************************************************** //~va5tM~
@@ -743,6 +895,7 @@ int pan300lf2dd(int Popt,PUP300LIST Ppsc,char *Pdatalc,char *Pdbcs)//~va5tM~
 #if defined(LNX) || defined(W32UNICODE)                            //~vavpI~
 	outlen=Ppsc->U3Lddlen;                                         //~vaubI~
   	pdddbcs=Ppsc->U3Ldddbcs;                                       //~vaubI~
+	UTRACED("pan300lf2dd U3Ldddbcs",pdddbcs,outlen);               //~vbGvI~
 #else                                                              //~vaubI~
   {                                                                //~vaubI~
     lenu8=Ppsc->U3Lnetfnmlen;                                      //~va5tM~
@@ -767,7 +920,7 @@ int pan300lf2dd(int Popt,PUP300LIST Ppsc,char *Pdatalc,char *Pdbcs)//~va5tM~
 #endif                                                             //~va1rI~
 //**************************************************************** //~v61cI~
 //* edit cmd string                                                //~v61cR~
-//*   enclose by quote is filename has space                       //~v61cI~
+//*   enclose by quote if filename has space                       //~vbGkR~
 //*   append cmd parm if used at original cmd                      //~v61cI~
 //*ret cmd string len                                              //~v61cI~
 //**************************************************************** //~v61cI~
@@ -786,6 +939,7 @@ int pan300editcmd(PUCLIENTWE Ppcw,PUP300LIST Ppsc,char *Pcmdstr)   //~v61cR~
     char *fnmcopysrc;                                              //~vaubI~
 #endif                                                             //~vaubI~
 //************************************                             //~v61cI~
+	UTRACEP("%s:Pcmdstr=%s\n",UTT,Pcmdstr);                        //~vbGrI~
 #ifdef UTF8SUPPH                                                   //~va00I~
 	if (!(Ppsc->U3Lflag & U3LFUTF8CHKED))	//1st time to display  //~va00R~
     {                                                              //~va00I~
@@ -858,7 +1012,7 @@ int pan300editcmd(PUCLIENTWE Ppcw,PUP300LIST Ppsc,char *Pcmdstr)   //~v61cR~
           }                                                        //~v61fI~
         }                                                          //~v61cI~
         *pco=0;                                                    //~v61cI~
-		UTRACED("pan300editcmd out with patrm",Pcmdstr,PTRDIFF(pco,Pcmdstr));//~vaubI~
+		UTRACED("pan300editcmd out with parm",Pcmdstr,PTRDIFF(pco,Pcmdstr));//~vbGkR~
     }                                                              //~v61cI~
     else                                                           //~v61cI~
     {                                                              //~vaubI~
@@ -990,6 +1144,8 @@ int pan300stackchkcmdbuff(int Popt,char *Pfpath)                   //~va1yI~
     int swlastUD=0;                                                //~vavpR~
 #endif                                                             //~vavpI~
 //**************************************************               //~va1yI~
+	UTRACEP("%s:Pfpath=%s\n",UTT,Pfpath);                          //~vbGtI~
+	UTRACEP("%s:Gcmdbuffu8=%s\n",UTT,Gcmdbuffu8);                  //~vbGsI~
 //get filename on cmd buff                                         //~va1yI~
 	pc=strchr(Gcmdbuffu8,' ');                                     //~va1yR~
     if (!pc)                                                       //~va1yI~
@@ -1012,6 +1168,7 @@ int pan300stackchkcmdbuff(int Popt,char *Pfpath)                   //~va1yI~
         else                                                       //~va1yI~
 //        	lenu8=(int)((ULONG)pc2-(ULONG)pc);                     //~va1yR~//~vafkR~
         	lenu8=(int)((ULPTR)pc2-(ULPTR)pc);                     //~vafkI~
+        UTRACEP("%s:enclosed pc=%s,pc2=%s\n",UTT,pc,pc2);          //~vbGsI~
     }                                                              //~va1yI~
  if (!(Popt & P3SCCBO_CHKFULLPARMFNAME))//no preceding ascii chk   //~vavaR~
     for (;lenu8>0;pc++,lenu8--)   //for skip compre preceding ..\ etc//~va1yI~
@@ -1059,6 +1216,7 @@ int pan300stackchkcmdbuff(int Popt,char *Pfpath)                   //~va1yI~
 #ifdef W32UNICODE   //offsinfpath is not valid when UD sign was appended//~vavpI~
     SswlastUD=swlastUD;                                            //~vavpI~
 #endif                                                             //~vavpI~
+	UTRACEP("%s:rc=1\n",UTT);                                      //~vbGtR~
     return 1;	//codetbl gotten from Gcmdbuffct                   //~va1yI~
 }//pan300stackchkcmdbuff                                           //~va1yI~
 //**************************************************               //~va1yI~
@@ -1078,9 +1236,11 @@ int pan300stacksetctfromcmdbuffsub(int Popt,char *Ppu8,char *Pplc,char *Ppct,int
 	int ddlen=0,ddlen2;                                            //~vaubI~
 #endif                                                             //~vaubI~
 //**************************************************               //~va1yI~
+    UTRACEP("%s:opt=%04x,Ppu8=%s,Pplc=%s,Pdddata=%s,Scmdbuffoffsfnmp=%d,Scmdbuffoffsinfpath=%d,Scmdbufflenlc=%d\n",UTT,Popt,Ppu8,Pplc,Pdddata,Scmdbuffoffsfnmp,Scmdbuffoffsinfpath,Scmdbufflenlc);//~vbGrR~
     offsinfpath=Scmdbuffoffsinfpath;                               //~va1yR~
     offsfnmp=Scmdbuffoffsfnmp;                                     //~va1yI~
     lenlc=Scmdbufflenlc;                                           //~va1yI~
+    UTRACED("Pddcode",Pddcode,lenlc);                              //~vbGrI~
                                                                    //~va1yI~
 //  pu8=Ppsc->U3Lfnm;                                              //~va1yI~//~va1BR~
     pu8=Ppu8;                                                      //~va1BI~
@@ -1112,12 +1272,20 @@ int pan300stacksetctfromcmdbuffsub(int Popt,char *Ppu8,char *Pplc,char *Ppct,int
         memcpy(pwkct,pct,(UINT)lenlc1);                            //~va1yI~
         pwklc+=lenlc1;                                             //~va1yI~
         pwkct+=lenlc1;                                             //~va1yI~
+        	                                                       //~vbGrI~
     }                                                              //~va1yI~
     else                                                           //~va1yI~
     	lenlc1=0;                                                  //~va1yI~
                                                                    //~va1yI~
     memcpy(pwklc,Gcmdbufflc+offsfnmp,(UINT)lenlc);                 //~va1yR~
     memcpy(pwkct,Gcmdbuffct+offsfnmp,(UINT)lenlc);                 //~va1yR~
+    UTRACED("pwkct",pwkct,lenlc);                                  //~vbGrI~
+	if (Popt & P3SCCBSO_SETPATH) //            0x01 //set codetbl same in the path//~vbGrI~
+//  	setPathCodetbl1(0,pwklc0,pwkct0,pwklc,pwkct,lenlc);        //~vbGvI~
+		setPathCodetblLC(0,pwklc0,pwkct0,pwklc,pwkct,lenlc);        //~vbGrR~//~vbGvR~
+    UTRACED("Gcmdbufflc+offsfnmp",Gcmdbufflc+offsfnmp,lenlc);      //~vbGrR~
+    UTRACED("Gcmdbuffct+offsfnmp",Gcmdbuffct+offsfnmp,lenlc);      //~vbGrI~
+    UTRACED("Gcmdbuffct",Gcmdbuffct,offsfnmp);                     //~vbGrI~
 #ifdef W32UNICODE   //offsinfpath is not valid when UD sign was appended//~vavpI~
     if (SswlastUD)                                                 //~vavpI~
     {                                                              //~vavpI~
@@ -1132,15 +1300,21 @@ int pan300stacksetctfromcmdbuffsub(int Popt,char *Ppu8,char *Pplc,char *Ppct,int
     {                                                              //~vaubI~
         int opt,offs;                                              //~vaumR~
 		opt=XEUTFCVLF2DAO_CHKERRREP;	//chk valid err rep(already adjusted)//~vaumI~
+	  if (!IS_PARTIAL_U8())	//not UTF char only                    //~vbGuI~
+		opt|=XEUTFCVLF2DAO_ASCIIPATH;//x02   //fodetbl may 0x01(U8) fo ascii in the path//~vbGsI~
         offs=offsinfpath;                                          //~vaubI~
 //      xeutfcvlf2ddAdjust(opt,pu8+offs,strlen(pu8+offs),pwkct,lenlc,//~vaumR~
 //      xeutfcvlf2ddAdjust(opt,pu8+offs,strlen(pu8+offs),pwklc,pwkct,lenlc,//~vaumI~//~vb30R~
         xeutfcvlf2ddAdjust(opt,pu8+offs,(int)strlen(pu8+offs),pwklc,pwkct,lenlc,//~vb30I~
         				Pdddata+ddlen,Pdddbcs+ddlen,Pddcode+ddlen,Pddbuffsz-ddlen,&ddlen2);//~vaubI~
+        UTRACEP("%s:ddlen=%d,ddlen2=%d\n",UTT,ddlen,ddlen2);       //~vbGrR~
+		if (Popt & P3SCCBSO_SETPATH) //            0x01 //set codetbl same in the path//~vbGrI~
+//			setPathCodetbl1(0,pwklc0,Pddcode,pwklc,Pddcode+ddlen,lenlc);//~vbGrR~//~vbGvR~
+  			setPathCodetblDD(0,Pdddata,Pdddbcs,Pddcode,ddlen,lenlc);//~vbGvI~
         *Ppddlen=ddlen+ddlen2;                                     //~vaubR~
         UTRACED("dddata",Pdddata,*Ppddlen);                        //~vaubR~
         UTRACED("dddbcs",Pdddbcs,*Ppddlen);                        //~vaubR~
-        UTRACED("ct    ",Pddcode,*Ppddlen);                        //~vaubR~
+        UTRACED("ddcode",Pddcode,*Ppddlen);                        //~vbGrR~
     }                                                              //~vaubI~
 #endif                                                             //~vaubI~
     pwklc+=lenlc;                                                  //~va1yI~
@@ -1158,6 +1332,8 @@ int pan300stacksetctfromcmdbuffsub(int Popt,char *Ppu8,char *Pplc,char *Ppct,int
     UmemcpyZ(Pplc,pwklc0,(size_t)lenlc);                           //~vb30I~
 //  memcpy(Ppct,pwkct0,lenlc);                                     //~va1BI~//~vb30R~
     memcpy(Ppct,pwkct0,(size_t)lenlc);                             //~vb30I~
+    UTRACED("exit Pplc",Pplc,lenlc);                               //~vbGrI~
+    UTRACED("exit Ppct",Ppct,lenlc);                               //~vbGrI~
     return lenlc;                                                  //~va1yI~
 }//pan300stacksetctfromcmdbuffsub                                     //~va1yI~//~va1BR~
 //**************************************************               //~va1BI~
@@ -1171,6 +1347,7 @@ int pan300stacksetctfromcmdbuff(int Popt,PUP300LIST Ppsc)          //~va1BI~
     int buffsz,lenlc;                                              //~va1BR~
     PUFILEH pfh;                                                   //~va1BI~
 //**************************************************               //~va1BI~
+    UTRACEP("%s:U3Lfnm=%s\n",UTT,Ppsc->U3Lfnm);                    //~vbGkI~
     pfh=Sstackpfh; //parm to pan300stacksetctfromcmdbuff           //~va1BI~
 //  pu8=Ppsc->U3Lfnm;                                              //~va1BI~//~vaa7R~
 	plc=Ppsc->U3Lfnmbylc;		//locale                           //~va1BI~
@@ -1181,12 +1358,18 @@ int pan300stacksetctfromcmdbuff(int Popt,PUP300LIST Ppsc)          //~va1BI~
     lenlc=min(buffsz-1,lenlc);                                     //~va1BR~
     memcpy(plc,pfh->UFHfilenamebylc,(UINT)(lenlc+1));              //~va1BR~
     memcpy(pct,pfh->UFHfilenamecodetype,(UINT)lenlc);              //~va1BR~
+    UTRACEP("%s:fnm=%s\n",UTT,Ppsc->U3Lfnm);                       //~vbGkI~
+    UTRACED("plc",plc,lenlc+1);                                    //~vbGkI~
+    UTRACED("plt",pct,lenlc);                                      //~vbGkR~
 	Ppsc->U3Lflag|=U3LFF2L;	//translated to locale code            //~va1BI~
 	Ppsc->U3Lnetfnmlenbylc=lenlc;                                  //~va1BI~
 //#ifdef LNX                                                         //~vaubI~//~vavpR~
 #if defined(LNX) || defined(W32UNICODE)                            //~vavaI~//~vavpI~
 	setpscddname(Ppsc,pfh->UFHfilenameddlen,pfh->UFHfilenamedddata,pfh->UFHfilenamedddbcs,pfh->UFHfilenameddct);//~vaubR~
 #endif                                                             //~vaubI~
+#ifdef BBB                                                         //~vbGkI~
+    pan300AdjustParseinLC(0,Ppsc);                                 //~vbGkR~
+#endif                                                             //~vbGkI~
     return lenlc;                                                  //~va1BI~
 }//pan300stacksetctfromcmdbuff                                     //~va1BI~
 #endif                                                             //~va1yI~
@@ -1277,6 +1460,7 @@ int pan300editfpath(PUCLIENTWE Ppcw,UCHAR *Pfpath,int Plcmd,UCHAR *Poutcmdstr)//
     int ii,opdno,len;                                              //~v61cR~
     UCHAR *pc,*pcout;                                              //~v61cR~
 //*******************                                              //~v61cI~
+	UTRACEP("%s:fpath=%s\n",UTT,Pfpath);                           //~vc60I~
 	if (Ppcw)           //fileregist                               //~v61cR~
         opdno=Ppcw->UCWopdno;                                      //~v61cR~
     else                //dirregist                                //~v61cR~
@@ -1307,6 +1491,7 @@ int pan300editfpath(PUCLIENTWE Ppcw,UCHAR *Pfpath,int Plcmd,UCHAR *Poutcmdstr)//
     *pcout++=(UCHAR)Plcmd;                                         //~v61cR~
     *pcout=0;                                                      //~v61cI~
 //  return (int)((ULONG)pcout-(ULONG)Poutcmdstr);		//edit required//~v61vR~//~vafkR~
+	UTRACEP("%s:exit Poutcmdstr=%s\n",UTT,Poutcmdstr);             //~vc60I~
     return (int)((ULPTR)pcout-(ULPTR)Poutcmdstr);		//edit required//~vafkI~
 }//pan300editfpath                                                 //~v61cI~
 #ifdef UTF8SUPPH                                                   //~va1yI~
@@ -1325,7 +1510,7 @@ int pan300chklcentry(int Popt,char *Preadfnm,int Preadlen)         //~va1yI~
 	psc=UGETQTOP(&Sfnstack);                                       //~va1yI~
     if (!psc)                                                      //~va1yI~
     	return 0;                                                  //~va1yI~
-    UTRACEP("U3L pan300chkentry prevpsc=%s\n",psc->U3Lfnm);        //~vavpR~
+    UTRACEP("%s:prevpsc=%s\n",UTT,psc->U3Lfnm);                    //~vbGrR~
     UTRACED("U3L read",Preadfnm,Preadlen);                         //~vavpR~
 //#ifdef LNX                                                         //~vaubI~//~vavpR~
 #if defined(LNX) || defined(W32UNICODE)                            //~vavaI~//~vavpI~
@@ -1340,7 +1525,7 @@ int pan300chklcentry(int Popt,char *Preadfnm,int Preadlen)         //~va1yI~
         }                                                          //~vaubI~
         ddlen=(Preadlen-2)/3;                                      //~vaubR~
 	    setpscddname(psc,ddlen,Preadfnm+2/*dddata*/,Preadfnm+2+ddlen/*dddbcs*/,Preadfnm+2+ddlen*2/*ddcode*/);//~vaubR~
-    	UTRACEP("U3L rc=1;ddlen=%d\n",ddlen);                      //~vavpR~
+    	UTRACEP("%s:rc=1;ddlen=%d\n",UTT,ddlen);                   //~vbGrR~
     	return 1;  //updated previous entry , ignore this entry    //~vaubI~
     }                                                              //~vaubI~
 #endif                                                             //~vaubR~
@@ -1381,7 +1566,7 @@ int pan300chklcentry(int Popt,char *Preadfnm,int Preadlen)         //~va1yI~
     psc->U3Lnetfnmlenbylc=lenlc;                                   //~va1yI~
 //  UmemcpyZ(psc->U3Lfnmbylc,Preadfnm,Preadlen);                   //~va1yR~//~vb30R~
     UmemcpyZ(psc->U3Lfnmbylc,Preadfnm,(size_t)Preadlen);           //~vb30I~
-    UTRACEP("U3L rc=1 fnmbylc=%s\n",psc->U3Lfnmbylc);              //~vavpR~
+    UTRACEP("%s:rc=1 fnmbylc=%s\n",UTT,psc->U3Lfnmbylc);           //~vbGkR~
     return 1;                                                      //~va1yI~
 }//pan300chklcentry                                                //~va1yI~
 #endif                                                             //~va1yI~
@@ -1403,9 +1588,21 @@ void pan300addentry(UCHAR *Pfnm,int Pfnmlen,int Pinitsw)
 	int len,lcmd;                                                  //~v61rR~
    	int reslen,len2,flag=0;                                        //~v61kI~
     char *pc;                                                      //~v61cI~
+#ifdef BBB                                                         //~vbGkI~
+    int rcEnclosed;                                                //~vbGkI~
+#endif                                                             //~vbGkI~
 //**************************************************
+    UTRACEP("%s:fnmlen=%d,Pfnm=%s\n",UTT,Pfnmlen,Pfnm);            //~vc60I~
     if (!Pfnmlen)   //emptry enter
         return;
+#ifdef BBB                                                         //~vbGkI~
+	rcEnclosed=pan300AdjustParseinLC(0,Ppsc);                      //~vbGkR~
+    if (rcEnclosed)	//enclosed                                     //~vbGkR~
+    {                                                              //~vbGkI~
+    	Pfnmlen=lenparseout;                                       //~vbGkI~
+    	Pfnm=wkbuff;                                               //~vbGkI~
+    }                                                              //~vbGkI~
+#endif                                                             //~vbGkI~
 #ifdef W32                                                         //~v557I~
     remotesw=Pinitsw & PAN300AEO_REMOTE;                           //~v557I~
 #endif                                                             //~v557I~
@@ -1481,6 +1678,7 @@ void pan300addentry(UCHAR *Pfnm,int Pfnmlen,int Pinitsw)
 //  	psc=UALLOCM((UINT)(UP300LISTSZ+Pfnmlen*(1+UTF8_F2LMAXRATE+UTF8_F2LMAXRATE)+2));	//orgname,bylocale,codetype//~va1cR~//~va1AR~
 //  	psc=UcALLOC((UINT)(UP300LISTSZ+Pfnmlen*(1+UTF8_F2LMAXRATE+UTF8_F2LMAXRATE)+2));	//orgname,bylocale,codetype//~va1AI~//~vb30R~
     	psc=UcALLOC((size_t)((int)UP300LISTSZ+Pfnmlen*(1+UTF8_F2LMAXRATE+UTF8_F2LMAXRATE)+2));	//orgname,bylocale,codetype//~vb30I~
+        UTRACEQ("alloc psc=%p\n",psc);                             //~vbGvR~
 #else                                                              //~va00I~
     	psc=UALLOCM((UINT)(UP300LISTSZ+Pfnmlen));                  //~v61cR~
 #endif                                                             //~va00I~
@@ -1520,8 +1718,12 @@ void pan300addentry(UCHAR *Pfnm,int Pfnmlen,int Pinitsw)
         			psc->U3Lnetfnmlen=len;                         //~v61kI~
                 }                                                  //~v61kI~
             }                                                      //~v61cI~
-            if (memchr(Pfnm,' ',(UINT)len))                        //~v61cR~
-	        	psc->U3Lflag|=U3LFSPACEEMBEDED;                    //~v61cI~
+//          if (memchr(Pfnm,' ',(UINT)len))                        //~vbGkR~
+//          	psc->U3Lflag|=U3LFSPACEEMBEDED;                    //~vbGkI~
+             	psc->U3Lflag|=chkEmbedding(0,Pfnm,len);            //~vbGkI~
+#ifdef BBB                                                         //~vbGkI~
+			psc->U3Lflag|=rcEnclosed;                              //~vbGkR~
+#endif                                                             //~vbGkI~
         }
 	}//not found
     if (psc)
@@ -1565,6 +1767,7 @@ int pan300editcmdf2l(int Popt,PUP300LIST Ppsc)                     //~va00I~
     char wkdddata[_MAX_PATH*2],wkdddbcs[_MAX_PATH*2],wkddcode[_MAX_PATH*2];//~vaubI~
 #endif                                                             //~vaubI~
 //************************                                         //~va00I~
+    UTRACEP("%s:fnm=%s\n",UTT,Ppsc->U3Lfnm);                       //~vbGkI~
 	pu8=Ppsc->U3Lfnm;		//by locale or utf8                    //~va00I~
 	plc=Ppsc->U3Lfnmbylc;		//locale                           //~va00I~
 	pct=Ppsc->U3Lcodetype;  	//codetype                         //~va00I~
@@ -1600,6 +1803,7 @@ int pan300editcmdf2l(int Popt,PUP300LIST Ppsc)                     //~va00I~
 		Ppsc->U3Lflag|=U3LFF2L;	//translated to locale code        //~va00I~
 		Ppsc->U3Lnetfnmlenbylc=lenlc;                              //~va00I~
     }                                                              //~va00I~
+    UTRACED("plc",plc,lenlc);                                      //~vbGrI~
   }                                                                //~va1yI~
 	if (Ppsc->U3Lflag & U3LFPARM)            //cmd parm            //~va00I~
     	strcpy(plc+Ppsc->U3Lnetfnmlenbylc+1,pu8+Ppsc->U3Lnetfnmlen+1);//~va00R~
@@ -1689,6 +1893,7 @@ int pan300fldupdate_utf8(int Popt,PUCLIENTWE Ppcw,int Prow,int Pfldno,int Ppos,U
     	else                                                       //~va00R~
 //      	pupl->UPLflags&=~UPLFUTF8;                             //~va00R~//~vb30R~
         	pupl->UPLflags&=~(ULONG)UPLFUTF8;                      //~vb30I~
+	    UTRACED("Gcmdbuffct",Gcmdbuffct,Gcmdbufflclen);            //~vbGpR~
     }                                                              //~va00I~
     return 0;                                                      //~va00I~
 }//pan300fldupdate_utf8                                            //~va00I~
@@ -1905,6 +2110,7 @@ int pan300execlist(PUCLIENTWE Ppcw)
 //    UCHAR beidlcstrip[_MAX_PATHF2L+MAXCOLUMN];                   //~vavxR~
 //#endif                                                           //~vavxR~
 //*****************
+    UTRACEP("%s:UCWparm=%s\n",UTT,Ppcw->UCWparm);                  //~vbGkI~
 	if (Ppcw->UCWrcsry>=PANL300LISTTOP+UGETQCTR(&Sfnstack))	//enq counter//~v20yI~
     	return 0;                                                  //~v20yI~
     if ((pos=((UFLDE*)getuflde(Ppcw,CMDLINENO,0))->UFLstart)>=Ppcw->UCWwidth)//~v216I~
@@ -2171,6 +2377,7 @@ int pan300felcmd(PUCLIENTWE Ppcw,UCHAR *Pdata,int Peventid)
 #endif                                                             //~va1AR~
 //*****************
     yy=Ppcw->UCWrcsry;
+    UTRACEP("%s:yy=%d,Pdata=%c,UCWparm=%s\n",UTT,yy,*Pdata,Ppcw->UCWparm);//~vbGkI~
     if (!(psc=pan300getpsc(yy+Ppcw->UCWtopfnlist)))                //~v61fM~
     	return 0;                                                  //~v61fM~
 	if (Peventid)	//field clear event
@@ -2225,7 +2432,7 @@ int pan300felcmd(PUCLIENTWE Ppcw,UCHAR *Pdata,int Peventid)
         else                                                       //~v75HI~
     	    cmdid='e';                                             //~v75HI~
     	break;                                                     //~v75HI~
-    case U3LFCMDBINLCMD://'0'                                      //~v61cI~
+    case U3LFCMDBINLCMD://'3'                                      //~v61cI~
 //  	strcpy(fnm+len," /Mb");	//binary option                    //~v61cR~
 //  	rc=panbecmdcall(Ppcw,*Pdata);                              //~v61cR~
 		subcmdid='b';		//binary                               //~v61cI~
@@ -2314,11 +2521,11 @@ int pan300felcmd(PUCLIENTWE Ppcw,UCHAR *Pdata,int Peventid)
     case '!':                                                      //~v55VI~
 //  	*(fnm+len-1)=0;		//drop quote                           //~v61cR~
 //  	rc=dlcmdopenwithsub(Ppcw,fnm+1);	//binary option        //~v61cR~
-#ifdef ARM                                                         //+vc60I~
-    	rc=dlcmdopenwithsub(Ppcw,psc->U3Lfnm,0L);//filename only   //+vc60I~
-#else                                                              //+vc60I~
+#ifdef ARM                                                         //~vc60I~
+    	rc=dlcmdopenwithsub(Ppcw,psc->U3Lfnm,0L);//filename only   //~vc60I~
+#else                                                              //~vc60I~
     	rc=dlcmdopenwithsub(Ppcw,psc->U3Lfnm);//filename only      //~v61cI~
-#endif                                                             //+vc60I~
+#endif                                                             //~vc60I~
     	break;                                                     //~v55VI~
 #endif                                                             //~v55VI~
     case LCMDIDDELCH:     //delete entry                           //~v61pR~
@@ -2334,13 +2541,16 @@ int pan300felcmd(PUCLIENTWE Ppcw,UCHAR *Pdata,int Peventid)
     	fnm[2]=' ';                                                //~v61cI~
 #ifdef UTF8SUPPH                                                   //~va1AR~
 		opt=0;                                                     //~va1AR~
-		if (subcmdid && subcmdid!=subcmdid0)	//subcmd changed   //~va1AR~
+        UTRACEP("%s:cmdid=%c,subcmdid=%c,subcmdid0=%c\n",UTT,cmdid,subcmdid,subcmdid0);//~vbGkR~
+//  	if (subcmdid && subcmdid!=subcmdid0)	//subcmd changed   //~vbGmR~
+    	if (subcmdid && subcmdid0 && subcmdid!=subcmdid0)	//subcmd changed//~vbGmI~
 			opt=P3ECU8O_NOOPTION;   //drop option parm             //~va1AR~
 		len=pan300editcmd_utf8(opt,Ppcw,psc,fnm,3,beidlc,beidct,&lenlc);//~va1AR~
 #else                                                              //~va1AR~
 		len=pan300editcmd(Ppcw,psc,fnm+3);	//set filename and other parm//~v61cI~
 #endif                                                             //~va1AR~
-		if (subcmdid && subcmdid!=subcmdid0)	//subcmd changed   //~v61cR~
+//		if (subcmdid && subcmdid!=subcmdid0)	//subcmd changed   //~vbGmR~
+  		if (subcmdid && subcmdid0 && subcmdid!=subcmdid0)	//subcmd changed//~vbGmI~
         {                                                          //~v61cI~
         	netfnmlen=psc->U3Lnetfnmlen;                           //~v61cR~
 		    if (psc->U3Lflag & U3LFSPACEEMBEDED)                   //~v61cI~
@@ -2883,7 +3093,7 @@ void setpscddname(PUP300LIST Ppsc,int Pddlen,char *Pdddata,char *Pdddbcs,char *P
     }                                                              //~vavpI~
 //  pc=umalloc(Pddlen*3);                                          //~vaubI~//~vb30R~
     pc=umalloc((size_t)Pddlen*3);                                  //~vb30I~
-    UTRACEP("U3L-get Ppsc=%p,pc=%p,len=%d,dddata=%s\n",Ppsc,pc,Pddlen,Pdddata);//~vavpI~
+    UTRACEP("%s:Ppsc=%p,pc=%p,len=%d,dddata=%s\n",UTT,Ppsc,pc,Pddlen,Pdddata);//~vbGkR~
     if (!pc)                                                       //~vaubI~
     	return;                                                    //~vaubI~
     Ppsc->U3Lddlen=Pddlen;                                         //~vaubI~
@@ -2896,5 +3106,510 @@ void setpscddname(PUP300LIST Ppsc,int Pddlen,char *Pdddata,char *Pdddbcs,char *P
     memcpy(pc+Pddlen,Pdddbcs,(size_t)Pddlen);                      //~vb30I~
 //  memcpy(pc+Pddlen+Pddlen,Pddcode,Pddlen);                       //~vaubI~//~vb30R~
     memcpy(pc+Pddlen+Pddlen,Pddcode,(size_t)Pddlen);               //~vb30I~
+    UTRACED("Pdddata",Pdddata,Pddlen);                             //~vbGnI~
+    UTRACED("Pddcode",Pddcode,Pddlen);                             //~vbGnI~
 }//setpscddname                                                    //~vaubI~
 #endif                                                             //~vaubI~
+//***********************************************************************//~vbGkI~
+//rc=U3LFSPACEEMBEDED 0x0100     //include ' ,;"', to be enclosed  //~vbGkI~
+//rc=U3LFDQEXPANDED   0x0400     //doubled " by enclosing        //~v61cI~  ,//~vbGkI~
+//***********************************************************************//~vbGkI~
+int chkEmbedding(int Popt,UCHAR *Pfnm,int Plen)                    //~vbGkI~
+{                                                                  //~vbGkI~
+	int rc=0;                                                      //~vbGkI~
+	if (umempbrk(Pfnm,UPARSE_ENCLOSE_CHAR,(size_t)Plen))	//contains char need to be enclosed by "//~vbGkI~
+    	rc|=U3LFSPACEEMBEDED;                                      //~vbGkI~
+    if (rc)                                                        //~vbGkI~
+	    if (memchr(Pfnm,CHDQ,(size_t)Plen))                        //~vbGkI~
+	    	rc|=U3LFDQEMBEDED;    //doubled " by enclosing        //~v61cI~  ,//~vbGkR~
+    UTRACEP("%s:rc=%d,fnm=%s\n",UTT,rc,Pfnm);                      //~vbGkI~
+    return rc;                                                     //~vbGkI~
+}                                                                  //~vbGkI~
+//***********************************************************************//~vbGkI~
+//*rc=0 no need or already enclosed                                //~vbGkR~
+//rc=U3LFSPACEEMBEDED 0x0100     //include ' ,;"', to be enclosed  //~vbGkI~
+//rc=U3LFDQEXPANDED   0x0400     //doubled " by enclosing        //~v61cI~  ,//~vbGkI~
+//***********************************************************************//~vbGkI~
+int pan300Parsein(int Popt,UCHAR *Pfnm,int Pfnmlen,UCHAR *Poutfnm,size_t Pbuffsz,int *Ppoutfnmlen)//~vbGkR~
+{                                                                  //~vbGkI~
+	int rc=0;                                                      //~vbGkR~
+    UTRACEP("%s:opt=%04x,fnm=%s,buddsz=%d\n",UTT,Popt,Pfnm,Pbuffsz);//~vbGkR~
+    if (Popt & PAN300AEO_INIT)	//read from ::xe_save,written enclosed,itmay remain not enclosed//~vbGkR~
+    {                                                              //~vbGkI~
+        if (*Pfnm=='\"')	//once enclosed 	                   //~vbGkR~
+	    	return 0;                                              //~vbGkR~
+    }                                                              //~vbGkI~
+	if (!umempbrk(Pfnm,UPARSE_ENCLOSE_CHAR,(size_t)Pfnmlen))	//contains char need to be enclosed by "//~vbGkR~
+    	return 0;                                                  //~vbGkR~
+    int rc2=uparsein(Pfnm,Poutfnm,(int)Pbuffsz,UPARSE_ENCLOSE_CHAR,'\"');//~vbGkR~
+    if (rc2==1) //enc without DQ                                   //~vbGkR~
+    	rc=U3LFSPACEEMBEDED;                                       //~vbGkI~
+    else                                                           //~vbGkI~
+    if (rc2==2) //enc with DQ                                      //~vbGkI~
+		rc=U3LFDQEXPANDED;	// 0x0400    //doubled " by enclosing        //~v61cI~  ,//~vbGkR~
+    *Ppoutfnmlen=(int)strlen(Poutfnm);                             //~vbGkR~
+    UTRACEP("%s:rc=%04x,out=%s,outlen=%d\n",UTT,rc,Poutfnm,*Ppoutfnmlen);//~vbGkR~
+    return rc;                                                     //~vbGkI~
+}                                                                  //~vbGkI~
+#ifdef BBB                                                         //~vbGkI~
+//***************************************************************************//~vbGkI~
+//*expand bylc and codetbl according fnm is expanded by uparsein(enclosing and doubled DQ)//~vbGkI~
+//*rc=1:expanded 2:width DQ                                        //~vbGkI~
+//***************************************************************************//~vbGkI~
+int pan300ParseinLCCT(int Popt/*contains DQ*/,char *Pfnm,int Plen,char *Plc,char *Pct,int *Ppoutlen)//~vbGkI~
+{
+	char *plc,*plcout,*pct,*pctout,*pc,*pct0,*plc0;                //~vbGkI~
+	int lenlc,rc,lenout,len;                                       //~vbGkI~
+    char wklc[_MAX_PATH+4]; char wkct[_MAX_PATH+4];                //~vbGkI~
+//******************
+    UTRACEP("%s:Popt=%04x,fnm=%s,len=%d\n",UTT,Popt,Pfnm,Plen);
+    Ppoutlen=0;                                                    //~vbGkI~
+    if (!Plen)
+    	return 0;
+    if (Plen+2>=_MAX_PATH)                                         //~vbGkI~
+    	return 0;                                                  //~vbGkI~
+    if (*Pfnm!=CHDQ || *(Pfnm+Plen-1)!=CHDQ)	//not enclosed(not parsedin)//~vbGkI~
+    {
+        	return 0;	//already enclosed                         //~vbGkI~
+    }
+    lenlc=Plen-2;	//except enclosing "                           //~vbGkI~
+    plc0=Plc;                                                      //~vbGkI~
+    pct0=Pct;                                                      //~vbGkI~
+    UTRACED("plc before",plc0,lenlc);                              //~vbGkI~
+    UTRACED("pct before",pct0,lenlc);                              //~vbGkI~
+	if (!(Popt & 0x01))      //no DQ was doubled                   //~vbGkI~
+    {                                                              //~vbGkI~
+    	memmove(plc0+1,plc0,(size_t)lenlc);                        //~vbGkI~
+    	memmove(pct0+1,pct0,(size_t)lenlc);                        //~vbGkI~
+        *plc0=CHDQ;                                                //~vbGkI~
+        *pct0=0;                                                   //~vbGkI~
+        *(plc0+1+lenlc)=CHDQ;                                      //~vbGkI~
+        *(pct0+1+lenlc)=0;                                         //~vbGkI~
+        lenout=lenlc+2;                                            //~vbGkI~
+        rc=1;                                                      //~vbGkI~
+    }                                                              //~vbGkI~
+    else                                                           //~vbGkI~
+    {                                                              //~vbGkI~
+    	wklc[0]=CHDQ;                                              //~vbGkI~
+    	wkct[0]=0;                                                 //~vbGkI~
+        plcout=wklc+1;                                             //~vbGkI~
+        pctout=wkct+1;                                             //~vbGkI~
+        for (pc=Pfnm+1,pct=pct0,plc=plc0,pct=pct0;*pc;)            //~vbGkI~
+        {
+            char *pc2=strchr(pc,CHDQ);                             //~vbGkI~
+            if (pc2 && *(pc2+1)!=CHDQ)                             //~vbGkI~
+            {                                                      //~vbGkI~
+                len=(int)strlen(pc)-1;                             //~vbGkI~
+            	pc=pc2+1;                                          //~vbGkI~
+                if (*pc) 	//enclosing "                          //~vbGkI~
+	            	continue;                                      //~vbGkI~
+                memcpy(plcout,plc,(size_t)len);                    //~vbGkI~
+                memcpy(pctout,pct,(size_t)len);                    //~vbGkI~
+                plcout+=len;                                       //~vbGkI~
+                pctout+=len;                                       //~vbGkI~
+                *plcout++=CHDQ;                                    //~vbGkI~
+                *pctout++=0;                                       //~vbGkI~
+                break;                                             //~vbGkI~
+            }                                                      //~vbGkI~
+            int len=(*pc2 ? (int)PTRDIFF(pc2,pc) :  (int)strlen(pc));//~vbGkI~
+            memcpy(plcout,plc,(size_t)len+1);                      //~vbGkI~
+            memcpy(pctout,pct,(size_t)len+1);                      //~vbGkI~
+            plcout+=len+1;                                         //~vbGkI~
+            pctout+=len+1;                                         //~vbGkI~
+            *plcout++=CHDQ;                                        //~vbGkI~
+            *pctout++=0;                                           //~vbGkI~
+            if (!pc2)                                              //~vbGkI~
+            	break;                                             //~vbGkI~
+            pc=pc2+2;
+            plc+=len+1;                                            //~vbGkI~
+            pct+=len+1;                                            //~vbGkI~
+        }
+        lenout=(int)PTRDIFF(plcout,wklc);                          //~vbGkI~
+        memcpy(plc0,wklc,(size_t)lenout);                          //~vbGkI~
+        memcpy(pct0,wkct,(size_t)lenout);                          //~vbGkI~
+        rc=2;                                                      //~vbGkI~
+    }
+    UTRACED("plc out",plc0,lenout);                                //~vbGkI~
+    UTRACED("pct out",pct0,lenout);                                //~vbGkI~
+    UTRACEP("%s:outlen=%d\n",UTT,lenout);                          //~vbGkI~
+    *Ppoutlen=lenout;                                              //~vbGkI~
+    return rc;                                                     //~vbGkI~
+}
+//***********************************************************************//~vbGkI~
+int pan300AdjustParseinLC(int Popt,PUP300LIST Ppsc)                //~vbGkR~
+{                                                                  //~vbGkI~
+    int rcparse=0,flag,lnadjust;                                   //~vbGkR~
+//******************                                               //~vbGkI~
+    UTRACEP("%s:U3Lflag=%04x,fnm=%s\n",UTT,Ppsc->U3Lflag,Ppsc->U3Lfnm);//~vbGkI~
+	flag=Ppsc->U3Lflag;                                            //~vbGkR~
+	if (flag & U3LFSPACEEMBEDED)                                   //~vbGkR~
+    {                                                              //~vbGkI~
+    	int opt2=(flag & U3LFDQEXPANDED) ? 1 : 0;                  //~vbGkI~
+		rcparse=pan300ParseinLCCT(opt2,Ppsc->U3Lfnm,Ppsc->U3Lnetfnmlen,Ppsc->U3Lfnmbylc,Ppsc->U3Lcodetype,&lnadjust);//~vbGkR~
+    }                                                              //~vbGkI~
+	UTRACEP("%s:rc=%d\n",UTT,rcparse);                             //~vbGkR~
+    return rcparse;                                                //~vbGkR~
+}                                                                  //~vbGkI~
+#endif //BBB                                                       //~vbGkI~
+//***********************************************************************//~vbGkI~
+int pan300ParseinDQ_LCCT(int Popt,char *Plc,char *Pct,int Plen)    //~vbGkR~
+{                                                                  //~vbGkI~
+	UTRACEP("%s:plc=%s,len=%d\n",UTT,Plc,Plen);                    //~vbGkI~
+	UTRACED("pct",Pct,Plen);                                       //~vbGkI~
+	char *plc=Plc;                                                 //~vbGkI~
+	char *pct=Pct;                                                 //~vbGkI~
+	char *pce=Plc+_MAX_PATH;                                       //~vbGkI~
+	char *pcDQe=Plc+Plen;                                          //~vbGkI~
+    int ctrDQ=0;                                                   //~vbGkI~
+    for (;*plc;)                                                   //~vbGkI~
+    {                                                              //~vbGkI~
+    	char *pc2=strchr(plc,CHDQ);                                //~vbGkI~
+		if (!pc2)                                                  //~vbGkI~
+        {                                                          //~vbGkI~
+        	break;                                                 //~vbGkI~
+        }                                                          //~vbGkI~
+        if (pc2>=pcDQe)	//DQ encloser                              //~vbGkI~
+        	break;                                                 //~vbGkI~
+        int len=(int)PTRDIFF(pc2,plc);                             //~vbGkI~
+        plc+=len;                                                  //~vbGkI~
+        pct+=len;                                                  //~vbGkI~
+        int len2=(int)strlen(plc);                                 //~vbGkI~
+        if ((plc+1+len2+1)>pce)                                    //~vbGkR~
+        {                                                          //~vbGkI~
+        	UTRACEP("Buff overlow\n");                             //~vbGkI~
+        	return 0;	//ctrDQ                                    //~vbGkI~
+        }                                                          //~vbGkI~
+        memmove(plc+1,plc,(size_t)len2+1);  //with last null       //~vbGkI~
+        memmove(pct+1,pct,(size_t)len2);                           //~vbGkI~
+        *plc=CHDQ;                                                 //~vbGkI~
+        *pct=0;                                                    //~vbGkI~
+        plc+=2;                                                    //~vbGkI~
+        pct+=2;                                                    //~vbGkI~
+        ctrDQ++;                                                   //~vbGkI~
+        pcDQe++;                                                   //~vbGkI~
+    }                                                              //~vbGkI~
+	UTRACEP("%s:out plc=%s,outlen=%d\n",UTT,Plc,Plen+ctrDQ);       //~vbGkI~
+	UTRACED("plc",Plc,Plen+ctrDQ);                                 //~vbGkI~
+	UTRACED("pct",Pct,Plen+ctrDQ);                                 //~vbGkI~
+	UTRACEP("%s:ctrdq=%d\n",UTT,ctrDQ);                            //~vbGkI~
+    return ctrDQ;                                                  //~vbGkI~
+}                                                                  //~vbGkI~
+//***********************************************************************//~vbGkI~
+int pan300AdjustDQ_LCCT(int Popt,char *Plc,char *Pct,int Plen)     //~vbGkI~
+{                                                                  //~vbGkI~
+    int ctrDQ=0;                                                   //~vbGkI~
+//******************                                               //~vbGkI~
+    UTRACEP("%s:Plc=%s\n",UTT,Plc);                                //~vbGkR~
+	UTRACED("Pct",Pct,Plen);                                       //~vbGkR~
+    ctrDQ=pan300ParseinDQ_LCCT(Popt,Plc,Pct,Plen);                 //~vbGkR~
+	UTRACEP("%s:ctrDQ=%d\n",UTT,ctrDQ);                            //~vbGkM~
+    return ctrDQ;                                                  //~vbGkI~
+}                                                                  //~vbGkI~
+//***********************************************************************//~vbGkI~
+int pan300AdjustDQ_utf8(int Popt,char *Pu8,int Pnetfnmlen)         //~vbGkR~
+{                                                                  //~vbGkI~
+	UTRACEP("%s:pu8=%s,netfnmlen=%d\n",UTT,Pu8,Pnetfnmlen);        //~vbGkR~
+	char *pc=Pu8;                                                  //~vbGkI~
+	char *pce=Pu8+_MAX_PATH;                                       //~vbGkI~
+	char *pcDQe=Pu8+Pnetfnmlen;                                    //~vbGkI~
+    for (;*pc;)                                                    //~vbGkI~
+    {                                                              //~vbGkI~
+    	char *pc2=strchr(pc,CHDQ);                                 //~vbGkI~
+		if (!pc2)                                                  //~vbGkI~
+        	break;                                                 //~vbGkI~
+        if (pc2>=pcDQe)	//DQ encloser                              //~vbGkR~
+        	break;                                                 //~vbGkI~
+        int len=(int)PTRDIFF(pc2,pc);                              //~vbGkI~
+        pc+=len;                                                   //~vbGkI~
+        int len2=(int)strlen(pc);                                  //~vbGkI~
+        if ((pc+1+len2+1)>pce)                                     //~vbGkR~
+        {                                                          //~vbGkI~
+        	UTRACEP("Buff overlow\n");                             //~vbGkI~
+        	return 4;                                              //~vbGkI~
+        }                                                          //~vbGkI~
+        memmove(pc+1,pc,(size_t)len2+1);  //with last null         //~vbGkI~
+        *pc=CHDQ;                                                  //~vbGkI~
+        pcDQe++;                                                   //~vbGkI~
+        pc+=2;                                                     //~vbGkI~
+    }                                                              //~vbGkI~
+	UTRACEP("%s:out pu8=%s,outlen=%d\n",UTT,Pu8,strlen(Pu8));      //~vbGkR~
+	UTRACED("Pu8",Pu8,(int)strlen(Pu8));                           //~vbGkR~
+    return 0;                                                      //~vbGkI~
+}                                                                  //~vbGkI~
+//***********************************************************************//~vbGrI~
+//*expand cpu8/cpls code to the path                               //~vbGrI~
+//***********************************************************************//~vbGrI~
+int setPathCodetbl(int Popt,PUP300LIST Ppsc,char *Ppct)            //~vbGrR~
+{                                                                  //~vbGrI~
+	int swSetPath=0;                                               //~vbGrI~
+//*****************                                                //~vbGrI~
+	if (IS_PARTIAL_U8())                                           //~vbGuI~
+    {                                                              //~vbGuI~
+        UTRACEP("%s:green on the path is UTF8 char ponly\n",UTT);  //~vbGuI~
+        return 0;                                                  //~vbGuR~
+    }                                                              //~vbGuI~
+    int lenlc=Ppsc->U3Lnetfnmlenbylc;                              //~vbGrI~
+	UTRACED("entry Ppct",Ppct,lenlc);                              //~vbGrI~
+    char *plc=Ppsc->U3Lfnmbylc;                                    //~vbGrI~
+    char *pct0=Ppsc->U3Lcodetype;                                  //~vbGrR~
+    char *pct=pct0;                                                //~vbGrI~
+	UTRACED("entry plc=",plc,lenlc);                               //~vbGrI~
+	UTRACED("pct",pct,lenlc);                                      //~vbGrI~
+    int reslen=lenlc;                                              //~vbGrI~
+    int lenpath;                                                   //~vbGrI~
+    for (;reslen>0;)                                               //~vbGrI~
+    {                                                              //~vbGrI~
+        char *pc2=memchr(plc,DIR_SEPC,(size_t)reslen);             //~vbGrI~
+        if (pc2)                                                   //~vbGrI~
+	        lenpath=(int)PTRDIFF(pc2,plc);                         //~vbGrI~
+        else                                                       //~vbGrI~
+	        lenpath=reslen;                                        //~vbGrI~
+        if (!lenpath)	//top                                      //~vbGrI~
+        {                                                          //~vbGrI~
+        	plc++;                                                 //~vbGrI~
+        	pct++;                                                 //~vbGrI~
+            reslen--;                                              //~vbGrI~
+            continue;                                              //~vbGrI~
+        }                                                          //~vbGrI~
+        int lenascii=(int)umemspnc(pct,0x00,(UINT)lenpath);        //~vbGrI~
+        if (lenascii!=lenpath)   //allascii                        //~vbGrI~
+        {                                                          //~vbGrI~
+        	char ct=*(pct+lenascii);                               //~vbGrI~
+        	memset(pct,ct,(size_t)lenpath);                        //~vbGrI~
+            swSetPath=1;                                           //~vbGrI~
+        }                                                          //~vbGrI~
+        plc+=lenpath+1;                                            //~vbGrI~
+        pct+=lenpath+1;                                            //~vbGrI~
+        reslen-=lenpath+1;                                         //~vbGrI~
+    }                                                              //~vbGrI~
+    if (swSetPath)                                                 //~vbGrI~
+    	memcpy(Ppct,pct0,(size_t)lenlc);                           //~vbGrR~
+	UTRACEP("%s:rc=%d\n",UTT,swSetPath);                           //~vbGrR~
+	UTRACED("U3Lcodetype",pct0,lenlc);                             //~vbGrI~
+	UTRACED("out Ppct",Ppct,lenlc);                                //~vbGrI~
+    return swSetPath;                                              //~vbGrI~
+}//setPathCodetbl                                                  //~vbGrI~
+#ifdef DDD                                                         //~vbGvI~
+//***********************************************************************//~vbGrI~
+//*expand cpu8/cpls code to the path                               //~vbGrI~
+//***********************************************************************//~vbGrI~
+//int setPathCodetbl1(int Popt,char *Pplc0,char *Ppct0,char *Pplc,char *Ppct,int Plen)//~vbGrI~//~vbGvR~
+int setPathCodetbl1sub(int Popt,char *Pplc0,char *Ppct0,char *Pplc,char *Ppct,int Plen)//~vbGvI~
+{                                                                  //~vbGrI~
+	int rc=0;                                                      //~vbGrI~
+//*****************                                                //~vbGrI~
+	UTRACEP("%s:len=%d,Ppct0=%p,Ppct=%p\n",UTT,Plen,Pplc0,Ppct0);  //~vbGrR~
+	UTRACED("Pplc",Pplc,Plen);                                     //~vbGrI~
+	UTRACED("Ppct",Ppct,Plen);                                     //~vbGrR~
+    char cht=*Ppct;                                                //~vbGrI~
+    char *plc=Pplc-1;                                              //~vbGrI~
+    char *pct=Ppct-1;                                              //~vbGrI~
+    for (;plc>=Pplc0;plc--,pct--)                                  //~vbGrI~
+    {                                                              //~vbGrI~
+        if (*plc==DIR_SEPC)                                        //~vbGrI~
+        	break;                                                 //~vbGrI~
+	  if (IS_PARTIAL_U8())                                         //~vbGvI~
+      {                                                            //~vbGvI~
+        *pct=0;                                                    //~vbGvI~
+      }                                                            //~vbGvI~
+      else                                                         //~vbGvI~
+      {                                                            //~vbGvI~
+        *pct=cht;                                                  //~vbGrI~
+      }                                                            //~vbGvI~
+        rc=1;                                                      //~vbGrI~
+    }                                                              //~vbGrI~
+    plc=Pplc;                                                      //~vbGrR~
+    pct=Ppct;                                                      //~vbGrR~
+    cht=*pct;                                                      //~vbGrI~
+    for (int ii=0;ii<Plen;ii++,plc++,pct++)                        //~vbGrR~
+    {                                                              //~vbGrI~
+        if (*plc==DIR_SEPC)                                        //~vbGrI~
+        	break;                                                 //~vbGrI~
+        *pct=cht;                                                  //~vbGrR~
+    	rc=1;                                                      //~vbGrR~
+    }                                                              //~vbGrI~
+	UTRACED("Ppct0 exit",Ppct0,(int)PTRDIFF(pct,Ppct0));           //~vbGrR~
+    return rc;                                                     //~vbGrI~
+}//setPathCodetbl1                                                 //~vbGrI~
+int setPathCodetbl1(int Popt,char *Pplc0,char *Ppct0,char *Pplc,char *Ppct,int Plen)//~vbGvI~
+{                                                                  //~vbGvI~
+	if (IS_PARTIAL_U8())                                           //~vbGuI~//~vbGvM~
+    {                                                              //~vbGuI~//~vbGvM~
+        UTRACEP("%s:green on the path is UTF8 char ponly\n",UTT);  //~vbGuI~//~vbGvM~
+    }                                                              //~vbGuI~//~vbGvM~
+    int reslen=Plen;                                               //~vbGvI~
+    int pathlen,rc=0;                                              //~vbGvI~
+	char *plc=Pplc,*pct=Ppct;                                      //~vbGvR~
+	UTRACED("Pplc entry",Pplc,Plen);                               //~vbGvI~
+	UTRACED("Ppct entry",Ppct,Plen);                               //~vbGvI~
+    for(;reslen>0;)                                                //~vbGvI~
+    {                                                              //~vbGvI~
+        char *np=memchr(plc,DIR_SEPC,(size_t)reslen);              //~vbGvI~
+        if (np)                                                    //~vbGvI~
+        	pathlen=(int)PTRDIFF(np,plc);                          //~vbGvI~
+        else                                                       //~vbGvI~
+        	pathlen=reslen;                                        //~vbGvI~
+        char *pctu8=memchr(pct,UTFCT_UTF8,(size_t)pathlen);        //~vbGvR~
+        if (pctu8)                                                 //~vbGvR~
+        {                                                          //~vbGvI~
+        	int prefix=(int)PTRDIFF(pctu8,pct);                    //~vbGvI~
+        	rc|=setPathCodetbl1sub(Popt,Pplc0,Ppct0,plc+prefix,pct+prefix,pathlen-prefix);//~vbGvR~
+            UTRACED("plc",plc,pathlen);                            //~vbGvI~
+            UTRACED("pct",pct,pathlen);                            //~vbGvI~
+        }                                                          //~vbGvI~
+        if (!np)                                                   //~vbGvI~
+        	break;                                                 //~vbGvI~
+        plc+=pathlen+1;                                            //~vbGvR~
+        pct+=pathlen+1;                                            //~vbGvR~
+        reslen-=pathlen+1;                                         //~vbGvR~
+    }                                                              //~vbGvI~
+	UTRACED("Ppct exit",Ppct,Plen);                                //~vbGvR~
+    return rc;                                                     //~vbGvI~
+}                                                                  //~vbGvI~
+#endif                                                             //~vbGvI~
+//***********************************************************************//~vbGvI~
+//*set/reset codetbl:utf8 depending partial green display option   //~vbGvI~
+//*by locale char                                                  //~vbGvI~
+//***********************************************************************//~vbGvI~
+int setPathCodetblLC(int Popt,char *Pplc0,char *Ppct0,char *Pplc,char *Ppct,int Plen)//~vbGvI~
+{                                                                  //~vbGvI~
+	char *pct,*plc;                                                //~vbGvR~
+    int rc=0;                                                      //~vbGvI~
+	int swPartial=IS_PARTIAL_U8();                                 //~vbGvI~
+//    int offs=(int)PTRDIFF(Pplc,Pplc0);                           //~vbGvR~
+//    UTRACEP("%s:swPartial=%d\n",UTT,swPartial);                  //~vbGvR~
+//    UTRACED("Pplc entry",Pplc0,offs+Plen);                       //~vbGvR~
+//    UTRACED("Ppct entry",Ppct0,offs+Plen);                       //~vbGvR~
+    char cht=*Ppct;                                                //~vbGvI~
+//before UTF8 char                                                 //~vbGvI~
+    for (plc=Pplc-1,pct=Ppct-1;plc>=Pplc0;plc--,pct--)             //~vbGvI~
+    {                                                              //~vbGvI~
+        if (*plc==DIR_SEPC)                                        //~vbGvI~
+        {                                                          //~vbGvI~
+            *pct=0; //for SEPC                                     //~vbGvI~
+        	break;                                                 //~vbGvI~
+        }                                                          //~vbGvI~
+        if (swPartial)                                             //~vbGvI~
+        	*pct=0;                                                //~vbGvI~
+        else                                                       //~vbGvI~
+        	*pct=cht;                                              //~vbGvI~
+    }                                                              //~vbGvI~
+//after UTF8 char                                                  //~vbGvI~
+    int reslen=Plen-1;                                             //~vbGvI~
+    int lenascii=0;                                                //~vbGvI~
+    for (plc=Pplc+1,pct=Ppct+1;reslen>=0;plc++,pct++,reslen--)     //~vbGvR~
+    {                                                              //~vbGvI~
+        if (*plc==DIR_SEPC||!reslen)                               //~vbGvR~
+        {                                                          //~vbGvI~
+        	if (swPartial)                                         //~vbGvI~
+            	cht=0;                                             //~vbGvI~
+            if (lenascii)                                          //~vbGvR~
+            {                                                      //~vbGvI~
+            	memset(pct-lenascii,cht,(size_t)lenascii);         //~vbGvR~
+            	UTRACED("SEPC/eol set ascii codetype",pct-lenascii,lenascii);//~vbGvI~
+            }                                                      //~vbGvI~
+            *pct=0; //for SEPC                                     //~vbGvI~
+        	lenascii=0;                                            //~vbGvI~
+            cht=0;                                                 //~vbGvI~
+        }                                                          //~vbGvI~
+        else                                                       //~vbGvI~
+	    if (!UTF8ISASCII(*plc))                                    //~vbGvI~
+        {                                                          //~vbGvI~
+            if (lenascii)                                          //~vbGvI~
+            {                                                      //~vbGvI~
+        		if (swPartial)                                     //~vbGvI~
+            		cht=0;                                         //~vbGvI~
+            	else                                               //~vbGvI~
+            	if (!cht)                                          //~vbGvI~
+            		cht=*pct;                                      //~vbGvI~
+            	memset(pct-lenascii,cht,(size_t)lenascii);         //~vbGvI~
+            	UTRACED("before utf8 set ascii codetype",pct-lenascii,lenascii);//~vbGvI~
+            }                                                      //~vbGvI~
+        	lenascii=0;                                            //~vbGvI~
+            cht=*pct;	//start of u8                              //~vbGvI~
+        }                                                          //~vbGvI~
+        else                                                       //~vbGvI~
+        {                                                          //~vbGvI~
+        	lenascii++;                                            //~vbGvR~
+        }                                                          //~vbGvI~
+    }                                                              //~vbGvI~
+//    UTRACED("Pplc exit",Pplc0,offs+Plen);                        //~vbGvR~
+//    UTRACED("Ppct exit",Ppct0,offs+Plen);                        //~vbGvR~
+    return rc;                                                     //~vbGvI~
+}                                                                  //~vbGvI~
+//***********************************************************************//~vbGvI~
+//*set/reset codetbl:utf8 depending partial green display option   //~vbGvI~
+//*by locale char                                                  //~vbGvI~
+//***********************************************************************//~vbGvI~
+int setPathCodetblDD(int Popt,char *Pdddata0,char *Pdddbcs0,char *Pddcode0,int Poffs,int Plen)//~vbGvI~
+{                                                                  //~vbGvI~
+	char *pddd,*pddc,*pdbcs,*plc,*pct,*pdb;                        //~vbGvI~
+    int rc=0,offs;                                                 //~vbGvR~
+	int swPartial=IS_PARTIAL_U8();                                 //~vbGvI~
+    UTRACEP("%s:swPartial=%d,Poffs=%d,len=%d\n",UTT,swPartial,Poffs,Plen);//~vbGvI~
+	UTRACED("Pdddata0 entry",Pdddata0,Poffs+Plen);                 //~vbGvR~
+	UTRACED("Pdddbcs0 entry",Pdddbcs0,Poffs+Plen);                 //~vbGvI~
+	UTRACED("Pddcode0 entry",Pddcode0,Poffs+Plen);                 //~vbGvR~
+    pddd=Pdddata0+Poffs;                                           //~vbGvI~
+    pddc=Pddcode0+Poffs;                                           //~vbGvI~
+    pdbcs=Pdddbcs0+Poffs;                                          //~vbGvI~
+    char cht=*pddc;                                                //~vbGvI~
+//before UTF8 char                                                 //~vbGvI~
+    for (offs=Poffs-1,plc=pddd-1,pct=pddc-1,pdb=pdbcs-1;offs>0;plc--,pct--,pdb--)//~vbGvR~
+    {                                                              //~vbGvI~
+        if (*plc==DIR_SEPC)                                        //~vbGvI~
+        {                                                          //~vbGvI~
+            *pct=0; //for SEPC                                     //~vbGvI~
+        	break;                                                 //~vbGvI~
+        }                                                          //~vbGvI~
+        if (swPartial)                                             //~vbGvI~
+        	*pct=0;                                                //~vbGvI~
+        else                                                       //~vbGvI~
+        	*pct=cht;                                              //~vbGvI~
+    }                                                              //~vbGvI~
+//after UTF8 char                                                  //~vbGvI~
+    int reslen=Plen-1;                                             //~vbGvI~
+    int lenascii=0;                                                //~vbGvI~
+    for (plc=pddd+1,pct=pddc+1,pdb=pdbcs+1;reslen>=0;plc++,pct++,pdb++,reslen--)//~vbGvR~
+    {                                                              //~vbGvI~
+    	UTRACEP("%s:dddata=%02x=%c,dddbcs=%02x,code=%02x,lenascii=%d,cur codetype=%02x\n",UTT,*plc,*plc,*pdb,*pct,lenascii,cht);//~vbGvR~
+        if (*plc==DIR_SEPC||!reslen)                               //~vbGvR~
+        {                                                          //~vbGvI~
+        	if (swPartial)                                         //~vbGvI~
+            	cht=0;                                             //~vbGvI~
+            if (lenascii)                                          //~vbGvI~
+            {                                                      //~vbGvI~
+            	memset(pct-lenascii,cht,(size_t)lenascii);         //~vbGvR~
+            	UTRACED("SEPC/eol set ascii codetype",pct-lenascii,lenascii);//~vbGvR~
+            }                                                      //~vbGvI~
+            if (!reslen)                                           //~vbGvI~
+            	break;                                             //~vbGvI~
+            *pct=0; //for SEPC                                     //~vbGvR~
+        	lenascii=0;                                            //~vbGvI~
+            cht=0;                                                 //~vbGvR~
+        }                                                          //~vbGvI~
+        else //ascii                                               //~vbGvI~
+        if (*pdb)                                                  //~vbGvI~
+        {                                                          //~vbGvI~
+            if (lenascii)                                          //~vbGvI~
+            {                                                      //~vbGvI~
+        		if (swPartial)                                     //~vbGvI~
+            		cht=0;                                         //~vbGvI~
+            	else                                               //~vbGvI~
+            	if (!cht)                                          //~vbGvI~
+            		cht=*pct;                                      //~vbGvR~
+            	memset(pct-lenascii,cht,(size_t)lenascii);         //~vbGvR~
+            	UTRACED("before utf8 set ascii codetype",pct-lenascii,lenascii);//~vbGvR~
+            }                                                      //~vbGvI~
+        	lenascii=0;                                            //~vbGvI~
+            cht=*pct;	//start of u8                              //~vbGvI~
+        }                                                          //~vbGvI~
+        else //ascii                                               //~vbGvI~
+        {                                                          //~vbGvI~
+            lenascii++;                                            //~vbGvR~
+        }                                                          //~vbGvI~
+    }                                                              //~vbGvI~
+	UTRACED("Pdddata0 exit",Pdddata0,Poffs+Plen);                  //~vbGvR~
+	UTRACED("Pddcode0 exit",Pddcode0,Poffs+Plen);                  //~vbGvR~
+    return rc;                                                     //~vbGvI~
+}                                                                  //~vbGvI~

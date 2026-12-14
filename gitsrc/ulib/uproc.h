@@ -1,7 +1,8 @@
-//*CID://+v7biR~:                             update#=  158;       //~v7biR~
+//*CID://+vbG9R~:                             update#=  164;       //~vbG9R~
 //************************************************************* //~5825I~
 //*proc.h                                                       //~5A10R~
 //************************************************************* //~5825I~
+//vbG9:261018 githubPatch#8:*************************************************************//~vbG9I~
 //v7bi:240403 WINCON:flag ctl for chk is-windows-terminal for performance. under Windows terminal 0x01-06 cause shift display column.//~v7biI~
 //vc60 2023/08/03 mediaview as openWith                            //~vc60I~
 //v701:200611 usystem hung warning                                 //~v701I~
@@ -63,10 +64,10 @@
 #endif                                                             //~v62XI~//~v701R~
 #define GUPS_SYSTEMCALL  0x01                                      //~v701R~
                                                                    //~v7biI~
-#ifdef WINCON                                                      //+v7biR~
+#ifdef WINCON                                                      //~v7biR~
 #define GUPS_VTCHKDONE   0x02     //once chkTerminal done          //~v7biI~
 #define GUPS_CONHOST     0x04     //detected conhost               //~v7biI~
-#endif                                                             //+v7biR~
+#endif                                                             //~v7biR~
                                                                    //~v701I~
 #define UPROC_MAX_CMDSVRCMD  4096                                  //~v5ezR~
 #define UPROC_MAX_CMDSVRCMD2 (UPROC_MAX_CMDSVRCMD+32)	//overhead //~v5ezR~
@@ -277,3 +278,7 @@ int uproc_getprocaddr(int Popt,char *Pdllname,char *Pdllversion,char *Pprocname,
 #define UPGPAO_NOW      0x02         //RTLD_NOW                    //~v6f8I~
 #define UPGPAO_NOMSG    0x04         //no errmsg                   //~v6g4I~
 //*************************************************************************//~v5mPI~
+int uprocChkMetaChar(int Popt,char *Pcmd);                         //~vbG9R~
+#define UPCMCO_MSG         0x01         //issue warning msg if err //~vbG9R~
+#define UPCMCO_DQENCLOSE   0x02         //string will be used encloseded by DoubleQuote(")//~vbG9I~
+#define UPCMCO_NOSQDQ      0x04         //err even if enclosed     //+vbG9R~

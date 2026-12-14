@@ -1,8 +1,9 @@
-//*CID://+vbEnR~:                             update#=  514;       //~vbEnR~
+//*CID://+vbF0R~:                             update#=  515;       //+vbF0R~
 //*************************************************************
 //*xefile6.c  *                                                    //~va00R~
 //* tab                                                            //~v0bzR~
 //*************************************************************
+//vbF0:260430 Axe warning                                          //+vbF0I~
 //vbEn:251201 (W32 bug)under combinemode;u-309a(handakuten such as for katakana-Po) is not shown as split mode even when csr is on//~vbEnI~
 //             set celldraw always if utf8 file contains unicode   //~vbEnI~
 //vbEm:251201 (W32 bug)under splitmode, u-309a(handakuten such as for katakana-Po) is not shown as split mode//~vbEmI~
@@ -418,6 +419,10 @@ int filechkutf8encoding(int Popt,PUCLIENTWE Ppcw,int Pbinopt,PUFILEH Ppfh)//~va0
             utf8lineno++;                                          //~va00I~
         }                                                          //~va00I~
 	}//all line                                                    //~va00I~
+    if (utf8lineno)                                                //+vbF0I~
+    {                                                              //+vbF0I~
+        UTRACEP("%s:utf8lineno=%d\n",UTT,utf8lineno);              //+vbF0I~
+    }                                                              //+vbF0I~
     if (errlineno)                                                 //~va00R~
     {                                                              //~va00I~
         UCBITON(Ppfh->UFHflag10,UFHF10UTF8LOADERR);                //~va00I~
@@ -1515,7 +1520,7 @@ int tabdisplay(UCHAR *Pdata,UCHAR *Pdbcs,int Plen,int Pbinsw)      //~v20UR~
 //    int altch;                                                     //~vb3tR~//~vb3vR~
 //    UWUCS ucssbcs;                                                 //~vb2RI~//~vb2SR~
 	int opticDD=UICDO_INCLUDE_ALLW0;                               //~vbEeR~
-    int swNonAscii=0;                                              //+vbEnR~
+    int swNonAscii=0;                                              //~vbEnR~
 //*****************
 //*unprintable char                                                //~v09UI~
 UTRACEP("%s:Popt=%04x,linenor=%d,len=%d\n",UTT,Pbinsw,Pplh->ULHlinenor,Plen);//~vbEnI~

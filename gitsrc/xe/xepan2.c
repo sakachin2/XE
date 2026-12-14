@@ -1,8 +1,12 @@
-//*CID://+vbkdR~:                             update#=  139;       //~vbkdR~
+//*CID://+vbGAR~:                             update#=  172;       //+vbGAR~
 //*************************************************************
 //*xepan2.c                                                     //~v034R~
 //*   end/cancel/exec/field full/pan000/pan300                  //~v020I~
 //************************************************************* //~5610I~
+//vbGA:261126 "," and "'" is valid char for windows filename. "," sould be enclosed to avoid separated by parse.//+vbGAI~
+//vbGh:261107 =2/=1 panel support option for dirname also          //~vbGhI~
+//v7iv:261105 fine not dound when filename contains \" like as e "abc\"efg"//~v7ivI~
+//vbGg:261105 confirm last null
 //vbkd:180619 like vbj1 cpu8 option to =3.12                       //~vbkdI~
 //vb88:170216 stop lcmd "i" continue mode by cut&paste             //~vb88I~
 //vb30:160411 (LNX)Compiler warning                                //~vb30I~
@@ -128,6 +132,7 @@
 #include <uparse.h>                                                //~v0b2R~
 #include <uftp.h>                                                  //~v54jI~
 #include <u3270.h>                                                 //~v717I~
+#include <ustring.h>                                               //~vbkdI~
                                                                 //~5318I~
 #include "xe.h"
 #include "xescr.h"
@@ -335,11 +340,11 @@ int func_exec_pan(PUCLIENTWE Ppcw)
 		break;                                                  //~v030I~
 	case PANUCOMP  :		//compare                              //~v76gI~
    		if (!*cmd)                                                 //~v76gI~
-        {                                                          //+vbkdI~
+        {                                                          //~vbkdI~
 			rc=pancompexec(Ppcw);                                  //~v76gR~
-        	if (*Gcmdbuff)                                         //+vbkdI~
-            	cmd=Gcmdbuff; //cmd to edit redirectfile           //+vbkdI~
-        }                                                          //+vbkdI~
+        	if (*Gcmdbuff)                                         //~vbkdI~
+            	cmd=Gcmdbuff; //cmd to edit redirectfile           //~vbkdI~
+        }                                                          //~vbkdI~
         else                                                       //~v76gI~
             rc=0;                                                  //~v76gI~
         strcpy(Gcmdbuff,cmd); //comare set cmd "edit redirect file" //~v76gR~
@@ -826,7 +831,8 @@ int pan300setdirline(PUCLIENTWE Ppcw,char *Ppath)                  //~v684I~
     UCHAR encpath[_MAX_PATH];                                      //~v684I~
     int rc;                                                        //~v684I~
 //*****************                                                //~v684I~
-	rc=uparsein(Ppath,encpath,sizeof(encpath),0,'\"');             //~v684I~
+//	rc=uparsein(Ppath,encpath,sizeof(encpath),0,'\"');             //~v684I~//+vbGAR~
+  	rc=uparsein(Ppath,encpath,sizeof(encpath),UPARSE_ENCLOSE_CHAR,'\"');  //eclose if contains "," to use concatinated filename//+vbGAI~
     if (rc==1||rc==2)	//space containing)                        //~v684I~
 		setflddata(Ppcw,PANL300DIR,0,encpath);                     //~v684I~
     else                                                           //~v684I~
@@ -843,7 +849,9 @@ int panexec300(PUCLIENTWE Ppcw)                                 //~v020I~
 {                                                               //~v020I~
 //  UCHAR wkbuff[MAXCOLUMN];                                       //~v095R~
     UCHAR wkbuff[_MAX_PATH+MAXCOLUMN];                             //~v095I~
-    UCHAR wkbuff2[MAXCOLUMN];                                      //~v095R~
+//  UCHAR wkbuff2[MAXCOLUMN];                                      //~vbGhR~
+    UCHAR wkbuff2[MAXCOLUMN*2];                                    //~vbGhI~
+    UCHAR wkdiropd[MAXCOLUMN];                                     //~vbGhR~
     int len,len2,rc;                                            //~v020R~
     int conpos;                                                    //~v07oI~
     int quatesw=0;                                                 //~v095R~
@@ -860,6 +868,7 @@ int panexec300(PUCLIENTWE Ppcw)                                 //~v020I~
 #else                                                              //~va00R~
 	len=getfldinput(Ppcw,PANL300DIR,0,wkbuff);//directory name  //~v020I~
 #endif                                                             //~va00R~
+    UTRACEP("%s:PANL300DIR wkbuff=%s\n",UTT,wkbuff);               //~vbkdI~
 //  if (len && *(wkbuff+len-1)!='\\')                              //~v07lR~
 //  	*(wkbuff+len++)='\\';                                      //~v07oR~
 	rc=0;                                                          //~v095I~
@@ -875,15 +884,39 @@ int panexec300(PUCLIENTWE Ppcw)                                 //~v020I~
    else                                                            //~v717I~
    {                                                               //~v717I~
 #endif                                                             //~v717I~
-    filefnquate(wkbuff);     //quatation change                    //~v0ftI~
+//  filefnquate(wkbuff);     //quatation change                    //~v7ivR~
+    UTRACEP("%s:PANL300DIR before fnquateChkOption len=%d,wkbuff=%s\n",UTT,len,wkbuff);//~v7ivI~
+    int opt2=FNQCOO_OPTION;	//   0x01	//option follows           //~v7ivI~
+	filefnquateChkOption(opt2,wkbuff);     //quatation change      //~v7ivI~
+    UTRACEP("%s:PANL300DIR after fnquateChkOption wkbuff=%s\n",UTT,wkbuff);//~v7ivR~
   	quatesw=(*wkbuff==QUATE);                                      //~v095I~
+#ifndef AAA                                                        //~vbGhR~
   	rc=uparse(wkbuff,wkbuff,&opdno,0,0);	//drop quate           //~v095R~
+#else                                                              //~vbGhI~
+    char *pwkpod=wkpod;                                            //~vbGhR~
+    char *wkpupo=wkbuff;	//out                                  //~vbGhI~
+  	rc=uparse2(wkbuff,(PUPODELMTBL*)(void**)&pwkpod,(UCHAR **)(void**)(&wkpupo),&opdno,UPARSE2USEAREAPARM,0);	//drop quate//~vbGhR~
+#endif                                                             //~vbGhI~
+	UTRACEP("%s:PANL300DIR after uparse wkbuff=%s\n",UTT,wkbuff);  //~vbkdI~
+    *wkdiropd=0;                                                   //~vbGhI~
     if (opdno>1)                                                   //~v095I~
     {                                                              //~va00R~
 #ifdef UTF8SUPPH                                                   //~va00R~
-        uerrmsg("Invalid Dir name",0);                             //~v8@iR~
+//      uerrmsg("Invalid Dir name",0);                             //~vbGhR~
+//      rc=4;                                                      //~vbGhI~
+    	pc=wkbuff+strlen(wkbuff)+1;                                //~vbGhI~
+        pco=wkdiropd;                                              //~vbGhI~
+        for (ii=opdno-1;ii;ii--)                                   //~vbGhI~
+        {                                                          //~vbGhI~
+        	*pco++=' ';                                            //~vbGhI~
+            len2=(int)strlen(pc);                                  //~vbGhI~
+            memcpy(pco,pc,(UINT)len2);                             //~vbGhI~
+            pco+=len2;                                             //~vbGhI~
+            pc+=(len2+1);                                          //~vbGhI~
+        }                                                          //~vbGhI~
+        *pco=0; //last null                                        //~vbGhI~
+		UTRACEP("%s:PANL300DIR after uparse wkdiropd=%s\n",UTT,wkdiropd);//~vbGhR~
 #endif                                                             //~va00R~
-        rc=4;                                                      //~v095I~
     }                                                              //~v8@iI~
 	len=(int)strlen(wkbuff);			//                         //~v095R~
     if (PATHLEN(wkbuff)!=len)   //last is not '\'                  //~v08nR~
@@ -901,6 +934,7 @@ int panexec300(PUCLIENTWE Ppcw)                                 //~v020I~
 #else                                                              //~va00R~
 	len2=getfldinput(Ppcw,PANL300FILENAME,0,wkbuff+conpos);//concat filename//~v07oR~
 #endif                                                             //~va00R~
+    UTRACEP("%s:PANLFILENAME wkbuff=%s\n",UTT,wkbuff);             //~vbkdI~
 	if (len2)                                                      //~v095I~
     {                                                              //~v095I~
 #ifdef FTPSUPP                                                     //~v717I~
@@ -911,12 +945,18 @@ int panexec300(PUCLIENTWE Ppcw)                                 //~v020I~
       else                                                         //~v717I~
       {                                                            //~v717I~
 #endif                                                             //~v717I~
-	    filefnquate(wkbuff+conpos);     //quatation change         //~v0ftI~
-    	memcpy(wkbuff2,wkbuff+conpos,(UINT)(len2+1));	//save filename name//~v095R~
+//	    filefnquate(wkbuff+conpos);     //quatation change         //~v7ivR~
+    	int opt=FNQCOO_OPTION;	//   0x01	//option follows       //~v7ivI~
+	    filefnquateChkOption(opt,wkbuff+conpos);     //quatation change//~v7ivI~
+	    UTRACEP("%s:PANL300FILENAME after fnquateChkOption wkbuff=%s\n",UTT,wkbuff);//~v7ivR~
+//  	memcpy(wkbuff2,wkbuff+conpos,(UINT)(len2+1));	//save filename name//~vbGgR~
+    	UmemcpyZ(wkbuff2,wkbuff+conpos,(UINT)(len2+1));	//save filename last null//~v7ivR~
     	quatesw+=(*wkbuff2==QUATE);                                //~v095R~
       	rc+=uparse(wkbuff2,wkbuff2,&opdno,0,0);	//drop quate       //~v095R~
+	    UTRACEP("%s:PANL300FILENAME after uparse wkbuff2=%s\n",UTT,wkbuff2);//~vbkdI~
     	len2=(int)strlen(wkbuff2);			//file name len        //~v095R~
-    	memcpy(wkbuff+conpos,wkbuff2,(UINT)(len2+1));	//save filename name//~v095R~
+    	memcpy(wkbuff+conpos,wkbuff2,(UINT)(len2+1));	//save filename name//~vbkdR~
+	    UTRACEP("%s:PANL300FILENAME after uparse wkbuff=%s\n",UTT,wkbuff);//~vbkdI~
 #ifdef FTPSUPP                                                     //~v717I~
       }                                                            //~v717R~
 #endif                                                             //~v717I~
@@ -989,6 +1029,9 @@ int panexec300(PUCLIENTWE Ppcw)                                 //~v020I~
         }                                                          //~v095R~
         *pco=0; //last null                                        //~v095I~
     }                                                              //~v095R~
+    if (*wkdiropd)                                                 //~vbGhI~
+    	Ustrncat((char*)wkbuff,(char*)wkdiropd,sizeof(wkbuff));    //~vbGhR~
+    UTRACEP("%s:UCWparm=%s,wkdiropd=%s\n",UTT,Ppcw->UCWparm,wkdiropd);//~vbGhR~
     switch(Ppcw->UCWmenuopt)                                    //~v020R~
     {                                                           //~v020I~
     case PANMOBROWSE:                                           //~v020I~

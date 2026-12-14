@@ -1,9 +1,10 @@
-//*CID://+vbvxR~:                             update#=  516;       //+vbvxR~
+//*CID://+vbGKR~:                             update#=  519;       //~vbGKR~
 //*************************************************************
 //*xefunct2.c
 //* graphic char setup
 //*************************************************************
-//vbvx:221203 =0.2;not err but "No file" when xelinechxx is not found//+vbvxI~
+//vbGK:261206 sortcut key utf8 input support                       //~vbGKI~
+//vbvx:221203 =0.2;not err but "No file" when xelinechxx is not found//~vbvxI~
 //vbvt:221202 =0.2/=0.3 display code itself for default box char for japanese//~vbvtI~
 //vbvi:221130 (BUG)FTFLINECHSET:x20 is duplicated with DTUDUPACMD  //~vbviI~
 //vbve:221126 change Default SJIS linechar from old(<0x20) to DBCS //~vbveI~
@@ -66,6 +67,7 @@
 #include "xescr.h"
 #include "xefunc.h"
 #include "xefunct.h"
+#include "xefunct2.h"                                              //~vbGKI~
 #include "xefile.h"                                                //~v74xI~
 #include "xesub.h"
 #include "xesub2.h"                                                //~va16I~
@@ -85,7 +87,7 @@
 int funct2setuplinech(char *Pbuff);
 int funct2fmterr(char *Ppc);
 int funct2getnextinputgcUTF8(PUCLIENTWE Ppcw,char *Pinput,void *Ppkeyinf);//~vb2uI~
-int funct2kbdsimutf8(int Popt,char *Putf8,int Plen,PKBDKEYINFO Ppkinfo);//~vb2uI~
+//int funct2kbdsimutf8(int Popt,char *Putf8,int Plen,PKBDKEYINFO Ppkinfo);//~vb2uI~//~vbGKR~
 int funct2saveforerrmsg(int Popt,PUCLIENTWE Ppcw,char *Ppu8,int Pu8len);//~vb2uI~
 int funct2utf8init_DefaultShift(void);                             //~vbv7I~
 //static	char Sdefaultfnm[32]=WORKDIRPATHID LINECHFILE;         //~vb7rR~
@@ -165,7 +167,7 @@ int funct2init(int Popt,char *Pinifnm)
         if (Popt)	//not init
     		uerrmsg("LINECH file(%s) not found",0,
     					fnm);
-		Slinechferr=2;                                             //+vbvxI~
+		Slinechferr=2;                                             //~vbvxI~
         return 0;
     }
 	strcpy(Slinechfnm,fnm);	//selected file
@@ -225,9 +227,9 @@ int funct2getfnm(char *Pout,int Plen)
     {
     	memcpy(pout,pc,(UINT)len);
 	    pout+=len; rlen-=len;
-        if (Slinechferr==2)	//err                                  //+vbvxI~
-        	pc=" * NoFile ";                                       //+vbvxI~
-        else                                                       //+vbvxI~
+        if (Slinechferr==2)	//err                                  //~vbvxI~
+        	pc=" * NoFile ";                                       //~vbvxI~
+        else                                                       //~vbvxI~
         if (Slinechferr)	//err
         	pc=" * ERR ";
         else
@@ -1139,7 +1141,7 @@ int funct2kbdsimutf8(int Popt,char *Putf8,int Plen,PKBDKEYINFO Ppkinfo)//~vb2uR~
     int mbslen,utf8len;               //~v6BeR~                    //~vb2uR~
     int rc=0,rc2,opt;                                              //~vb2uR~
 //**********************                                           //~vb2uR~
-UTRACEP("%s:Putf8",UTT,Putf8);                                     //~vb2uR~
+UTRACED("Putf8",Putf8,Plen);                                     //~vb2uR~//+vbGKR~
 	memset(Ppkinfo,0,sizeof(KBDKEYINFO));                          //~vb2uR~
     utf8len=min(Plen,UTF8_MAXCHARSZMAX);                           //~vb2uR~
     memcpy(Ppkinfo->u8str,Putf8,(size_t)utf8len);                  //~vb2uR~

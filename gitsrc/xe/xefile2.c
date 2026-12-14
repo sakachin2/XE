@@ -1,9 +1,11 @@
-//*CID://+vb7kR~:                             update#=  601;       //+vb7kR~
+//*CID://+vbGvR~:                             update#=  612;       //~vbGrR~//~vbGvR~
 //*************************************************************
 //*xefile2.c  *                                                 //~v04dR~
 //* draw                                                           //~v549R~
 //*************************************************************
-//vb7k:170115 dir list;gree attr overflow to "=Rep" when dirname is too long//+vb7kI~
+//vbGv:261118 utf8 filename not partial green ;multiple u8 path    //~vbGvI~
+//vbGr:261117 filename list; path is green on list, but enter show partial green//~vbGrI~
+//vb7k:170115 dir list;gree attr overflow to "=Rep" when dirname is too long//~vb7kI~
 //vb52:160827 (Bug)hdr of opt0.2 is opt0.2.2                       //~vb52I~
 //vb4f:160802 (ULIB:v6Ei)specify ligature on/off,combine on/of line by line(used for edit/filename  panel)//~vb4fI~
 //vb3i:160608 (LNX:BUG)by vb3d,timestamp fld of hdr was set to green//~vb3iI~
@@ -294,7 +296,7 @@
 #define FILENAMEPOS   8
 //#define COLUMNDISPPOS 18     //" xxx-(xxx)-xxx Rep"              //~v57GR~
 #define COLUMNDISPPOS 19       //" xxxx-xxxx-xxxx Rep"             //~v57GI~
-//#define COLUMNDISPPOSDIR 4       //" Rep"                          //~v60bI~//+vb7kR~
+//#define COLUMNDISPPOSDIR 4       //" Rep"                          //~v60bI~//~vb7kR~
 #define COLUMNDISPW   4        //" xxxx-xxxx-xxxx Rep"             //~v57GI~
 #define COLUMNDISPSC  1      //start column
 #define COLUMNDISPCC  6      //curr  column
@@ -1049,6 +1051,7 @@ void filecmdlinedisp(PUCLIENTWE Ppcw,PUSCRD Ppsd)               //~v03fR~
 	PUPANELC  ppc;                                              //~v03fI~
     int len;                                                    //~v03fR~
 //******************                                            //~v03fR~
+    UTRACEP("%s\n",UTT);                                           //~vb7kI~
 	ppc=Ppcw->UCWppc;                                           //~v03fI~
 	len=Ppcw->UCWwidth;                                         //~v03fR~
 	if (UCBITCHK(Ppcw->UCWflag,UCWFDRAW)                        //~v03fR~
@@ -1061,6 +1064,8 @@ void filecmdlinedisp(PUCLIENTWE Ppcw,PUSCRD Ppsd)               //~v03fR~
 //		memcpy(Ppsd->USDdata,Ppsd->USDbuffc,(UINT)len); //updated cmd line//~v730R~
 		memcpy(Ppsd->USDdata,ppc->UPCline[CMDLINENO].UPLbuff,(UINT)len); //updated cmd line,copy from plbuff(vsplitshift setup)//~v730I~
     	memcpy(Ppsd->USDdbcs,ppc->UPCline[CMDLINENO].UPLdbcs,(UINT)len);//~v03fR~
+    	UTRACED("Ppsd->USDdata",Ppsd->USDdata,len);                //~vb7kI~
+    	UTRACED("Ppsd->USDdbcs",Ppsd->USDdbcs,len);                //~vb7kI~
     	if (UCBITCHK(Ppcw->UCWflag,UCWFCMDERR))                 //~v03fR~
     	{                                                       //~v03fR~
     		pfle=getuflde(Ppcw,CMDLINENO,0);                    //~v03fR~
@@ -1634,6 +1639,7 @@ int fileutf8setfilenamecodetype(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh)//~va1BI~
     pu8=Ppfh->UFHalias;                                            //~va5sR~
   else                                                             //~va5sI~
     pu8=Ppfh->UFHfilename;                                         //~va1BI~
+    UTRACEP("%s:pu8=%s\n",UTT,pu8);                                //~vbGrI~
 //  lenu8=strlen(pu8);                                             //~va1BI~//~vb2eR~
     lenu8=(int)strlen(pu8);                                        //~vb2eI~
 #ifdef LNX                                                         //~vb2eI~
@@ -1651,7 +1657,9 @@ int fileutf8setfilenamecodetype(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh)//~va1BI~
 //  	lenlc=pan300stacksetctfromcmdbuffsub(0,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc));//~vaubR~
 //#ifdef LNX                                                         //~vaubI~//~vavaR~
 #if defined(LNX) || defined(W32UNICODE)     //always ddfmt         //~vavaI~
-    	lenlc=pan300stacksetctfromcmdbuffsub(0,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc),wkdddata,wkdddbcs,wkddct,sizeof(wkdddata),&lendd);//~vaubR~
+//      lenlc=pan300stacksetctfromcmdbuffsub(0,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc),wkdddata,wkdddbcs,wkddct,sizeof(wkdddata),&lendd);//~vb7kR~
+		int opt2=P3SCCBSO_SETPATH; //            0x01 //set codetbl same in the path//~vbGrR~
+        lenlc=pan300stacksetctfromcmdbuffsub(opt2,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc),wkdddata,wkdddbcs,wkddct,sizeof(wkdddata),&lendd);//~vb7kI~//~vbGrR~
 #else                                                              //~vaubI~
     	lenlc=pan300stacksetctfromcmdbuffsub(0,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc),NULL,NULL,NULL,0,NULL);//~vaubI~
 #endif                                                             //~vaubI~
@@ -1760,6 +1768,7 @@ int fileutf8setfilenamecodetype(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh)//~va1BI~
     Ppfh->UFHfilenameddct=pc;                                      //~vau7I~
 //  memcpy(pc,wkddct,lendd);                                       //~vau7I~//~vb2eR~
     memcpy(pc,wkddct,(size_t)lendd);                               //~vb2eI~
+    setPathCodetblDD(0,Ppfh->UFHfilenamedddata,Ppfh->UFHfilenamedddbcs,Ppfh->UFHfilenameddct,0/*offs*/,lendd);//+vbGvR~
     UTRACED("xeutf8setfilenamecodetype ct",pc,lendd);              //~vau7I~
    }                                                               //~vavtI~
   }                                                                //~vauaI~
@@ -1803,8 +1812,8 @@ int fileutf8inithdrattr(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,PUSCRD Ppsd,char *
 //    char wkdddata[MAXPARMSZ],wkddct[MAXPARMSZ],wkdddbcs[MAXPARMSZ];//~vavaR~
 //#endif                                                           //~vavaR~
 //*****************************                                    //~va00I~
-    UTRACEP("%s: opt=%x\n",UTT,Popt);                              //~vb2kI~
 	tailsz=*Pphdrlen;                                              //~va00I~
+    UTRACEP("%s: opt=%x,tailsz=*Pphdrlen=%d\n",UTT,Popt,tailsz);   //~vb7kI~
 	UFREECLEARIFNZ(Ppfh->UFHhdrnameattr);                          //~va00R~
     Ppfh->UFHhdrnamewidth=0; //codetbl length                      //~va00I~
 	opt=XEUTFGLPNO_TAIL|(tailsz<<8);	//trailing ascii data length is on parm//~va00R~

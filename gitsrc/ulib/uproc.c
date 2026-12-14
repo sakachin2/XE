@@ -1,9 +1,11 @@
-//*CID://+v7e0R~:                             update#=  514;       //~v7e0R~
+//*CID://+vbG9R~:                             update#=  543;       //~vbG9R~
 //************************************************************* //~5825I~
 //*uproc.c                                                         //~v5anR~
 //* usystem,uspawnl,uspawnlp,uspawnvp,uexecchk                     //~v065R~
 //*************************************************************    //~v022I~
-//v7e0:250613 system() for such as xfg hungs sume time. manual say reuires flush stream. try _flushall.//+v7e0R~
+//vbG9:261018 githubPatch#8:*************************************************************//~vbG9I~
+//v7h3:260429 Axe:compile warning                                  //~v7h3I~
+//v7e0:250613 system() for such as xfg hungs sume time. manual say reuires flush stream. try _flushall.//~v7e0R~
 //v7de:240922 (Win:Bug) display "uconv not found" to stderr. Stderr was not catched on windows.//~v7deI~
 //vc70 2023/08/14 try tool with attr of 110(executable only) to avoid M^X vioration//~vc70I~
 //v77L:230626 ARM;dlclose required each time to clear static valiable//~v77LI~
@@ -249,7 +251,7 @@ int uspawnvp_pipeclose(int *Ppipe_p2c,int *Ppipe_c2p);             //~v59jI~
 //**************************************************************** //~v7e0M~
 void flushstream()                                                 //~v7e0M~
 {                                                                  //~v7e0M~
-    UTRACEP("%s\n",UTT);                                           //+v7e0R~
+    UTRACEP("%s\n",UTT);                                           //~v7e0R~
 	_flushall();                                                   //~v7e0I~
 }                                                                  //~v7e0M~
 #endif                                                             //~v7e0M~
@@ -684,7 +686,7 @@ LONGHANDLE uspawnvp(int Pmodeflag,char *Ppathname,char **Pargv)    //~v6xkI~
 #endif     //!UNX                                                  //~v5g9R~
     FILE *fh0=NULL;                                                     //~v5maI~//~v6h6R~
 //*********************                                            //~v065I~
-	UTRACEP("%s:pathname=%s\n",UTT,Ppathname);                     //~v77DI~
+	UTRACER("mode=%02x,pathname=%s",Pmodeflag,Ppathname);                     //~v77DI~//~vbG9R~
 #ifdef ARMXXE                                                      //~v77FI~
 	if (unsupportedFuncArm("spawnvp",Ppathname))                   //~v77FR~
         return -1;                                                 //~v77FR~
@@ -715,6 +717,8 @@ LONGHANDLE uspawnvp(int Pmodeflag,char *Ppathname,char **Pargv)    //~v6xkI~
         UALLOCCHK(pcv,UALLOC_FAILED);                              //~v082R~
         pcs=(void*)(&pcp[parmno]);                                 //~v082R~
         for(ii=0;pc=Pargv[ii],pc;ii++)                             //~v082R~
+        {                                                          //~vbG9I~
+        	UTRACER("Pargv[%d]=%s",ii,pc);                         //~vbG9I~
             if (strchr(pc,' '))                                    //~v082R~
             {                                                      //~v082R~
                 pcp[ii]=pcs;                                       //~v082R~
@@ -731,6 +735,8 @@ LONGHANDLE uspawnvp(int Pmodeflag,char *Ppathname,char **Pargv)    //~v6xkI~
             }                                                      //~v082R~
             else                                                   //~v082R~
                 pcp[ii]=pc;                                        //~v082R~
+        	UTRACER("pcp[%d]=%s",ii,pcp[ii]);                      //~vbG9I~
+        }                                                          //~vbG9I~
         pcp[ii]=0;  //last indicator                               //~v082R~
         Pargv=pcv;                                                 //~v082R~
     }                                                              //~v082R~
@@ -747,7 +753,7 @@ LONGHANDLE uspawnvp(int Pmodeflag,char *Ppathname,char **Pargv)    //~v6xkI~
 #else                                                              //~v6xkI~
 	rc=spawnvp(Pmodeflag & 0xff,Ppathname,Pargv);                  //~v6xkI~
 #endif                                                             //~v6xkI~
-	UTRACEP("%s:spawnvp rc=%d\n",UTT,rc);                          //~v77DI~
+	UTRACER("spawnvp Ppathname=%s,Pargv[0]=%s,rc=%d",Ppathname,Pargv[0],rc);                          //~v77DI~//+vbG9R~
 #ifndef UNX                                                        //~v5g9R~
 #ifdef DPMI                                                        //~v082R~
 #else                                                              //~v082R~
@@ -2347,6 +2353,10 @@ void *uproc_dlopen(char *Pfnm)                                       //~v77CI~
 	handle=dlopen(Pfnm,RTLD_NOW);                                  //~v77CI~
     dlopenErr=errno;                                               //~v77JI~
 	perr=dlerror();	//clear prev err                               //~v77CI~
+    if (perr)                                                      //~v7h3I~
+    {                                                              //~v7h3I~
+	    UTRACEP("%s:dlopen handle=%p,dlerror=%s\n",UTT,handle,perr);//~v7h3I~
+    }                                                              //~v7h3I~
     UTRACEP("%s:dlopen handle=%p,dlerror=%s\n",UTT,handle,perr);   //~v77CI~
     return handle;                                                 //~v77CR~
 }                                                                 //~v77CI~
@@ -2455,6 +2465,10 @@ int func_mainOnThread(FUNC_MAIN Pfunc,char *Ppgm,char *Pcmd)       //~v77DR~
     rc/*0:success*/=pthread_create(&pt,NULL,&func_thread,Pcmd);    //~v77DR~
 	UTRACEP("%s:after pthread_create rc=%d\n",UTT,rc);             //~v77DR~
     rc/*0:success*/=pthread_join(pt,&pvoidrc/*ptr to pthread_exit(retval)*/);//~v77DR~
+    if (rc)                                                        //~v7h3I~
+    {                                                              //~v7h3I~
+		UTRACEP("%s:after pthread_join errno=%d\n",UTT,errno);     //~v7h3I~
+    }                                                              //~v7h3I~
 	UTRACEP("%s:after pthread_join rc=%d\n",UTT,rc);               //~v77DR~
     ptrrc=(int*)pvoidrc;                                           //~v77DI~
 	UTRACEP("%s:after pthread_join retval(pthread_exit() argument)=%p,&Sretval=%p,ptrrc=%p\n",UTT,pvoidrc,&Sretval,ptrrc);//~v77DI~
@@ -2488,7 +2502,11 @@ int uproc_callxetool(char *Pfnm,char *Ppgm,char *Pcmd)                          
     {                                                              //~v77CI~
     	procaddr=dlsym(handle,"main");                              //~v77CI~
 		perr=dlerror();	//clear prev err                           //~v77CI~
-	    UTRACEP("%s:dlsym procaddr=%p,dlerror=%s\n",UTT,procaddr,perr,perr);//~v77CI~
+        if (perr)                                                  //~v7h3I~
+        {                                                          //~v7h3I~
+		    UTRACEP("%s:dlerror errno=%d\n",UTT,errno);            //~v7h3I~
+        }                                                          //~v7h3I~
+	    UTRACEP("%s:dlsym procaddr=%p,dlerror=%s\n",UTT,procaddr,perr);//~v7h3R~
         if (procaddr)                                              //~v77CI~
         {                                                          //~v77CI~
             func_main=(FUNC_MAIN)procaddr;                         //~v77CI~
@@ -2526,6 +2544,10 @@ void uproc_callxetoolSystem(char *Pcmd)                            //~v77CI~
     sprintf(cmd,"export LD_LIBRARY_PATH=%s;%s %s %s",GjniNativeLibraryPath,Pcmd,"parm1","parm2");//~v77CI~
 	UTRACEP("%s:call sysem() cmd=%s\n",UTT,cmd);                   //~v77CI~
     rc=system(cmd);    //bin/sh(actually bash) -c                  //~v77CI~
+    if (rc)                                                        //~v7h3I~
+    {                                                              //~v7h3I~
+		UTRACEP("%s:call sysem() errno=%d\n",UTT,errno);           //~v7h3I~
+    }                                                              //~v7h3I~
 	UTRACEP("%s:call sysem() rc=%d\n",UTT,rc);                     //~v77CR~
 }                                                                  //~v77CI~
 //*****************************************                        //~v77LI~
@@ -2575,6 +2597,10 @@ int uproc_callxetoolTest(char *Pcmd,int *Pprc)                              //~v
         sprintf(fnm,"%s/xtestenv",GjniNativeLibraryPath);          //~vc70I~
     	rc=execl(fnm,fnm,(char*)0L);                               //~vc70R~
         int rc2=errno;          //         -->errno=2              //~vc70R~
+        if (rc2)                                                   //~v7h3I~
+        {                                                          //~v7h3I~
+			UTRACEP("%s:after call execl() rc=%d=0x%x,errno=%d,cmd=%s\n",UTT,rc,rc,rc2,fnm);//~v7h3I~
+        }                                                          //~v7h3I~
 		UTRACEP("%s:after call execl() rc=%d=0x%x,errno=%d,cmd=%s\n",UTT,rc,rc,rc2,fnm);//~vc70R~
       }                                                            //~vc70I~
       else                                                         //~vc70I~
@@ -2600,6 +2626,10 @@ int uproc_callxetoolTest(char *Pcmd,int *Pprc)                              //~v
                                                                    //~vc70I~
         strcpy(fnm,GjniNativeLibraryPath);                         //~vc70I~
 		rc3=ufstat(fnm,&ffb3);                                     //~vc70I~
+        if (rc3)                                                   //~v7h3I~
+        {                                                          //~v7h3I~
+			UTRACEP("%s:ufstat rc=%d,fnm=%s\n",UTT,rc3,fnm);       //~v7h3I~
+        }                                                          //~v7h3I~
 		UTRACEP("%s:ufstat rc=%d,fnm=%s\n",UTT,rc3,fnm);           //~vc70R~
 		UTRACEP("%s:ufstat sz=%d,attr=0x%x\n",UTT,(int)(ffb3.cbFile),(int)(ffb3.attrFile));//~vc70R~
     	sprintf(dtm,"(%02d-%02d-%02d %02d:%02d)",         //~v64bI~//~vc70I~
@@ -2671,6 +2701,10 @@ void copyToTempForTest(char *PsrcFpath,char *PtgtName)             //~vc70I~
     }                                                              //~vc70I~
     fclose(in);                                                    //~vc70I~
     fclose(out);                                                   //~vc70I~
+    if (tot)                                                       //~v7h3I~
+    {                                                              //~v7h3I~
+		UTRACEP("%s:tot=%d\n",UTT,tot);                            //~v7h3I~
+    }                                                              //~v7h3I~
 	UTRACEP("%s:tot=%d\n",UTT,tot);                                //~vc70I~
 }                                                                  //~vc70I~
 //*****************************************                        //~v77DI~
@@ -2809,3 +2843,82 @@ int systemArmProc(char *Pcmd,int *Pretval)                         //~vc70I~
 }                                                                  //~vc70I~
 #endif	//ARMXXE                                                   //~v77DI~
 #endif //ARM                                                            //~v77CR~//~v77DR~
+#ifdef UNX                                                         //~vbG9I~
+//*******************************************************************//~vbG9I~
+//*chk special char for shell to avoid unexpected wait etc         //~vbG9I~
+//*rc=0 OK (No meta char)                                          //~vbG9R~
+//*rc=1 enclose by \' (contains \")                                //~vbG9R~
+//*rc=2 enclose by \" (not contains \")                            //~vbG9R~
+//*rc=3 including except \" and \'           enclose by \"         //~vbG9I~
+//*rc=4 including both  \" and \'            err                   //~vbG9I~
+//*******************************************************************//~vbG9I~
+int uprocChkMetaChar(int Popt,char *Pcmd)                          //~vbG9I~
+{                                                                  //~vbG9I~
+	int rc,rc1,rc2,rc3;                                            //~vbG9R~
+	static char *metaDQER="\"`\\";    //enclose by \'              //~vbG9R~
+	static char *metaNOSQDQ="'\"`\\" "$ ;|&<>";                    //~vbG9R~
+//***********************************************                  //~vbG9I~
+    rc=strpbrk(Pcmd,metaNOSQDQ)!=0;	// " and err char when enclosed//~vbG9I~
+    if (rc)	//meta found                                           //~vbG9I~
+    {                                                              //~vbG9I~
+        if (Popt & UPCMCO_NOSQDQ)  //0x04   //err even if enclosed //~vbG9R~
+            rc=4;                                                  //~vbG9I~
+        else                                                       //~vbG9I~
+        if (Popt & UPCMCO_DQENCLOSE) //   0x02         //string will be used as encloseded by DoubleQuote(")//~vbG9R~
+        {                                                          //~vbG9I~
+    		if (strpbrk(Pcmd,metaDQER))	//contains " ` \, err eve in " enclosed//~vbG9R~
+	        	rc=4;                                              //~vbG9R~
+            else                                                   //~vbG9I~
+                rc=0;  //ok if enclosed by "                       //~vbG9I~
+    	}                                                          //~vbG9I~
+        else                                                       //~vbG9I~
+        {                                                          //~vbG9I~
+        	rc1=strchr(Pcmd,'\'')!=0;                              //~vbG9I~
+        	rc2=strchr(Pcmd,'\"')!=0;                              //~vbG9I~
+    		rc3=strpbrk(Pcmd,metaDQER)!=0;	//contains " ` \, err eve in " enclosed//~vbG9R~
+        	if (rc1 && rc2)          //bot ' and " found           //~vbG9I~
+        	{                                                      //~vbG9I~
+            	rc=4;    //err both \' and \"                      //~vbG9I~
+        	}                                                      //~vbG9I~
+        	else                                                   //~vbG9I~
+        	{                                                      //~vbG9I~
+            	if (rc2)     // " found and no '                   //~vbG9I~
+                	rc=1;    //enclose by '                        //~vbG9I~
+                else         // no " and no '                      //~vbG9I~
+                {                                                  //~vbG9I~
+                	if (rc3) //err in "                            //~vbG9I~
+                		rc=1;    //enclose by " for all other      //~vbG9R~
+                	else                                           //~vbG9I~
+                    	rc=2;                                      //~vbG9I~
+                }                                                  //~vbG9I~
+            }                                                      //~vbG9I~
+        }                                                          //~vbG9I~
+    }                                                              //~vbG9I~
+    if (rc==4)                                                     //~vbG9I~
+	    if (Popt & UPCMCO_MSG)                                     //~vbG9R~
+    		uerrmsg("%s contains invalid shell mata chars",0,      //~vbG9R~
+                	Pcmd);                                         //~vbG9I~
+	UTRACEP("%s:rc=%d,opt=%02x,Pstr=%s\n",UTT,rc,Popt,Pcmd);       //~vbG9R~
+    return rc;                                                     //~vbG9I~
+}                                                                  //~vbG9I~
+#else   //W32                                                      //~vbG9I~
+//*******************************************************************//~vbG9I~
+// ' is treated as itself (a'a is a's)                             //~vbG9I~
+// " is drppped                                                    //~vbG9I~
+//*rc=0 OK (No meta char)                                          //~vbG9I~
+//*rc=4 including contains meta data, enclosing by \" is no effect //~vbG9I~
+//*******************************************************************//~vbG9I~
+int uprocChkMetaChar(int Popt,char *Pcmd)                          //~vbG9I~
+{                                                                  //~vbG9I~
+	int rc=0;                                                      //~vbG9I~
+	static char *meta="\"|&<>\\";                                  //~vbG9I~
+	if (strpbrk(Pcmd,meta))	//other meta char                      //~vbG9I~
+    	rc=4;                                                      //~vbG9I~
+    if (rc==4)                                                     //~vbG9I~
+	    if (Popt & UPCMCO_MSG)                                     //~vbG9I~
+    		uerrmsg("%s contains invalid shell mata chars",0,      //~vbG9I~
+                	Pcmd);                                         //~vbG9I~
+	UTRACEP("%s:rc=%d,opt=%02x,Pstr=%s\n",UTT,rc,Popt,Pcmd);       //~vbG9R~
+    return rc;                                                     //~vbG9I~
+}                                                                  //~vbG9I~
+#endif //W32                                                       //~vbG9I~

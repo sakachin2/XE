@@ -1,9 +1,13 @@
-//*CID://+vbs7R~:                             update#=  595;       //+vbs7R~
+//*CID://+vbGBR~:                             update#=  603;       //~vbGBR~
 //************************************************************* //~v051I~
 //*xedcmd3.c                                                       //~v765R~
 //* submit,rsh                                                     //~v59cR~
 //************************************************************* //~v051I~
-//vbs7:201028 Debian10 compiler warning -Wformat-overflow          //+vbs7I~
+//vbGB:261127 (LNX:BUG)parmission err for "**" by "SUB **".        //~vbGBI~
+//vbGA:261126 "," and "'" is valid char for windows filename. "," sould be enclosed to avoid separated by parse.//~vbGAI~
+//            (uparsein "," only is OK if uparse is only ",".(";" is not enclosed but it is not parsintg delm)//~vbGAI~
+//vbF0:260430 Axe warning                                          //~vbF0I~
+//vbs7:201028 Debian10 compiler warning -Wformat-overflow          //~vbs7I~
 //vb7e:170108 FTP crash by longname                                //~vb7eI~
 //vb30:160411 (LNX)Compiler warning                                //~vb30I~
 //vafc:120607 C4701 warning(used uninitialized variable) by VC6    //~vafcI~
@@ -288,6 +292,10 @@ int func_submit(PUCLIENTWE Ppcw)                                   //~v0k4I~
         strcpy(redirectstdinfpath,NULLDEVICE);                     //~v70rI~
 //  if (parmctr>1)                                                 //~v528R~
 //      return errtoomany();                                       //~v528R~
+    if (parmctr)                                                   //~vbF0I~
+    {                                                              //~vbF0I~
+		UTRACEP("%s:parmctr=%d\n",UTT,parmctr);                    //~vbF0I~
+	}                                                              //~vbF0I~
     pfh=0;      //for the case file operand exist(not cur file)    //~v53VI~
     if (Ppcw->UCWtype==UCWTFILE                                    //~v0k4R~
     &&  Ppcw->UCWmenuopt!=PANMOCMD)                                //~v0k4I~
@@ -358,8 +366,16 @@ int func_submit(PUCLIENTWE Ppcw)                                   //~v0k4I~
 #ifdef FTPSUPP                                                     //~v53VI~
       if (!(remotefileopdsw=uftpisremote(fnm,&puftph)))	//allow not-x for remote file//~v55fR~
 #endif                                                             //~v53VI~
+      {                                                            //~vbGBI~
+	    if (orgfilenamesw & 1)	//filename parm="**"               //~vbGBI~
+        {                                                          //~vbGBI~
+        	if (!uattrxchk(pfh->UFHfilename,UAXC_MSG))   //not executable//+vbGBR~
+            	return 8;                                          //~vbGBI~
+        }                                                          //~vbGBI~
+        else                                                       //~vbGBI~
         if (!uattrxchk(fnm,UAXC_MSG))   //not executable           //~v197I~
             return 8;                                              //~v197I~
+      }                                                            //~vbGBI~
     }                                                              //~v197I~
 #else  //!UNX                                                      //~v197I~
 //    extid=uextchk(fnm); //0:other ext,1:exe.2:com,3:bat(DOS)/cmd(else),4:bat(else DOS),9:no ext//~v52aR~
@@ -531,7 +547,8 @@ int func_submit(PUCLIENTWE Ppcw)                                   //~v0k4I~
     else 	//!(sub file is current file or remote file)           //~v70qI~
     {                                                              //~v70qI~
     	if (orgfilenamesw & 1)	//filename is "**"                 //~v70tR~
-			uparsein(pfh->UFHfilename,cmd,_MAX_PATH,0,'"');	//enclose if space embedding//~v70tI~
+//			uparsein(pfh->UFHfilename,cmd,_MAX_PATH,0,'"');	//enclose if space embedding//~v70tI~//~vbGAR~
+  			uparsein(pfh->UFHfilename,cmd,_MAX_PATH,UPARSE_ENCLOSE_CHAR,'"');	//enclose if space "," ";" embedding//~vbGAR~
         else                                                       //~v70tI~
 		if (dcmdexefullpath(Ppcw,cmd,fnm)>=4)	//process *\,:: etc//~v70qI~
         	return 4;                                              //~v70qI~
@@ -542,10 +559,12 @@ int func_submit(PUCLIENTWE Ppcw)                                   //~v0k4I~
 			if (pfh->UFHupctr==pfh->UFHupctrsave)	//same as saved//~v70qI~
 #ifdef FTPSUPP                                                     //~v71DI~
               if (FILEISREMOTE(pfh))                               //~v71DI~
-		        uparsein(pfh->UFHftpwdfnm,cmd+len,_MAX_PATH,0,'"');	//enclose if space embedding//~v71DI~
+//              uparsein(pfh->UFHftpwdfnm,cmd+len,_MAX_PATH,0,'"'); //enclose if space embedding//~v71DI~//~vbGAR~
+                uparsein(pfh->UFHftpwdfnm,cmd+len,_MAX_PATH,UPARSE_ENCLOSE_CHAR,'"'); //enclose if space embedding//~vbGAR~
               else                                                 //~v71DI~
 #endif                                                             //~v71DI~
-		        uparsein(pfh->UFHfilename,cmd+len,_MAX_PATH,0,'"');	//enclose if space embedding//~v70qR~
+//		        uparsein(pfh->UFHfilename,cmd+len,_MAX_PATH,0,'"');	//enclose if space embedding//~v70qR~//~vbGAR~
+		        uparsein(pfh->UFHfilename,cmd+len,_MAX_PATH,UPARSE_ENCLOSE_CHAR,'"');	//enclose if space embedding//~vbGAI~
             else                                                   //~v70qI~
             {                                                      //~v70qI~
                 strcpy(tempcmdfnm,DCMDSUBMITCMDFNM);               //~v70qI~
@@ -586,7 +605,8 @@ int func_submit(PUCLIENTWE Ppcw)                                   //~v0k4I~
         pc=strstr(cmd,ORGFILENAMEID);                              //~v70tI~
         if (pc && *(pc-1)==' ' && (*(pc+2)==' '||*(pc+2)==0))      //~v70tI~
         {                                                          //~v70tI~
-			uparsein(pfh->UFHfilename,fpath,_MAX_PATH,0,'"');	//enclose if space embedding//~v70tI~
+//  		uparsein(pfh->UFHfilename,fpath,_MAX_PATH,0,'"');	//enclose if space embedding//~v70tI~//~vbGAR~
+    		uparsein(pfh->UFHfilename,fpath,_MAX_PATH,UPARSE_ENCLOSE_CHAR,'"');	//enclose if space embedding//~vbGAI~
         	len=(int)strlen(pc+2);                                 //~v70tI~
 	        len2=(int)strlen(fpath);                               //~v70tR~
             if (len)                                               //~v70tI~
@@ -1248,8 +1268,8 @@ int dcmdxenvfile(int Popt,char *Pfnm)                              //~v59CR~
 //**************************************************************** //~v59DI~
 int dcmdenvinit(char *Postype)                                     //~v59DI~
 {                                                                  //~v59DI~
-//  char wkfname[_MAX_PATH];                                       //+vbs7R~
-    char wkfname[_MAX_PATH+256];                                   //+vbs7R~
+//  char wkfname[_MAX_PATH];                                       //~vbs7R~
+    char wkfname[_MAX_PATH+256];                                   //~vbs7R~
     int rc;                                                        //~v59DI~
 //*******************************                                  //~v59DI~
     sprintf(wkfname,"%sxe%s.env",Gworkdir,Postype);                //~v59DI~

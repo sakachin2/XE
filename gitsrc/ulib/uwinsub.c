@@ -1,6 +1,7 @@
-//CID://+v6BRR~: update#=    193                                   //~v6BRR~
+//CID://+v7h0R~: update#=    194                                   //+v7h0R~
 //*************************************************************
-//v6Hp:170121 UstrncpyZW may clear source field                    //+v6BRI~
+//v7h0:260427 Win:clear output area for utrace(when rc!=0)         //+v7h0I~
+//v6Hp:170121 UstrncpyZW may clear source field                    //~v6BRI~
 //v6BR:160319 (W32)Bug of 6BS, E A?" cmd disply errmsg 0xccccc(uninitialized area) because wincp2ucs1 return rc=4 by "?" is contained to output//~v6BRI~
 //v6Bi:160212 (W32)compiler warning                                //~v6BjI~
 //v6un:140502 MultiByte2WideChar failes by 0xfdff(cp)-->f8f1+f8f3(ucs2) by MB_ERR_INVALID_CHARS;pass it not W func as is//~v6unI~
@@ -30,7 +31,7 @@
 #include <ctype.h>
 #include <io.h>                     //v3.7a
 #include <errno.h>                     //v3.7a                     //~v6u9I~
-#include <wchar.h>                                                 //+v6BRI~
+#include <wchar.h>                                                 //~v6BRI~
 //*************************
 //#define WIN32_NO_STATUS                                          //~v6k4R~
 //#define _WDMDDK_ //wdm.h dup with winnt                          //~v6k4I~
@@ -506,6 +507,8 @@ int uwinlnk_gettargetW(int Popt,ULONG Pattr,char *Pfnm,char *Ptarget,int Poutbuf
     UWCH wktargetw[_MAX_PATHWC];                                   //~v6unI~
 //*****************************                                    //~v6uaI~//~v6u9M~
     UTRACED("inp",Pfnm,strlen(Pfnm));                              //~v6uaI~//~v6u9M~
+    if (Ptarget)                                                   //+v7h0I~
+        *Ptarget=0;                                                //+v7h0I~
     if (PtargetW)                                                  //~v6uaI~//~v6u9M~
         *PtargetW=0;                                               //~v6uaI~//~v6u9M~
     else                                                           //~v6unI~

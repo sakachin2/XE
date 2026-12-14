@@ -1,4 +1,4 @@
-//*CID://+vbr4R~:                               update#= 1419;     //~vbr4R~
+//*CID://+vbr4R~:                               update#= 1420;     //~vbr4R~
 //*************************************************************    //~v904I~
 //* xeutf.c                                                        //~v904I~
 //*************************************************************    //~v904I~
@@ -556,7 +556,7 @@ int xeutf_getvhexcsrposdbcs(int Popt,		//lineid type          //~va20R~
 //	UCHAR *pcd;                                                    //~va20I~//~vaa7R~
     int len,/*offs,*/cpos1=-1,cpos2=-1,xpos=-1,rc=0,rc2,fcleft;        //~va20R~//~vaa7R~
 //*****************                                                //~va20I~
-UTRACEP("%s:entry opt=%x,Pleft=%d,pos=%d\n",UTT,Popt,Pleft,Ppos);  //+vbr4R~
+UTRACEP("%s:entry opt=%x,Pleft=%d,pos=%d\n",UTT,Popt,Pleft,Ppos);  //~vbr4R~
     pfc=Ppcw->UCWpfc;                                              //~va20I~
     fcleft=pfc->UFCleft;                                           //~va20I~
     if (Ppcharpos1)                                                //~va20I~
@@ -1168,6 +1168,7 @@ int xeutfcvlf2dd(int Popt,UCHAR *Pstr,int Pstrlen,UCHAR *Pdbcs,UCHAR *Pcodetbl,i
     int opt=0;                                                     //~vawjI~
     int swerr=0;                                                   //~vb19I~
 //**************************************************               //~va5jI~
+	UTRACEQ("opt=%04x,strlen=%d,lclen=%d\n",Popt,Pstrlen,Plclen);  //+vbr4I~
 	if (Popt & XEUTFLF2DO_CHKLCLENBYF2L)   //advance ct by the length of F2L outlen//~vawjI~
     	opt|=XEUTFL2FBCO_CHKLCLENBYF2L;   //advance ct by the length of F2L outlen//~vawjI~
 //  if (xeutf_cvl2fbyct(0,Pstr,Pstrlen,Pdbcs,Pcodetbl,Plclen,wku8,sizeof(wku8),&u8len)==UALLOC_FAILED)//~va5jI~//~vawjR~

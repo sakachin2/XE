@@ -1,8 +1,10 @@
-//CID://+v7c5R~:         update#=     22                           //+v7c5R~
+//CID://+vbG4R~:         update#=     30                           //~v7h2R~//~vbG4R~
 //*******************************************************
 //*ustring.h
 //*******************************************************
-//v7c5:240620 add ustrnspnc, it use strspn and suppors null char length//+v7c5I~
+//vbG4:261013 githubPatch#2:                                       //~vbG4I~
+//v7h2:260427 Win(Bug):crash when uid string is cut by len(case of xdc:compare case insensitive compare)//~v7h2I~
+//v7c5:240620 add ustrnspnc, it use strspn and suppors null char length//~v7c5I~
 //v70a:200616 ARM:sprintf chk wariable boundary by __vsprintf_chk and signal(6):abort//~v6J0I~
 //v6J0:170205 malloc udirlist filename to  allow more large number of fine in the dir//~v6J0I~
 //v6H3:170105 (BUG)crash when too long name;it should chk strlen   //~v6H3I~
@@ -54,6 +56,8 @@
 #define USTR_NOPUNCT  "@_$"                                        //~v5m6I~
 #define UmemcpyZ(to,from,len)  memcpy(to,from,len),*((to)+(len))=0 //~v5m5R~
 #define UstrncpyZ(to,from,len)  strncpy(to,from,(len)-1),*((to)+(len)-1)=0//~v5mzI~
+//#define Ustrncat(to,from,len)  strncat(to,from,(len)-strlen(to)-1)      //append last null//~vbG4R~
+#define Ustrncat(to,from,len/*target buffsz*/)   (int)((int)(len)-(int)strlen(to)-1)>0 ? strncat(to,from,(size_t)(len)-strlen(to)-1) : (to)		//append last null//+vbG4R~
 #define UstrcpyZ(to,from,sz)  \
         do {                                                   \
         		size_t strsz;                                  \
@@ -224,7 +228,7 @@ char *umemrmem(char *Pbuff,char *Pkey,unsigned int Plen,unsigned int Plenk);//~v
 char *umemrmemi(char *Pbuff,char *Pkey,unsigned int Plen,unsigned int Plenk);//~v092I~
 //*******************************************************          //~v097I~
 size_t umemspnc(char *Pbuff,char Pchr,unsigned int Plen);          //~v097I~
-size_t ustrnspnc(char *Pbuff,char Pchr,unsigned int Plen);         //+v7c5I~
+size_t ustrnspnc(char *Pbuff,char Pchr,unsigned int Plen);         //~v7c5I~
 //*******************************************************          //~v6hDI~
 size_t umemspn_spacetab(char *Pbuff,unsigned int Plen);            //~v6hDI~
 //*******************************************************          //~v097I~
@@ -250,6 +254,7 @@ char *umemtrim(int Popt,char *Pmem,int Plen,char Pch,char *Pout,int *Ppoutlen);/
 #define  UMTO_ASCII   0x08      //trim ascii(get non ascii)        //~v669I~
 //*******************************************************          //~v65hI~
 int umemicmpdbcs(int Popt,char *Pdata,char *Pdbcs,char* Pcmp,int Plen);//~v65hI~
+#define UMICDO_HIGHLOW 0x01 //return high(>) low(<)                //~v7h2I~
 //*******************************************************          //~v65hI~
 char *umemstridbcs(int Popt,char *Pdata,char *Pdbcs,char* Pkey,int Plen);//~v65hR~
 #define UMSIDO_KEYDBCS   0x01 //dbcs is of key                     //~v65hI~

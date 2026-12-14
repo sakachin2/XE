@@ -1,3 +1,81 @@
+//v7j8:261205 avoid duplicated parsein
+//            uparse.c
+//v7j7:261205 on windows no need to \-->\\ because on Windows '\' is availabe.
+//            uparse.c
+//v7j6:261201 avoid dupricated parsein
+//            uparse.c
+//v7j5:261130 (LNX)'\' is require enclose but not delimiter
+//            uparse.h
+//v7j4:261129 new UPARSE_ENCLOSE_CHAR win/lnx
+//            Win by test ^ = ; and space and enclsoe '"'-->'\"'
+//            Lnx by test * ? # ~  & ; | < > ( ) ` \ ' " and space;  //enclose as "-->\",  \-->\\, `-->\`
+//            uparse.h/c
+//v7j3:261129 (BUG) uparsecmd;set podelmt addr not top
+//			  uparse.c
+//v7j2:261128 add UTRACE_POT(trace parseout tbl)
+//			  utrace.c/h
+//v7j1:261128 at getSingleWidth, gtk warning by GPview is not yet setup. bypass from wcinit and depend to utfucsmapinitXXE.
+//			  utf22.c
+//v7j0:261124 for parameter to shell cmd such as xfg, need to pass " by \". supports \" for parsein and uparse
+//			  uparse.c
+//v7iz:261124 parsein;no embedding " is required for " if other delm " ","," is not contained
+//			  uparse.h
+//v7iy:261117 UTRACE, display file name (__FILE__)
+//			  utrace.h/c
+//v7ix:261108 alternative for v7iw, dulicate \" at enclose and back to single \" at parse
+//			  xefile13.c/h uparse.c
+//v7iw:261108 senddnd file for filename contains \" like as e "abc\"efg". Use new filename enclosing logic.
+//			  uparse.c/h
+//v7iv:261105 file not found when filename contains \" like as e "abc\"efg"
+//			  uparse.c xefile.c xefile13.c/h xepan2.c
+//v71u:261031 add main function for test
+//            ukbdlnxc.c
+//v71t:261031 githubPatch#1: not applyed butfix bug(string write is writing ptrs)
+//            ukbdlnxc.c
+//v7is:261031 fill str tbl by term.h(cur_term)
+//            ukbdlnxc.c
+//v7ir:261031 sort strtbl and binary search
+//            ukbdlnxc.c
+//v7iq:261031 updatettkey bug,updated by dup err map
+//            ukbdlnxc.c
+//v7ip:261031 setrctlstr has nouser,delete it.
+//            ukbdlnxc.c
+//v7in:261031 updatettkey termname compare bug,xerm-256color match to xterm.
+//            ukbdlnxc.c
+//v7im:261026 KDSKBSENT(change Function key escape sequense) needs root permission. no change and no save/restore.
+//            ukbdlnxc.c
+//v7ik:261021 evaluate correctly output area size for ucmdparmedit
+//            uedit
+//v7ij:261012 guthub recomendation;termios missing for LNX not ARM
+//            ukbdl.h
+//v7i4:261009 for Win/Lnx/ARM, not to xeerrmsg but stdout because it is annoying.
+//            utf22.c
+//v7i3:260927 for also ARM, use xeerrmsg.uid for mapinit warning
+//            uerr.c utf22.c
+//v7i2:260927 UTRACE ptr was %x, it should be %p
+//            ucvext12.c ucvext.c
+//v7i1:260921 (Bug) gri " if " ^*\ crash (last is \)
+//            uparse.c
+//v7i0:260920 ARM warning: label followed by a declaration is a C23(variable definition after switch-case label)
+//            ucalc.c
+//*v130E *** 2026/08/05 upload 
+//v7h7:260511 umemicmpdbcs fail(rc<0) for 1B0 and 1a2
+//            ustring.c
+//v7h6:260430 coding miss
+//            utf22.c
+//v7h5:260430 Axe:merge AXE:uvio2.c (including vc81)
+//            uvio2.c
+//v7h4:260429 Axe:compile err
+//            uviolx.c
+//v7h3:260429 Axe:compile warning
+//            ucvext12.c ufiledoc.c ufile1l.c ufile4.c ucvebc.c uproc.c utf22.c regcomp.c regexec.c uregex.c
+//            ukbdlnxc.c
+//v7h2:260427 Win(Bug):crash when uid string is cut by len(case of xdc:compare case insensitive compare)
+//            udbcschk.c ustring.c/h
+//v7h1:260427 Win:OneDrive attr is 0x0431(FILE_ATTRIBUTE_REPARSE_POINT+) but uwinlnk_gettargetW return 4390(it is not reparse point), xds ignore OneDrive
+//            ufile.c
+//v7h0:260427 Win:clear output area for utrace(when rc!=0)
+//            uwinsub.c
 //*v130D *** 2025/12/14 upload 
 //v7g0:251213 (Lnx)compiler warning;process when getfsinfoDF("df -k -l") faled
 //            ufile4.c

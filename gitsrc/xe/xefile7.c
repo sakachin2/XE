@@ -1,8 +1,9 @@
-//*CID://+vbD2R~:                             update#=  412;       //~vbD2R~
+//*CID://+vbGwR~:                             update#=  414;       //~vbGwR~
 //*************************************************************    //~v0hqI~
 //*xefile7.c                                                       //~v0hqI~
 //**drop,tab clear,func key file edit                              //~v0ifR~
 //*************************************************************    //~v0hqI~
+//vbGw:261124 adjust scshorcut help                                //~vbGwI~
 //vbD3:250626 ufree err not malloc                                 //~vbD3I~
 //vbD2:250624 save funkkey/shortcut cmd to another file for save operation in multiple sessions//~vbD2I~
 //vbvz:221203 (Bug)=0.1;missing set string terminater null         //~vbvzI~
@@ -196,14 +197,16 @@ static char *ScommentAlias_JP[]={"********** Alias コマンドの例 **********",//~v
 static char *ScommentSC[]={"********** shortcut command sample **********",//~vbvoI~
                               "********   sc,0   :cd w:\\AndroidStudioProjects\\BluetoothChat18\\app\\src\\main; e . # comment",//~vbvoR~
                               "********       Press Alt+a then 0, text string is put at the cursor position.",//~vbvoR~
-                              "********       Pressing Alt+q then key 0 will show the text string. Next key 0 puts it at the cursor position.",//~vbvvR~
+//                            "********       Pressing Alt+q then key 0 will show the text string. Next key 0 puts it at the cursor position.",//~vbvvR~//~vbGwR~
+                              "********       Pressing Alt+q then key 0 will show the text string. Next the same key('0') puts it at the cursor position.",//+vbGwR~
                               "********   sc,1   :e %1; f %2    # open and find word",//~vbvoR~
                               "********       Input \"file1 \'Key Word\'\" on command input line, Press Al+q then 1, \"e file1; f \'Key Word\'\" is put.",//~vbvoR~
                               0};                                  //~vbvoI~
 static char *ScommentSC_JP[]={"********** ショートカット コマンドの例 **********",//~vbvwI~
                               "********   sc,0   :cd w:\\AndroidStudioProjects\\BluetoothChat18\\app\\src\\main; e . # comment",//~vbvwI~
                                 "********       Alt+a の後 0 を押すと、設定の文字列がカー\x83\\ル位置に出力されます",//~vbvwR~
-                                "********       Alt+q の後では文字列が\x95\\示されます、続けて 0 を押すとカー\x83\\ル位置に文字列が出力されます",//~vbvwR~
+//                              "********       Alt+q の後では文字列が\x95\\示されます、続けて 0 を押すとカー\x83\\ル位置に文字列が出力されます",//~vbvwR~//~vbGwR~
+                              "********       Alt+q の後では文字列が\x95\\示されます、続けて 同じキー('0') を押すとカー\x83\\ル位置に文字列が出力されます",//~vbGwI~
                               "********   sc,1   :e %1; f %2    # open and find word",//~vbvwI~
                               "********       コマンド入力行に \"file1 \'Key Word\'\" を入力した状態で操作すると \"e file1; f \'Key Word\'\" となります",//~vbvwI~
                               0};                                  //~vbvwI~
@@ -2104,13 +2107,13 @@ int filesetupscktalias(UQUEH *Ppqhalct)                            //~v67CR~
     PALCT   palct;                                                 //~v67CI~
     UCHAR *pc,*pcmd;                                               //~v67CI~
     int   len;                                                     //~v67CI~
-    int lendel=0;                                                  //+vbD2I~
+    int lendel=0;                                                  //~vbD2I~
 //*****************                                                //~v67CI~
     UTRACED("entry Gkbdsckt",Gkbdsckt,sizeof(Gkbdsckt));           //~vbD3I~
     psckt=Gkbdsckt+(SCKTALIAS-SCKTTOP);                            //~v67CI~
     if (psckt->SCKTcmd)                                            //~v67CI~
     {                                                              //~vbvwI~
-        lendel=psckt->SCKTcmdlen;                                  //+vbD2I~
+        lendel=psckt->SCKTcmdlen;                                  //~vbD2I~
     	UTRACEP("%s:free old=%p=%s\n",UTT,psckt->SCKTcmd,psckt->SCKTcmd);//~vbvwI~
     	ufree(psckt->SCKTcmd);	//free old                         //~v67CR~
     	psckt->SCKTcmd=0;                                          //~vbD3I~
@@ -2121,14 +2124,14 @@ int filesetupscktalias(UQUEH *Ppqhalct)                            //~v67CR~
     	len+=palct->ALCTcmdlen+1;                                  //~v67CI~
     }                                                              //~v67CI~
     if (!len)                                                      //~v67CI~
-    {                                                              //+vbD2I~
-    	if (lendel)                                                //+vbD2I~
-        {                                                          //+vbD2I~
-        	UTRACEP("%s:all deleted\n",UTT);                       //+vbD2I~
-    		kbdupdatesckt(0);                                      //+vbD2I~
-        }                                                          //+vbD2I~
+    {                                                              //~vbD2I~
+    	if (lendel)                                                //~vbD2I~
+        {                                                          //~vbD2I~
+        	UTRACEP("%s:all deleted\n",UTT);                       //~vbD2I~
+    		kbdupdatesckt(0);                                      //~vbD2I~
+        }                                                          //~vbD2I~
 	    return 0;                                                  //~v67CI~
-    }                                                              //+vbD2I~
+    }                                                              //~vbD2I~
     pcmd=umalloc((UINT)len);                                       //~v67CI~
     UALLOCCHK(pcmd,UALLOC_FAILED);//return when storage shortage   //~v67CI~
     psckt->SCKTcmd=pcmd;                                           //~v67CI~

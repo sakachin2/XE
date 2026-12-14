@@ -1,8 +1,9 @@
-//*CID://+vbDwR~:                             update#=  706;       //~vbDwR~
+//*CID://+vbG1R~:                             update#=  727;       //~vbG1R~
 //*************************************************************
 //*xefcmd5.c*                                                      //~v47AR~
 //**file cmd CV                                                    //~v47AR~
 //*************************************************************
+//vbG1:261009 support url encoding/decording                       //~vbG1I~
 //vbDx:250826 cv h2c; allow missing pre of -HpreXXpost             //~vbDwI~
 //vbDw:250825 cv h2c; loop when if missing pre of -HpreXXpost      //~vbDwI~
 //vbD1:250529 cv x2c -H0xXXy; pre=0 and post=Xy shoud be pre=0x post=y//~vbD1I~
@@ -175,6 +176,8 @@
 #define DBCSCONV_S2J  0x13   //sjis to jis                         //~v50iI~
 #define DBCSCONV_J2E  0x32   //jis to euc                          //~v50iR~
 #define DBCSCONV_E2J  0x23   //sjis to jis                         //~v50iR~
+#define DBCSCONV_R2S  0x50   //URL Decode                          //~vbG1I~
+#define DBCSCONV_S2R  0x05   //URL Encode                          //~vbG1I~
                                                                    //~v51qI~
 #define DBCSCONV_E2A   0x67   //EBCDIC to ASCII                    //~v51qR~
 #define DBCSCONV_A2E   0x76   //EBCDIC<---ASCII                    //~v51LI~
@@ -263,6 +266,8 @@ int fcmddbcsconv(PUCLIENTWE Ppcw,PUFILEH Ppfh,int Pconvtype,int Pconvopt,LONG *P
     int fcmdxnotehexconv(int Popt,PULINEH Pplh,UCHAR *Pdata,int Plen,UCHAR *Ppout,int *Poutlen,int Perrch);//~v59sI~
 	int fcmdxnotepchk(UCHAR *Pxnoteparm);                          //~v55KI~
 	int fcmdgetopt(int Popt,UCHAR *Popd,UCHAR *Poptid,UCHAR **Popdvalue);//~va7FI~
+	int fcmdUrlDecode(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,LONG *Pplineno);//~vbG1I~
+	int fcmdUrlEncode(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,LONG *Pplineno);//~vbG1I~
 #endif                                                             //~v50iI~
 //****************************************************************
 // func_cid
@@ -313,6 +318,8 @@ static UCHAR *Swordtbl="E2S\0S2E\0Z\0E2E\0S2S\0J2S\0J2E\0S2J\0E2J\0" \
                         "F2B\0"             /*52*/                 //~vaacI~
                         "B2F\0"             /*53*/                 //~vaacI~
                         "ICU\0"             /*54*/                 //~vad1I~
+                        "R2S\0"             /*55*/                 //~vbG1I~
+                        "S2R\0"             /*56*/                 //~vbG1I~
                         ;                                          //~v51JI~
 //#define UCSCONVTYPEPARMNO 15                                     //~v51qR~
 #define UCSCONVTYPEPARMNO 17                                       //~v51qR~
@@ -477,7 +484,8 @@ static UCHAR *Swordtbl="E2S\0S2E\0Z\0E2E\0S2S\0J2S\0J2E\0S2J\0E2J\0" \
 // 			uerrmsg("conv-type:{E2S|S2E|E2E|S2S|J2S|S2J|J2E|E2J|S2U|U2S|S2F|F2S|E2F|F2E|M2F|F2M|U2F|F2U|B2S|S2B|B2E|E2B|B2A|A2B|B2M|M2B|B2B|M2M|K2L|L2K|X2C}",0);//~va7HI~//~vaacR~
 // 			uerrmsg("conv-type:{E2S|S2E|E2E|S2S|J2S|S2J|J2E|E2J|S2U|U2S|S2F|F2S|E2F|F2E|M2F|F2M|U2F|F2U|B2S|S2B|B2E|E2B|B2A|A2B|B2M|B2F|M2B|F2B|B2B|M2M|K2L|L2K|X2C}",0);//~vaacI~//~vbB3R~
 // 			uerrmsg("conv-type:{E2S|S2E|E2E|S2S|J2S|S2J|J2E|E2J|S2U|U2S|S2F|F2S|E2F|F2E|M2F|F2M|U2F|F2U|B2S|S2B|B2E|E2B|B2A|A2B|B2M|B2F|M2B|F2B|B2B|M2M|X2C}",0);//~vbB3R~//~vbBhR~
-   			uerrmsg("conv-type:{E2S|S2E|E2E|S2S|J2S|S2J|J2E|E2J|S2U|U2S|S2F|F2S|E2F|F2E|M2F|F2M|U2F|F2U|B2S|S2B|B2E|E2B|B2A|A2B|B2M|B2F|M2B|F2B|B2B|M2M|K2L|L2K|X2C}",0);//~vbBhI~
+// 			uerrmsg("conv-type:{E2S|S2E|E2E|S2S|J2S|S2J|J2E|E2J|S2U|U2S|S2F|F2S|E2F|F2E|M2F|F2M|U2F|F2U|B2S|S2B|B2E|E2B|B2A|A2B|B2M|B2F|M2B|F2B|B2B|M2M|K2L|L2K|X2C}",0);//~vbBhI~//~vbG1R~
+   			uerrmsg("conv-type:{E2S|S2E|E2E|S2S|J2S|S2J|J2E|E2J|S2U|U2S|S2F|F2S|E2F|F2E|M2F|F2M|U2F|F2U|B2S|S2B|B2E|E2B|B2A|A2B|B2M|B2F|M2B|F2B|B2B|M2M|K2L|L2K|X2C|R2S|S2R}",0);//~vbG1I~
 #else                                                              //~v90vM~//~va05I~
 //			uerrmsg("conv-type:{E2S|S2E|E2E|S2S|J2S|S2J|J2E|E2J|S2U|U2S|S2F|F2S|U2F|F2U|B2S|S2B|B2A|A2B|B2M|M2B|M2M|K2L|L2K|X2C}",0);//~v79sI~//~va5WR~
 //  		uerrmsg("conv-type:{E2S|S2E|E2E|S2S|J2S|S2J|J2E|E2J|S2U|U2S|S2F|F2S|U2F|F2U|B2S|S2B|B2E|E2B|B2A|A2B|B2M|M2B|M2M|X2C}",0);//~va5WI~//~vbB3R~//~vbBhR~
@@ -981,6 +989,12 @@ static UCHAR *Swordtbl="E2S\0S2E\0Z\0E2E\0S2S\0J2S\0J2E\0S2J\0E2J\0" \
         case 54: //ICU                                             //~vad1I~
 			Sotheropt|=OOPT_MBICU;                                 //~vad1I~
             break;                                                 //~vad1I~
+        case 55: //R2S                                             //~vbG1I~
+            convtype=DBCSCONV_R2S;                                 //~vbG1I~
+            break;                                                 //~vbG1I~
+        case 56: //S2R                                             //~vbG1I~
+            convtype=DBCSCONV_S2R;                                 //~vbG1I~
+            break;                                                 //~vbG1I~
         default:                                                   //~v50iI~
 #ifdef DOSDOS                                                      //~v50iI~
         	uerrmsg("%s is not supported by DOS version",          //~v50iI~
@@ -1418,6 +1432,10 @@ int fcmddbcsconv(PUCLIENTWE Ppcw,PUFILEH Ppfh,int Pconvtype,int Pconvopt,LONG *P
 //  	return fcmdebc2ascii(Pconvopt|EBC2ASC_A2E,Ppcw,Ppfh,Pplineno,Perrch);//~v58TR~
     if (Pconvtype==DBCSCONV_K2L)    //ebcdic->ascii                //~v51JI~
 		return fcmdkandl(Pconvopt,Ppcw,Ppfh,Pplineno);             //~v51JI~
+    if (Pconvtype==DBCSCONV_R2S)    //Url decode                   //~vbG1I~
+		return fcmdUrlDecode(Pconvopt,Ppcw,Ppfh,Pplineno);         //~vbG1I~
+    if (Pconvtype==DBCSCONV_S2R)    //Url decode                   //~vbG1I~
+		return fcmdUrlEncode(Pconvopt,Ppcw,Ppfh,Pplineno);         //~vbG1I~
 #endif                                                             //~v51qI~
 	binfsw=UCBITCHK(Ppfh->UFHflag4,UFHF4BIN);                      //~v58TI~
 //  if (rc=fsubgetmaxlen(0,Ppfh,&maxlen,&maxcontlen),rc)           //~v58TR~
@@ -2196,7 +2214,7 @@ int fcmdxnotehexconv(int Popt,PULINEH Pplh,UCHAR *Pdata,int Plen,UCHAR *Ppout,in
 	    	pc4=pc3+postlen;                                       //~vbDwR~
         else                                                       //~vbDwI~
 	    	pc4=pc2;                                               //~vbDwI~
-	    pc4=ustrnpbrk(pc4," \t",(UINT)PTRDIFF(pce,pc4));  //advance to non space//+vbDwR~
+	    pc4=ustrnpbrk(pc4," \t",(UINT)PTRDIFF(pce,pc4));  //advance to non space//~vbDwR~
       }                                                            //~vbDwI~
       else                                                         //~vbDwI~
     	pc4=umemmem(pc2,Shexnotationpre,(UINT)reslen,(UINT)prelen);//~vbD0I~
@@ -2916,3 +2934,116 @@ int fcmdallocmfwt(PUFILEH Ppfh)                                    //~v62bI~
     UALLOCCHK(Ppfh->UFHmfwtbl,UALLOC_FAILED);                      //~v62bI~
     return 0;                                                      //~v62bI~
 }//fcmdallocmfwt                                                   //~v62bI~
+//************************************************************     //~vbG1I~
+// fcmdUrlDecode                                                   //~vbG1I~
+//************************************************************     //~vbG1I~
+int fcmdUrlDecode(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,LONG *Pplineno)//~vbG1R~
+{                                                                  //~vbG1I~
+	PULINEH plh;                                                   //~vbG1I~
+    long convlineno=0;                                             //~vbG1I~
+    int rc,len,maxlen,maxcontlen;                                  //~vbG1R~
+    int oblen;                                                     //~vbG1R~
+    int errctr,errline=0,outlen;                                   //~vbG1R~
+    UCHAR *pdata,*pbuff;                                           //~vbG1I~
+    int rc2;                                                       //~vbG1R~
+//*****************************                                    //~vbG1I~
+    if (rc=fsubgetmaxlen(FSGML_TABEXP,Ppfh,&maxlen,&maxcontlen),rc)//expand tab//~vbG1I~
+    	return rc;                                                 //~vbG1I~
+    maxlen++;		//for dbcs split                               //~vbG1I~
+    oblen=maxlen*2;		//data and dbcs                            //~vbG1R~
+    if (!maxlen)                                                   //~vbG1I~
+        oblen=8;       //avoid umalloc err                         //~vbG1R~
+    pbuff=umalloc((UINT)(oblen));                                  //~vbG1R~
+    UALLOCCHK(pbuff,UALLOC_FAILED);                                //~vbG1I~
+    UPCTRREQ(Ppfh);         //write at save                        //~vbG1I~
+    for (plh=Splhs;plh;plh=UGETQNEXT(plh))                         //~vbG1I~
+	{                                                              //~vbG1I~
+        if (plh==Splhe)     //reached to label range               //~vbG1I~
+            break;                                                 //~vbG1I~
+		if (plh->ULHtype!=ULHTDATA)	//file data                    //~vbG1I~
+        	continue;                                              //~vbG1I~
+        if (Sotheropt & OOPT_NX)	//skip excluded line           //~vbG1I~
+        	if (UCBITCHK(plh->ULHflag2,ULHF2EXCLUDED)) //excluded  //~vbG1I~
+		        continue;                                          //~vbG1I~
+        pdata=plh->ULHdata;                                        //~vbG1I~
+        len=plh->ULHlen;                                           //~vbG1I~
+		rc2=ucvssUrlDecode(0,pdata,len,pbuff,oblen,&outlen,&errctr);//~vbG1R~
+		if (!rc2)        //no conversio                            //~vbG1I~
+        	continue;                                              //~vbG1M~
+        convlineno++;                                              //~vbG1R~
+        if (rc=undoupdate(Ppcw,plh,UUHTREP),rc) //prepare undo and update process//~vbG1R~
+            return rc;      //UALLOC_FAILED                        //~vbG1R~
+        setdbcstbl(pbuff,pbuff+maxlen,outlen);                     //~vbG1I~
+        memcpy(plh->ULHdata,pbuff,(UINT)outlen);                   //~vbG1R~
+        if (plh->ULHdbcs)                                          //~vbG1R~
+        	memcpy(plh->ULHdbcs,pbuff+maxlen,(UINT)outlen);        //~vbG1R~
+        plh->ULHlen=outlen;                                        //~vbG1I~
+		if (rc2==4)                                                //~vbG1M~
+        {                                                          //~vbG1M~
+			filesetlineerr(plh);                                   //~vbG1M~
+        	errline++;                                             //~vbG1M~
+        }                                                          //~vbG1M~
+	}//all line                                                    //~vbG1I~
+    UPCTRREQ(Ppfh);         //write at save                        //~vbG1I~
+    ufree(pbuff);                                                  //~vbG1I~
+    if (Pplineno)                                                  //~vbG1I~
+        *Pplineno=convlineno;                                      //~vbG1I~
+    return 0;                                                      //~vbG1I~
+}//fcmdUrlDecode                                                   //~vbG1I~
+//************************************************************     //~vbG1I~
+// fcmdUrlEncode                                                   //~vbG1I~
+//************************************************************     //~vbG1I~
+int fcmdUrlEncode(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,LONG *Pplineno)//~vbG1I~
+{                                                                  //~vbG1I~
+	PULINEH plh;                                                   //~vbG1I~
+    long convlineno=0;                                             //~vbG1I~
+    int rc,len,maxlen,maxcontlen;                                  //~vbG1I~
+    int oblen;                                                     //~vbG1I~
+    int errctr,errline=0,outlen;                                   //~vbG1I~
+    UCHAR *pdata,*pbuff;                                           //~vbG1I~
+    int rc2;                                                       //~vbG1I~
+//*****************************                                    //~vbG1I~
+    if (rc=fsubgetmaxlen(FSGML_TABEXP,Ppfh,&maxlen,&maxcontlen),rc)//expand tab//~vbG1I~
+    	return rc;                                                 //~vbG1I~
+    maxlen++;		//for dbcs split                               //~vbG1I~
+    oblen=maxlen*6;		//data and dbcs                            //~vbG1I~
+    if (!maxlen)                                                   //~vbG1I~
+        oblen=8;       //avoid umalloc err                         //~vbG1I~
+    pbuff=umalloc((UINT)(oblen));                                  //~vbG1I~
+    UALLOCCHK(pbuff,UALLOC_FAILED);                                //~vbG1I~
+    UPCTRREQ(Ppfh);         //write at save                        //~vbG1I~
+    for (plh=Splhs;plh;plh=UGETQNEXT(plh))                         //~vbG1I~
+	{                                                              //~vbG1I~
+        if (plh==Splhe)     //reached to label range               //~vbG1I~
+            break;                                                 //~vbG1I~
+		if (plh->ULHtype!=ULHTDATA)	//file data                    //~vbG1I~
+        	continue;                                              //~vbG1I~
+        if (Sotheropt & OOPT_NX)	//skip excluded line           //~vbG1I~
+        	if (UCBITCHK(plh->ULHflag2,ULHF2EXCLUDED)) //excluded  //~vbG1I~
+		        continue;                                          //~vbG1I~
+        pdata=plh->ULHdata;                                        //~vbG1I~
+        len=plh->ULHlen;                                           //~vbG1I~
+		rc2=ucvssUrlEncode(0,pdata,len,pbuff,oblen,&outlen,&errctr);//~vbG1I~
+		if (!rc2)        //no conversio                            //~vbG1I~
+        	continue;                                              //~vbG1I~
+        convlineno++;                                              //~vbG1I~
+        if (rc=undoupdate(Ppcw,plh,UUHTREP),rc) //prepare undo and update process//~vbG1I~
+            return rc;      //UALLOC_FAILED                        //~vbG1I~
+        setdbcstbl(pbuff,pbuff+outlen,outlen);                     //~vbG1I~
+        fileexpandbuff(plh,outlen);                                //+vbG1R~
+        memcpy(plh->ULHdata,pbuff,(UINT)outlen);                   //~vbG1I~
+        if (plh->ULHdbcs)                                          //~vbG1I~
+        	memcpy(plh->ULHdbcs,pbuff+outlen,(UINT)outlen);        //~vbG1I~
+        plh->ULHlen=outlen;                                        //~vbG1I~
+		if (rc2==4)                                                //~vbG1I~
+        {                                                          //~vbG1I~
+			filesetlineerr(plh);                                   //~vbG1I~
+        	errline++;                                             //~vbG1I~
+        }                                                          //~vbG1I~
+	}//all line                                                    //~vbG1I~
+    UPCTRREQ(Ppfh);         //write at save                        //~vbG1I~
+    ufree(pbuff);                                                  //~vbG1I~
+    if (Pplineno)                                                  //~vbG1I~
+        *Pplineno=convlineno;                                      //~vbG1I~
+    return 0;                                                      //~vbG1I~
+}//fcmdUrlEncode                                                   //~vbG1R~

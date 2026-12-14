@@ -1,7 +1,11 @@
-//*CID://+vbkbR~:                            update#= 1536;        //~vbkbR~
+//*CID://+vbGLR~:                            update#= 1575;        //~vbGLR~
 //*************************************************************    //~v904I~
 //* xeutf.c                                                        //~v904I~
 //*************************************************************    //~v904I~
+//vbGL:261208 (Bug)getmixedstr when U8 and dbcs are adjacent       //~vbGLI~
+//vbGK:261206 sortcut key utf8 input support                       //~vbGKI~
+//vbGs:261118 ascii code may have codetype=0x01 by expanding to the pathname containing U8 code.//~vbkbI~
+//            It cause cut ddname on filehdr.                      //~vbkbI~
 //vbkb:180618 uvbka but cs4(ddfmtlen=2) and errrep(lclen=1) cause err; xeutf_cvf2dd-->utfcvf2dd  may change ddlen=2 to lclen=1, it append 1  slag byte to filename//~vbkaI~
 //            pancmdlf2dd-->xeutf_cvf2dd(lclen=1 of byte one "?")-->utfcvf2dd:lclen short because ddlen=2//~vbkaI~
 //            set dbcs "?" for errrep of ddlen=2 at utfcvf2dd      //~vbkaI~
@@ -424,6 +428,8 @@ int xeutf_getlocalepathname(int Popt,char *Pfpath,int Ppathlen,char *Poutbuff,ch
 #endif                                                             //~vb2kI~
 //*****************                                                //~v90tI~
     UTRACEP("%s:opt=%x\n",UTT,Popt);                               //~vb2kI~
+    UTRACED("Pfpath",Pfpath,Ppathlen);                             //~vbGsI~
+    UTRACED("Pcodetype",Pcodetype,Ppathlen);                       //~vbGsI~
   if (Popt & XEUTFGLPNO_MEMBNAME)                                  //~va10I~
     dirsepc=0xff;                                                  //~va10I~
   else                                                             //~va10I~
@@ -581,8 +587,12 @@ int xeutf_getlocalepathname(int Popt,char *Pfpath,int Ppathlen,char *Poutbuff,ch
                 oldcodetype=XEUTFCT_LC  ;   //primarily apply locale code//~vb2kI~
         }                                                          //~vb2kI~
 #endif                                                             //~vb2kI~
+        UTRACED("pcn before",pcn,reslen);                          //~vbGsI~
+        UTRACED("pc",pc,reslen);                                   //~vbGsI~
 //		rc2=xeutf_getmixedword(opt2,&oldcodetype,pc,reslen,pco,resleno,0/*oututf8*/,0/*oututf8 buffsz*/,pcn,&chklen,&wrtlen,0/*oututf8len*/);//chk 1 level path//~vauaR~
   		rc2=xeutf_getmixedword(opt2,&oldcodetype,pc,reslen,pco,resleno,0/*oututf8*/,0/*oututf8 buffsz*/,pcn,&chklen,&wrtlen,0/*oututf8len*/,pdddata,pdddbcs,pddcode,reslendd,&ddlen);//chk 1 level path//~vauaR~
+        UTRACEP("%s:rc=%d,reslen=%d,chklen=%d,wrtlen=%d\n",UTT,rc2,reslen,chklen,wrtlen);//~vbGsR~
+        UTRACED("pcn after",pcn,reslen);                           //~vbGsI~
 #ifdef LNX                                                         //~vb2kI~
 		if (swendsepc)                                             //~vb2HI~
         	if (pddcode && ddlen>0)                                //~vb2HI~
@@ -701,6 +711,7 @@ int xeutf_getlocalepathname(int Popt,char *Pfpath,int Ppathlen,char *Poutbuff,ch
     UTRACED("dddata",Pdddata,totddlen);                            //~vauaI~
     UTRACED("dddbcs",Pdddbcs,totddlen);                            //~vauaI~
     UTRACED("ddcode",Pddcode,totddlen);                            //~vauaI~
+    UTRACEP("%s:rc=%d\n",UTT,rc);                                  //~vbkbI~
     return rc;                                                     //~va00I~
 }//xeutf_getlocalepathname                                         //~va00R~
 #endif                                                             //~va00I~
@@ -953,6 +964,7 @@ int xeutfdbcsnpchk(int Popt,char *Pdata,char *Pdbcs,int Plen,int *Pplen)//~va3MR
 	int rc=0,lenok=0,ii;                                           //~va3MR~
     char *pc,*pcd;                                                 //~va3MI~
 //********************                                             //~va3MI~
+    UTRACER("entry opt=%04x,len=%d",Popt,Plen);                    //~vbGsR~
 	setdbcstbl(Pdata,Pdbcs,Plen);                                  //~va3MI~
     for (ii=0,pc=Pdata,pcd=Pdbcs;ii<Plen;ii++,pc++,pcd++)          //~va3MI~
     {                                                              //~va3MI~
@@ -969,7 +981,7 @@ int xeutfdbcsnpchk(int Popt,char *Pdata,char *Pdbcs,int Plen,int *Pplen)//~va3MR
     	*Pplen=lenok;                                              //~va3MI~
     UTRACED("xeutfdbcsnpchk pc  ",Pdata,Plen);                     //~va3MI~
     UTRACED("xeutfdbcsnpchk dbcs",Pdbcs,Plen);                     //~va3MI~
-    UTRACEP("xeutfdbcsnpchk rc=%d,lenok=%d\n",rc,lenok);           //~va3MI~
+    UTRACER("rc=%d,lenok=%d",rc,lenok);           //~va3MI~        //~vbGsR~
     return rc;                                                     //~va3MI~
 }//xeutfdbcsnpchk                                                  //~va3MI~
 //#ifdef LNX                                                       //~vavpR~
@@ -1181,6 +1193,7 @@ int xeutf_getmixedword(int Popt,int *Ppcodetype,char *Pdata,int Pdatalen,char *P
     int dirsepc;                                                   //~va10I~
     int wkallocsz,ddbuffsz,ddlenu8=0,ddlenlc=0,ddlen;              //~vauaR~
     char *pdddata,*pdddbcs,*pddcode,*pwkdddatau8,*pwkdddbcsu8,*pwkddcodeu8,*pwkdddatalc,*pwkdddbcslc,*pwkddcodelc;//~vauaR~
+    int wrtlenu8;                                                  //~vbGLI~
 //#ifdef LNX                                                         //~vauaI~//~vavaR~
 #if defined(LNX) || defined(W32UNICODE)                            //~vavaI~
     int swkeeplcwidth;                                             //~vauaI~
@@ -1205,7 +1218,7 @@ int xeutf_getmixedword(int Popt,int *Ppcodetype,char *Pdata,int Pdatalen,char *P
     if (swmixedstrUD)                                              //~vavEI~
 	    dirsepc=UD_NOTLC;	//force chk UD str	                   //~vavER~
 #endif                                                             //~vavEI~
-UTRACEP("%s:opt=%x,oldcodetype=%d\n",UTT,Popt,oldcodetype);              //~va10R~//~vb2kR~
+UTRACER("opt=%02x,oldcodetype=%d",Popt,oldcodetype);              //~va10R~//~vb2kR~//~vbGsR~
 UTRACED("getmixedword input",Pdata,Pdatalen);                      //~va10I~
 	wkbuffsz=Pdatalen+1;                                           //~va10I~
 //  pwklc=xeutf_buffget(XEUTF_BUFFMIXWORD,wkbuffsz*(2+UTF8_MAXCHARSZMAX));//~va1cR~
@@ -1245,6 +1258,7 @@ UTRACED("getmixedword input",Pdata,Pdatalen);                      //~va10I~
     swudu8=0;                                                      //~vavaI~
     udlen=0;                                                       //~vavaI~
 #endif                                                             //~vaw1I~
+	wrtlenu8=0;                                                    //~vbGLI~
     for (pc=Pdata,pco=pwklc,pct=pwkct,pcou8=pwku8,reslen=Pdatalen, //~va10R~
             resleno=min(wkbuffsz,Poutbuffsz),reslenou8=min(wkbuffsz*UTF8_MAXCHARSZMAX,Poututf8sz);//~va10R~
 			!swdelm && reslen>0 && resleno>0;                      //~va10R~
@@ -1261,7 +1275,10 @@ UTRACED("getmixedword input",Pdata,Pdatalen);                      //~va10I~
     	for (pc2=pc,reslen2=reslen;!swdelm && reslen2>0;pc2++,reslen2--)//~va19I~
         {                                                          //~va10I~
     		if (!UTF8ISASCII(*pc2))                                //~va10R~
+            {                                                      //~vbGKI~
+                UTRACER("break not ascii pc2=%02x",*pc2);          //~vbGKI~
             	break;                                             //~va10I~
+            }                                                      //~vbGKI~
             ch=*pc2;                                               //~va10I~
           if (dirsepc)                                             //~va10R~
           {//getlocalepath                                         //~vavaR~
@@ -1300,6 +1317,7 @@ UTRACED("getmixedword input",Pdata,Pdatalen);                      //~va10I~
 #endif                                                             //~va10I~
         }                                                          //~va10I~
         chklen=reslen-reslen2;                                     //~va10I~
+        UTRACER("chklen=%d,reslen=%d,reslen2=%d,ch=%02x",chklen,reslen,reslen2,*pc2);//~vbGKR~
         if (chklen)                                                //~va10I~
         {                                                          //~va10I~
         	chklen=min(resleno,chklen);                            //~va10I~
@@ -1347,9 +1365,22 @@ UTRACED("getmixedword input",Pdata,Pdatalen);                      //~va10I~
     	opt=UTFCVO_ASCIIRET;	//return if ascii detected         //~va3xI~
     	chklen=utfgetutf8strlen(opt,pc,reslen,0/*out ucscount*/);  //~va3xI~
       }                                                            //~vavaI~
+      UTRACER("chklen=%d,pc=%s",chklen,pc);                        //~vbGKI~
 //      if (!chklen || !UTF8ISASCII(*(pc+chklen)))                 //~va3xI~//~vagvR~
+	  if (Popt & XEUTFGLSMO_SELECTU8)	//       0x4000	//no chk in the range of utfgetutf8strlen(ASCIIRET)//~vbGLI~
+      {                                                            //~vbGLI~
+        if (!chklen)                                               //~vbGLI~
+        {                                                          //~vbGLI~
+	      	UTRACER("no preceding utf8 chklen=%d,pc=%s",chklen,pc);//~vbGLI~
+        	break;	//no utf8 char preceding                       //~vbGLI~
+        }                                                          //~vbGLI~
+      }                                                            //~vbGLI~
+      else                                                         //~vbGLI~
         if (!chklen || (chklen<reslen && !UTF8ISASCII(*(pc+chklen))))//~vagvI~
+        {                                                          //~vbGLI~
+	      	UTRACER("no preceding utf8 or lcdbcs after u8 chklen=%d,pc=%s",chklen,pc);//~vbGLI~
         	break;	//breaked by not ascii char                    //~va3xI~
+        }                                                          //~vbGLI~
 //  	opt=UTFCVO_ASCIIRET|UTFCVO_ERRREP|(XEUTF_ERRREPCH_F2LFILE<<8);//~vauaR~
 #ifdef W32UNICODE                                                  //~vaw1I~
       if (pcud)                                                    //~vavEI~
@@ -1363,10 +1394,13 @@ UTRACED("getmixedword input",Pdata,Pdatalen);                      //~va10I~
       {                                                            //~vavsI~
 #ifdef W32UNICODE                                                  //~vavsI~
 	   if (Pcodetypetbl && !(Popt & XEUTFGLSMO_SETINPATHALL))	//set XEUTFCT_UTF8 all char in the path//~vavsI~
+        rc2=                                                       //~vbGsI~
 		xeutfcvf2lDDWct(Popt,pc,chklen,pco,resleno,&wrtlen,pct);   //~vavsI~
        else                                                        //~vavsI~
 #endif                                                             //~vavsI~
+        rc2=                                                       //~vbGsI~
 		xeutfcvf2lDDW(Popt,pc,chklen,pco,resleno,&wrtlen);         //~vauaI~
+UTRACER("utfcvf2lDDW rc==%d,chklen=%d,wrtlen=%d",rc2,chklen,wrtlen);//~vbGsI~//~vbGKR~
       }                                                            //~vavsI~
       else                                                         //~vauaI~
 #endif                                                             //~vauaI~
@@ -1381,15 +1415,18 @@ UTRACED("getmixedword input",Pdata,Pdatalen);                      //~va10I~
        else                                                        //~vavsI~
 #endif                                                             //~vavsI~
       	rc2=utfcvf2l(opt,pco,pc,chklen,0/*chklen*/,&wrtlen,0/*Ppcharwidth*/);//~va3xI~
-UTRACEP("getmixedword utfcvf2l rc=%d,datalen=%d,chklen=%d,wrtlen=%d\n",rc2,reslen,chklen,wrtlen);//~va10R~//~va3xM~
+UTRACER("getmixedword utfcvf2l rc=%d,datalen=%d,chklen=%d,wrtlen=%d",rc2,reslen,chklen,wrtlen);//~va10R~//~va3xM~//~vbGKR~
       }                                                            //~vaumI~
+      UTRACER("chklen=%d,wrtlen=%d,pc=%s",chklen,wrtlen,pc);                        //~vbGKR~//~vbGLR~
+      wrtlenu8=wrtlen;                                             //~vbGLI~
         if (Pcodetypetbl)                                          //~va10M~
         {                                                          //~va10M~
 #ifdef W32UNICODE                                                  //~vavsI~
-	     if ((Popt & XEUTFGLSMO_SETINPATHALL))	//set XEUTFCT_UTF8 all char in the path//~vavsI~
+         if ((Popt & XEUTFGLSMO_SETINPATHALL))	//set XEUTFCT_UTF8 all char in the path//~vavsI~//~vbGKR~
 #endif                                                             //~vavsI~
         	memset(pct,XEUTFCT_UTF8,(UINT)wrtlen);	//input is valid utf8//~va10M~
             pct+=wrtlen;                                           //~va10M~
+         UTRACER("wrtlen=%d",wrtlen);                              //~vbGKI~
         }                                                          //~va10M~
         if (Poututf8)                                              //~va10I~
         {                                                          //~va10I~
@@ -1419,7 +1456,7 @@ UTRACEP("getmixedword utfcvf2l rc=%d,datalen=%d,chklen=%d,wrtlen=%d\n",rc2,resle
     swerrf2l=(resleno>0) && (reslen>0) && !swdelm;                 //~vawBI~
   else                                                             //~vawBI~
     swerrf2l=(reslen>0)&&!swdelm;                                  //~va10R~
-    UTRACEP("%s:try l2f swerrf2l=%d,swallascii=%d\n",UTT,swerrf2l,swallascii);//~vb2kR~
+    UTRACER("try l2f swerrf2l=%d,swallascii=%d,swdelm=%d,pc=%s",swerrf2l,swallascii,swdelm,pc);//~vb2kR~//~vbGsR~//~vbGKR~
 //try locale code *********************************************                                                  //~va10I~//~vavcR~
     pdddata=pwkdddatalc;                                           //~vauaI~
     pdddbcs=pwkdddbcslc;                                           //~vauaI~
@@ -1427,6 +1464,12 @@ UTRACEP("getmixedword utfcvf2l rc=%d,datalen=%d,chklen=%d,wrtlen=%d\n",rc2,resle
 	if (swallascii)                                                //~va10I~
         newcodetype=oldcodetype;   //select l2f                    //~va10M~
     else                                                           //~va10I~
+	if (wrtlenu8 && Popt & XEUTFGLSMO_SELECTU8)	//       0x4000	//no chk in the range of utfgetutf8strlen(ASCIIRET)//~vbGKI~//~vbGLR~
+    {                                                              //~vbGLI~
+    	UTRACER("option SELECTU8 wrtlenu8=%d",wrtlenu8);           //~vbGLI~
+        newcodetype=XEUTFCT_UTF8;       //select utf8;             //~vbGKM~
+    }                                                              //~vbGLI~
+    else                                                           //~vbGKM~
     {                                                              //~va10I~
 #ifdef W32UNICODE                                                  //~vavaI~
 		UTRACEP("%s:try ascii pcud=%p\n",UTT,pcud);                //~vavGI~
@@ -1496,6 +1539,21 @@ UTRACEP("getmixedword utfcvf2l rc=%d,datalen=%d,chklen=%d,wrtlen=%d\n",rc2,resle
                 continue;                                          //~va10R~
             }                                                      //~va10R~
             swallascii=0;                                          //~va10R~
+            for (pc2=pc,reslen2=reslen;reslen2>0;pc2++,reslen2--)  //~vbGLI~
+            {                                                      //~vbGLI~
+	  			if (Popt & XEUTFGLSMO_SELECTU8)	//       0x4000	//no chk in the range of utfgetutf8strlen(ASCIIRET)//~vbGLI~
+                {                                                  //~vbGLI~
+			    	opt=UTFCVO_ASCIIRET;	//return if ascii detected//~vbGLI~
+    				int u8lenafterlc=utfgetutf8strlen(opt,pc2,reslen2,0/*out ucscount*/);//~vbGLR~
+                    if (u8lenafterlc)                              //~vbGLI~
+                    {                                              //~vbGLI~
+                    	int lclenbeforeu8=(int)PTRDIFF(pc2,pc);    //~vbGLR~
+                        reslen=lclenbeforeu8;                      //~vbGLI~
+	                    UTRACER("SELECTU8 break by u8lenafterlc=%d,lclenbeforeu8=%d,pc=%s",u8lenafterlc,lclenbeforeu8,pc);//~vbGLI~
+	                    break;                                     //~vbGLI~
+                    }                                              //~vbGLI~
+                }                                                  //~vbGLI~
+            }                                                      //~vbGLI~
 #ifdef LNX                                                         //~vb2kI~
     	  if (Popt & XEUTFGLSMO_ERRREPLC)                          //~vb2kI~
 	        opt=UTFCVO_ERRREP|(XEUTF_ERRREPCH<<8)|UTFCVO_ASCIIRET; //~vb2kR~
@@ -1515,6 +1573,7 @@ UTRACEP("getmixedword utfcvf2l rc=%d,datalen=%d,chklen=%d,wrtlen=%d\n",rc2,resle
             }                                                      //~vagsI~
 //          rc2=utfcvl2f(opt,pcou8,pc,0/*init offs*/,reslen,0/*out choftbl*/,0/*out dbcstbl*/,&chklen,&utf8len,0/*pcharcnt*/,0/*char width*/);//locale coed validity chk//~va10R~//~vagtR~
             rc2=utfcvl2f(opt,pcou8,pc,0/*init offs*/,reslen,0/*out choftbl*/,pwkdbcs,&chklen,&utf8len,0/*pcharcnt*/,0/*char width*/);//locale coed validity chk//~vagtI~
+            UTRACER("after utfcvl2f rc2=%d,swerrf2l=%d",rc2,swerrf2l);//~vbGsR~
             if (!swerrf2l)	//f2l ok	                           //~va3MI~
             {                                                      //~va3MI~
 #ifdef W32UNICODE  //FIXME teston LNX:Win only:FIXED               //~vaw1I~//~vawrR~
@@ -1570,7 +1629,7 @@ UTRACEP("getmixedword utfcvf2l rc=%d,datalen=%d,chklen=%d,wrtlen=%d\n",rc2,resle
         swerrl2f=(resleno>0) && (reslen>0) && !swdelm;             //~vawBI~
       else                                                         //~vawBI~
         swerrl2f=(reslen>0)&&!swdelm;                              //~va10R~
-UTRACEP("utfgetnmixedword swallascii=%d,swdelm=%d,errf2l=%d,errl2f=%d\n",swallascii,swdelm,swerrf2l,swerrl2f);//~va10I~
+UTRACER("swallascii=%d,swdelm=%d,errf2l=%d,errl2f=%d",swallascii,swdelm,swerrf2l,swerrl2f);//~va10I~//~vbGsR~
 //select utf8 or locale                                            //~va10I~
         if (swerrf2l)   //fl2 err                                  //~va10R~
             newcodetype=XEUTFCT_LC;   //select l2f                 //~va10R~
@@ -1597,6 +1656,7 @@ UTRACEP("utfgetnmixedword swallascii=%d,swdelm=%d,errf2l=%d,errl2f=%d\n",swallas
         }                                                          //~va10R~
       }//not UD fmt                                                //~vavaI~
     }//!allascii                                                   //~va10M~
+UTRACER("codetype old=%d,new=%d",oldcodetype,newcodetype);         //~vbGsI~
 	if (swallascii                                                 //~va10I~
     ||  newcodetype==XEUTFCT_UTF8)   //determined UTF8 word        //~va10R~
     {                                                              //~va10R~
@@ -1923,6 +1983,18 @@ int xeutfcvlf2ddAdjust(int Popt,char *Ppu8,int Pu8len,char *Plc,char *Pct,int Pl
             break;                                                 //~vau7R~
         case XEUTFCT_UTF8:	//                                     //~vau7R~
 	        chklen=UTF8CHARLEN(*pc);                               //~vau7R~
+			if (Popt & XEUTFCVLF2DAO_ASCIIPATH) //  0x02   //fodetbl may 0x01(U8) fo ascii in the path//~vbGsR~
+            	if (chklen==1)	//ascii                            //~vbGsR~
+                {                                                  //~vbGsR~
+                	UTRACEP("%s:ascii of codetype U8 ch=%c\n",UTT,*pc);//~vbGsR~
+                    chklen=1;                                      //~vbGsR~
+                    chklenct=1;                                    //~vbGsR~
+                    wrtlen=1;                                      //~vbGsR~
+                    *pco=*pc;                                      //~vbGsR~
+                    *pcdo=0;                                       //~vbGsR~
+                    *pcto=0;                                       //~vbGsR~
+                    break;                                         //~vbGsR~
+                }                                                  //~vbGsR~
     		if (chklen<=1)	//ascii or dbcs                        //~vau7I~
             {                                                      //~vau7I~
             	swerr=1;	//already adjusted                     //~vau7I~
@@ -2014,10 +2086,10 @@ int xeutfcvlf2ddAdjust(int Popt,char *Ppu8,int Pu8len,char *Plc,char *Pct,int Pl
     }                                                              //~vau7I~
     outlen=(int)((ULPTR)pco-(ULPTR)Pdddata);                       //~vau7R~
 	*Ppddlen=outlen;                                               //~vau7R~
-    UTRACEP("utfcvlf2ddAdjust rc=%d\n",rc);                        //~vau7R~
-	UTRACED("utfcvlf2ddAdjust dddata",Pdddata,outlen);             //~vau7R~
-	UTRACED("utfcvlf2ddAdjust ddbcs",Pdddbcs,outlen);              //~vau7R~
-	UTRACEDIFNZ("utfcvlf2ddAdjus ct",Pddct,outlen);                //~vau7R~
+    UTRACEP("%s:rc=%d,outlen=%d\n",UTT,rc,outlen);                 //~vbkbR~
+	UTRACED("dddata",Pdddata,outlen);                              //~vbkbR~
+	UTRACED("ddbcs",Pdddbcs,outlen);                               //~vbkbR~
+	UTRACEDIFNZ("ct",Pddct,outlen);                                //~vbkbR~
     return rc;                                                     //~vau7R~
 }//xeutfcvlf2ddAdjust                                              //~vau7R~
 //#endif  //LNX                                                      //~vaumR~//~vauER~
@@ -2118,7 +2190,7 @@ int xeutf_getmixedstr(int Popt,char *Pstr,int Pdatalen,char *Poutbuff,char *Pdbc
 	int beforeudlen;                                               //~vaw1I~
 #endif                                                             //~vavEI~
 //*****************************                                    //~va00R~
-UTRACEP("%s:entry opt=%x\n",UTT,Popt);                             //~vb2kR~
+UTRACER("entry opt=%x,Gutfmode2=%04x",Popt,Gutfmode2);                             //~vb2kR~//~vbGsR~
 UTRACED("xeutf_getmixedstr data",Pstr,Pdatalen);                   //~vb2kI~
 //#ifdef LNX                                                       //~vau7R~
 //    if (Popt & XEUTFGLSMO_DDFMT)                                 //~vau7R~
@@ -2219,6 +2291,7 @@ UTRACED("xeutf_getmixedstr data",Pstr,Pdatalen);                   //~vb2kI~
       else                                                         //~vaw1I~
 #endif                                                             //~vaw1R~
     	rc2=xeutf_getmixedword(opt,&codetype,pc,reslen,pco,resleno,pcou8,reslenou8,pcn,&chklen,&wrtlen,&utf8len,NULL/*dddata*/,NULL/*dddbcs*/,NULL/*ddcode*/,0/*ddbuffsz*/,NULL/*Ppddlen*/);//~vauaR~
+        UTRACED("pcn",pcn,chklen);                                 //~vbGsI~
         if (rc2==UALLOC_FAILED)                                    //~va10I~
         	return rc2;                                            //~va10I~
 //#ifdef W32UNICODE                                                  //~vavaI~//~vavcR~
@@ -2348,6 +2421,7 @@ int xeutf_getmixedstrDDFMT(int Popt,char *Pstr,int Pdatalen,char *Poutbuff,char 
     int rc=0,ddlen,rc2,outlen;                                     //~vau7R~
     int buffsz;                                                    //~vb01I~
 //*****************************                                    //~vau7I~
+UTRACER("opt=%02x",Popt);                                          //~vbGLI~
 UTRACED("xeutf_getmixedstrDDFMT data",Pstr,Pdatalen);              //~vau7I~
 UTRACED("xeutf_getmixedstrDDFMT ctin ",Pcodetype,Pdatalen);        //~vau7I~
 //  pwkoutct=xeutf_buffget(XEUTF_BUFF3,Pdatalen+1);                //~vau7I~//~vb01R~
@@ -2376,6 +2450,7 @@ UTRACED("xeutf_getmixedstrDDFMT ctin ",Pcodetype,Pdatalen);        //~vau7I~
 	UTRACED("xeutf_getmixedstrDDFMT dddata",Poutbuff,outlen);      //~vau7I~
 	UTRACED("xeutf_getmixedstrDDFMT dddbcs",Pdbcs,outlen);         //~vau7I~
 	UTRACED("xeutf_getmixedstrDDFMT ct",Pcodetype,outlen);         //~vau7I~
+	UTRACER("rc=%d",rc);                                           //+vbGLI~
     return rc;                                                     //~vau7I~
 }//xeutf_getmixedstrDDFMT                                          //~vau7I~
 //#endif    //LNX                                                   //~vau7I~//~vauER~
@@ -2721,7 +2796,7 @@ int xeutf_cvf2lsetdbcs(int Popt,char *Pinp,int Pinplen,UCHAR **Ppout,UCHAR **Ppd
     ULONG ucs4;                                                    //~va54I~
     int reslen,chszerr,chszu8,ii;                                  //~va54R~
 //****************************                                     //~va00I~
-	UTRACEP("%s:Popt=0x%x\n",UTT,Popt);                            //+vbkbR~
+	UTRACEP("%s:Popt=0x%x\n",UTT,Popt);                            //~vbkbR~
 #ifdef UTF8UCS2                                                    //~va1LI~
 	if (Popt & XEUTFF2LO_DDFMT)	//cv to ucs2                       //~va1LI~
 		return xeutf_cvf2dd(Popt,Pinp,Pinplen,Ppout,Ppdbcs,Ppoutlen);//~va1LI~
@@ -2992,6 +3067,7 @@ int xeutf_cvl2fbyct(int Popt,char *Pinp,int Pinplen,char *Pdbcs,char *Pcodetype,
     ULONG ucs;                                                     //~va5uI~
     int opt2,swchkbyf2l;                                           //~vawjI~
 //****************************                                     //~va20I~
+	UTRACEQ("opt=%04x,inplen=%d,lclen=%d\n",Popt,Pinplen,Plclen);  //~vbGsI~
 	swchkbyf2l=Popt & XEUTFL2FBCO_CHKLCLENBYF2L;   //advance ct by the length of F2L outlen//~vawjI~
     UTRACEP("xeutf_cvl2fbyct opt=%x\n",Popt);                      //~vaaqI~
     UTRACED("xeutf_cvl2fbyct data",Pinp,Pinplen);                  //~vaaqI~
@@ -3173,9 +3249,9 @@ int xeutf_cvlf2lbyctDDW(int Popt,char *Pinp,int Pinplen,char *Pcodetype,int Plcl
 	int len,opt,rc2=0,lclen,resleno,reslenct,reslenu8,outlen,ch,u8len;//~vauaI~
     char wklc[MAX_MBCSLEN];                                        //~vauaI~
 //****************************                                     //~vauaI~
-    UTRACEP("xeutf_cvlf2lbyctDDW outbuffsz=%d\n",Poutbuffsz);      //~vauaI~
-    UTRACED("u8",Pinp,Pinplen);                                    //~vauaI~
-    UTRACED("ct",Pcodetype,Plclen);                                //~vauaI~
+    UTRACEP("%s:Pinplen,Plclen=%d,outbuffsz=%d\n",UTT,Pinplen,Plclen,Poutbuffsz);      //~vauaI~//~vbGsR~
+    UTRACED("Pinp",Pinp,Pinplen);                                    //~vauaI~//~vbGsR~
+    UTRACED("Pcodetype",Pcodetype,Plclen);                                //~vauaI~//~vbGsR~
     for(reslenu8=Pinplen,reslenct=Plclen,resleno=Poutbuffsz,pct=Pcodetype,pc=Pinp,pco=Pout;//~vauaI~
 			reslenct>0&&reslenu8>0&&resleno>0;                     //~vauaI~
 		)                                                          //~vauaI~
@@ -4205,6 +4281,8 @@ int xeutf_seterrmsgct_forxeerrmsg(int Popt,char *Ppu8,int Plenu8,char *Pplc,char
     int opt,rc2,outlen,ii;                                         //~va50R~
 //#endif                                                             //~va50I~//~vavaR~
 //**************************************************               //~va54I~
+	UTRACER("opt=%04x",Popt);                                      //~vbGLI~
+	UTRACED("Ppu8",Ppu8,Plenu8);                                   //~vbGLI~
 //	memset(Ppct,0,Plenu8);                                         //~vb01R~
   	memset(Ppct,0,(size_t)Plenu8);                                 //~vb01I~
 //#ifdef BBB                                                         //~va50I~//~vavaR~
@@ -4355,6 +4433,7 @@ int xeutf_seterrmsgct_forxeerrmsg(int Popt,char *Ppu8,int Plenu8,char *Pplc,char
     if (Popt & XEUTFGLSMO_STRZ && resleno>0)                       //~va54I~
         *plc=0;                                                    //~va54I~
     *Pplenlc=len;                                                  //~va54I~
+	UTRACER("rc=%d",rc);                                           //~vbGLI~
     return rc;                                                      //~va54I~//~va50R~
 }//xeutf_seterrmsgct_forxeerrmsg                                   //~va54R~
 #endif //UTF8EBCD raw ebcdic file support                          //~va50I~//~va54I~
@@ -4393,6 +4472,7 @@ int xeutf_seterrmsgct(int Popt,char *Ppu8,int Plenu8,char *Pplc,char *Pdbcs,char
 //#endif                                                           //~vavpR~
 //#endif                                                           //~vavpR~
 //**************************************************               //~va1CI~
+UTRACER("opt=%02x",Popt);                                          //~vbGLI~
 //#ifdef LNX                                                       //~vau7R~
 //    Popt|=XEUTFGLSMO_DDFMT;                                      //~vau7R~
 //#endif                                                           //~vau7R~

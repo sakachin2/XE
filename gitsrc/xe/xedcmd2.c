@@ -1,8 +1,13 @@
-//*CID://+v7fxR~:                             update#=  839;       //~v7fxR~
+//*CID://+vbGJR~:                             update#=  863;       //+vbGJR~
 //************************************************************* //~v051I~
 //*xedcmd2.c                                                       //~v58JR~
 //* xprint,system,submit,spawn                                     //~v51XR~
 //************************************************************* //~v051I~
+//vbGJ:261204 (Bug)"&"(spawn) dlcmd/dcmd faile if \-->\\ by parsein//+vbGJI~
+//            if space embeding ok even with enclosing char("a , b"). but not space is included("a,b.bat") fail, even "a,b.exe" is OK.//+vbGJI~
+//            so skip escaping and enclose by the condition of space containing.//+vbGJI~
+//vbGb:261022 githubPatch#10:                                      //~vbGbI~
+//vbG4:261013 githubPatch#2:                                       //~vbG4I~
 //v7fz:251205 (gxe) hcopy eol option for also gxe                  //~v7fzI~
 //v7fy:251205 (LNXCON) hcopy eol option for LNXCON                 //~vbErI~
 //vbEr:251206 add HCO cmd for hardcopy                             //~vbErI~
@@ -436,6 +441,7 @@ int	Scmdbyspawn;                                                   //~vavMI~
 #ifdef LNX                                                         //~v7fzR~
     int SsplitHCV,SsplitHCH,SoptHC;                                //~vbApI~
 #endif                                                             //~vbApI~
+static int SoptPrint;                                              //~vbGbI~
 //****************************************************************//~v051I~
 //int dcmdsystemcall(PUCLIENTWE Ppcw,char *Pcmd);                  //~v58FR~
 //int dcmdsystemcall(PUCLIENTWE Ppcw,char *Pcmd,int Pflag,char *Pstdofnm,char *Pstdefnm);//~v593R~
@@ -651,6 +657,7 @@ int dcmd_xprint(PUCLIENTWE Ppcw)                                //~v051I~
 	int dcmd_xprintsub(PUCLIENTWE);                                //~v57BR~
 	int rc;                                                        //~v57BI~
 //*********************                                            //~v57BI~
+    UTRACEP("%s:UCWparm=%s\n",UTT,Ppcw->UCWparm);                  //~vbG4R~
 #ifdef FTPSUPP                                                     //~v57BI~
 	Sremotegetsw=0;                                                //~v57BI~
 #endif                                                             //~v57BI~
@@ -690,6 +697,7 @@ static char Sxpopt[]=" /Yb" ;       //additional xprint option     //~v0fyI~
 //    char *parmv[3];                                              //~v0g2R~
 //*******************                                           //~v051I~
 //  if (!Ppcw->UCWparm)                                            //~v11rR~
+    UTRACEP("%s:UCWparm=%s\n",UTT,Ppcw->UCWparm);                  //~vbG4R~
     if (!(cmdstr0=Ppcw->UCWparm))                                  //~v11rI~
     {                                                              //~v40nI~
 //      return errmissing();                                       //~v40nR~
@@ -799,11 +807,13 @@ static char Sxpopt[]=" /Yb" ;       //additional xprint option     //~v0fyI~
     UTRACEP("%s:pgm=%s\n",UTT,pgm);                                //~vbzPI~
     parm=0;             //malloc req                               //~v0g3I~
     rc=uparsecmd(UPCMD_DROPQ,pgm,&opdno,&parm,&argv,0);//no delmt  //~v0g3I~
+    UTRACEP("%s:uparsecmd pgm=%s,parm=%s\n",UTT,pgm,parm);         //~vbG4I~
     ufree(pgm);                                                    //~v0g3I~
     if (rc) //uparsev err                                          //~v0g3I~
         return 4;                                                  //~v0g3I~
     pgm=parm;                                                      //~v0g3I~
 #endif                                                             //~v0g3I~
+    UTRACEP("%s:redirect3 fpath=%s\n",UTT,fpath);                  //~vbG4I~
     if (!(fh=uredirect(3,fpath,fh))) //append stdin/stderr to so file//~v57tR~
     {                                                           //~v051I~
 //      ufree(pgm);                                                //~v095R~
@@ -822,6 +832,7 @@ static char Sxpopt[]=" /Yb" ;       //additional xprint option     //~v0fyI~
 //  crc=rc=uspawnlp(P_WAIT,pgm,pgm,parm,NULL);                     //~v095R~
 //    crc=rc=uspawnvp(P_WAIT,argv[0],argv);                        //~v0g3R~
 //  crc=rc=uspawnlp(P_WAIT,pgm,pgm,parm,NULL);                     //~vazwR~
+    UTRACEP("%s:uspawnlp pgm=%s,parm=%s\n",UTT,pgm,parm);          //~vbG4I~
     crc=rc=(int)uspawnlp(P_WAIT,pgm,pgm,parm,NULL);//WAIT dose not return pid(intptr_t)//~vazwR~
 //    ufree(pgm);                                                  //~v095R~
 //    ufree(argv);                                                 //~v0g2R~
@@ -860,14 +871,39 @@ int dcmd_print(PUCLIENTWE Ppcw)                                 //~v051I~
     char   *cmd;                                                   //~v095I~
     int rc;                                                     //~v056R~
 //*******************                                           //~v051I~
+    UTRACEP("%s:Gprintcmd=%s\n",UTT,Gprintcmd);                    //~vbG4I~
     if (!Gprintcmd) //no ini specification                         //~v07dR~
         return dcmd_xprint(Ppcw);                               //~v051I~
 //  if (rc=ucmdparmedit(Gprintcmd,Ppcw->UCWparm,&cmd),rc)//edit %n //~v0fyR~
 //  if (rc=ucmdparmedit(Gprintcmd,Ppcw->UCWparm,0,&cmd),rc)//edit %n//~v0g2R~
     if (rc=ucmdparmedit(1,Gprintcmd,Ppcw->UCWparm,0,&cmd),rc)//edit %n,add not used//~v0g2R~
         return rc;                                              //~v051I~
+    UTRACEP("%s:cmd=%s\n",UTT,cmd);                                //~vbG4I~
 //  rc=dcmdsystemcall(Ppcw,cmd);                                   //~v58FR~
+  if (1)                                                           //~vbGbR~
+  {                                                                //~vbGbI~
+//	Scmdbyspawn=1;	//TEST                                         //~vbGbR~
+   if (0)                                                          //~vbGbI~
+	SoptPrint=1;      //use spawn                                  //~vbGbI~
     rc=dcmdsystemcall_intf(Ppcw,cmd);                              //~v58MR~
+	SoptPrint=0;      //use spawn                                  //~vbGbI~
+//	Scmdbyspawn=0;	//TEST                                         //~vbGbR~
+  }                                                                //~vbGbI~
+  else                                                             //~vbGbI~
+  {                                                                //~vbGbI~
+    UCHAR stdofnm[_MAX_PATH],stdefnm[_MAX_PATH]; int redirectflag,netcmdlen;//~vbGbI~
+	int dcmdprintexec(PUCLIENTWE Ppcw,char *Pcmd,int Pflag,char *Pstdofnm,char *Pstdefnm);//~vGXEEI~//~vbGbI~
+    //argv-based exec: %n-substituted print-command operand text can never//~vGXEDI~//~vbGbI~
+    //break out into extra shell commands, since there's no shell involved.//~vGXEDI~//~vbGbI~
+    if (uprocparseredirect(cmd,0,stdofnm,stdefnm,&redirectflag,&netcmdlen))//~vGXEDI~//~vbGbI~
+    {                                                            //~vGXEDI~//~vbGbI~
+        ufree(cmd);                                              //~vGXEDI~//~vbGbI~
+        return dcmdredirectparmerr();                            //~vGXEDI~//~vbGbI~
+    }                                                            //~vGXEDI~//~vbGbI~
+    *(cmd+netcmdlen)=0;                                          //~vGXEDI~//~vbGbI~
+    UTRACEP("%s:cmd=%s stdo=%s,stde=%s,netcmdlen=%d\n",UTT,cmd,stdofnm,stdefnm,netcmdlen);//~vbGbI~
+    rc=dcmdprintexec(Ppcw,cmd,redirectflag,stdofnm,stdefnm);           //~vGXEDI~//~vbGbI~
+  }                                                                //~vbGbI~
     ufree(cmd);                                                 //~v051I~
     return rc;                                                  //~v051I~
 }//dcmd_print                                                   //~v051I~
@@ -922,10 +958,12 @@ int dcmdsystemcall_intf(PUCLIENTWE Ppcw,UCHAR *Pcmd)               //~v58MR~
     UCHAR stdofnm[_MAX_PATH],stdefnm[_MAX_PATH],*pstdo,*pstde;     //~v58MR~
     int     rc,redirectflag,netcmdlen;                             //~v58MR~
 //*******************                                              //~v58MI~
+    UTRACEP("%s:cmd=%s,UCWparm=%s\n",UTT,Pcmd,Ppcw->UCWparm);      //~vbG4I~
 //  if (uprocparseredirect(Pcmd,stdofnm,stdefnm,&redirectflag,&netcmdlen))//~v70rR~
     if (uprocparseredirect(Pcmd,0,stdofnm,stdefnm,&redirectflag,&netcmdlen))//0:no stdin//~v70rI~
 		return dcmdredirectparmerr();                              //~v58MI~
     *(Pcmd+netcmdlen)=0;                                           //~v58MI~
+    UTRACEP("%s:Pcmd=%s,stdo=%s,stde=%s,redirectflag=&02x,netcmdlen=%d\n",UTT,Pcmd,stdofnm,stdefnm,redirectflag,netcmdlen);//~vbG4I~
 //  csrsetwait(1);      //set wait mode csr if now not wait        //~v61iR~
     pstdo=stdofnm;                                                 //~v58MI~
 //  if (*stdefnm)                                                  //~v58PR~
@@ -948,6 +986,7 @@ int dcmd_spawn(PUCLIENTWE Ppcw)                                    //~v51vI~
     ULONG pid;                                                     //~vazwI~
 //*******************                                              //~v51vI~
     pc=Ppcw->UCWparm;                                              //~v51vI~
+    UTRACER("UCWparm=%s",pc);                                      //~vbGbR~
 //  if (pc && !stricmp(pc,"?"))                                    //~v521R~
     if (!pc || !stricmp(pc,"?"))                                   //~v521I~
     {                                                              //~v51vI~
@@ -955,7 +994,8 @@ int dcmd_spawn(PUCLIENTWE Ppcw)                                    //~v51vI~
 		return 0;                                                  //~v51vI~
     }                                                              //~v51vI~
     parm=0;             //malloc req                               //~v51vI~
-    rc=uparsecmd(UPCMD_DROPQ,pc,&opdno,&parm,&argv,0);//no delmt   //~v51vI~
+//  rc=uparsecmd(UPCMD_DROPQ,pc,&opdno,&parm,&argv,0);//no delmt   //~v51vI~//+vbGJR~
+    rc=uparsecmd(UPCMD_DROPQ|UPCMD_DROPESCAPE,pc,&opdno,&parm,&argv,0);//no delmt//+vbGJI~
     if (rc) //uparsev err                                          //~v51vI~
         return 4;                                                  //~v51vI~
 //  rc=uspawnvp(P_NOWAIT|UPROC_NOMSG,argv[0],argv);                //~v781R~
@@ -988,6 +1028,7 @@ int dcmd_spawn_redirected(int Popt,char *Pcmd)                     //~vavMR~
     char *parm,**argv;                                             //~vavMR~
     int rc,opdno;                                                  //~vavMI~
 //*******************                                              //~vavMI~
+    UTRACEP("%s:cmd=%s\n",UTT,Pcmd);                               //~vbG4I~
     parm=0;             //malloc req                               //~vavMI~
     rc=uparsecmd(UPCMD_DROPQ,Pcmd,&opdno,&parm,&argv,0);//no delmt //~vavMR~
     if (rc) //uparsev err                                          //~vavMI~
@@ -1330,6 +1371,7 @@ int dcmdsystemcall(PUCLIENTWE Ppcw,char *Pcmd,int Pflag,char *Pstdofnm,char *Pst
     {                                                              //~v58FI~
     	if (!dcmdfullpath(Ppcw,fpath,Pstdofnm))   //consider ::    //~v58FI~
         	return 4;                                              //~v58FI~
+    	UTRACEP("%s:fpath stdo=%s\n",UTT,fpath);                   //~vbG4I~
 #ifndef WXE		//xesyscmd process redirect                        //~v58JI~
         if (Pflag & PRERC_STDOAPPEND)                              //~v58JI~
         {                                                          //~v59QI~
@@ -1359,6 +1401,7 @@ int dcmdsystemcall(PUCLIENTWE Ppcw,char *Pcmd,int Pflag,char *Pstdofnm,char *Pst
         {                                                          //~v58FI~
 	    	if (!dcmdfullpath(Ppcw,fpathstde,Pstdefnm))   //consider :://~v58FR~
 	        	return 4;                                          //~v58FR~
+    		UTRACEP("%s:fpath stde=%s\n",UTT,fpathstde);           //~vbG4I~
 #ifndef WXE                                                        //~v58JI~
         	if (Pflag & PRERC_STDEAPPEND)                          //~v58JI~
             {                                                      //~v59QI~
@@ -1460,16 +1503,38 @@ int dcmdsystemcall(PUCLIENTWE Ppcw,char *Pcmd,int Pflag,char *Pstdofnm,char *Pst
 #ifdef W32UNICODE                                                  //~vavMI~
   if (Scmdbyspawn)                                                 //~vavMR~
   {                                                                //~vavMI~
+    UTRACEP("%s:dcmd_spawn_redirected cmd=%s\n",UTT,repcmd);       //~vbG4I~
     crc=rc=dcmd_spawn_redirected(0,repcmd);//spawn under redirected//~vavMI~
   }                                                                //~vavMI~
   else                                                             //~vavMI~
 #endif                                                             //~vavMI~
   {                                                                //~vavMM~
+    UTRACEP("%s:call usystem cmd=%s\n",UTT,repcmd);                //~vbG4I~
+   if (SoptPrint)  	//use spawn                                    //~vbGbI~
+   {                                                               //~vbGbI~
+    //argv-based exec only - dcmdprintexec() exists specifically so   //~vGXEEI~//~vbGbI~
+    //nothing reachable from the print-command chain (a .ini-configured//~vGXEEI~//~vbGbI~
+    //template with the typed print operand substituted in) ever      //~vGXEEI~//~vbGbI~
+    //flows into a shell; see dcmdsystemcall() for the shared,        //~vGXEEI~//~vbGbI~
+    //shell-based variant used by every other caller.                //~vGXEEI~//~vbGbI~
+    UCHAR **printargv;                                              //~vGXEEI~//~vbGbI~
+    int printargc;                                                  //~vGXEEI~//~vbGbI~
+    if (uparsev((UCHAR*)repcmd,&printargv,&printargc,0,0) || !printargc)//~vGXEEI~//~vbGbI~
+        crc=rc=-1;                                                   //~vGXEEI~//~vbGbI~
+    else                                                             //~vGXEEI~//~vbGbI~
+    {                                                                //~vGXEEI~//~vbGbI~
+        crc=rc=(int)uspawnvp(P_WAIT,(char*)printargv[0],(char**)printargv);//~vGXEEI~//~vbGbI~
+        ufree(printargv);                                            //~vGXEEI~//~vbGbI~
+    }                                                                //~vGXEEI~//~vbGbI~
+   }                                                               //~vbGbI~
+   else                                                            //~vbGbI~
+   {                                                               //~vbGbI~
 #ifdef WXE	                                                       //~v55pI~
     crc=rc=usystem2(0,repcmd);//use cmd server if avail            //~v55pI~
 #else                                                              //~v55pI~
     crc=rc=usystem(repcmd);                                     //~v05aR~
 #endif                                                             //~v55pI~
+   }                                                               //~vbGbI~
   }                                                                //~vavMI~
 #ifdef DOS                                                         //~v09tI~
 #else                                                              //~v09tI~
@@ -2717,7 +2782,8 @@ int dcmd_system2(PUCLIENTWE Ppcw)                               //~v061I~
     char  cell[2];                                              //~v061I~
 #endif                                                             //~vaa7I~
 //  char *initcmd;                                                 //~v09uR~
-    char initcmd[256];                                             //~v09uR~
+//  char initcmd[256];                                             //~v09uR~//~vbG4R~
+    char initcmd[256+8];                                           //~vbG4I~
 #ifdef UNX                                                         //~v20HI~
   #ifndef XXE	//wait by "read" shellcmd                          //~v64fI~
     char *pmsg;                                                    //~v20HI~
@@ -2831,6 +2897,8 @@ int dcmd_system2(PUCLIENTWE Ppcw)                               //~v061I~
         else                                                       //~v09uI~
             len=(int)strlen(pc);                                   //~v09uI~
         len=min(len,(int)(sizeof(initcmd)-4-strlen(Gshellicmd)-1));//~v09uR~
+        if (len<0)                                                 //~vbG4R~
+            len=0;                                                 //~vbG4I~
         memcpy(initcmd,pc,(UINT)len);                              //~v09uR~
         *(initcmd+len)=0;                                          //~v09uR~
       }                                                            //~v09uI~
@@ -2893,7 +2961,19 @@ So type \"%s\" manualy if you want\n",                             //~v0hjI~
     	ukbdl_shellmode(2);   //nl,echo mode                       //~v20KI~
   #endif //!XXE                                                    //~v64fI~
 #endif //!UNX                                                      //~v20KI~
+     if (1)                                                        //~vbG4R~
         rc=usystem(initcmd);                                    //~v063R~
+     else                                                          //~vbG4I~
+     {                                                             //~vbG4I~
+     	UCHAR **initargv;int initargc;                             //~vbG4I~
+        if (uparsev(initcmd,&initargv,&initargc,0,0) || initargc==0)//~vbG4R~
+        	rc=-1;                                                 //~vbG4I~
+        else                                                       //~vbG4I~
+        {                                                          //~vbG4I~
+        	rc=(int)uspawnvp(P_WAIT,(char*)initargv[0],(char**)initargv);//~vbG4I~
+            ufree(initargv);                                       //~vbG4I~
+        }                                                          //~vbG4I~
+     }                                                             //~vbG4I~
 #ifdef UNX                                                         //~v20KI~
   #ifndef XXE	//wait by "read" shellcmd                          //~v64fI~
         scrcls(cell);                                              //~v20KI~
@@ -3645,3 +3725,306 @@ int func_scrHcopy(PUCLIENTWE Ppcw)                                 //~vbzJI~
     func_cancel_file(pcw);                                         //~vbzJR~
     return rc;                                                     //~vbzJI~
 }                                                                  //~vbzJI~
+//****************************************************************//~vGXEEI~
+int dcmdprintexec(PUCLIENTWE Ppcw,char *Pcmd,int Pflag,char *Pstdofnm,char *Pstdefnm)//~vGXEEI~//~vbGbR~
+{                                                               //~v056I~
+    UCHAR fpath[_MAX_PATH];                                        //~v57tR~
+    UCHAR fpathstde[_MAX_PATH];                                    //~v58FM~
+//  UCHAR sofname[2+MAXFILENAME+1];                                //~v51XR~
+    UCHAR sofname[2+_MAX_PATH+1];                                  //~v51XI~
+//  UCHAR *repcmd;                                                 //~v095R~
+    char  *repcmd;                                                 //~v095I~
+    UCHAR *logcmd;                                                 //~v58PR~
+#ifdef WXE                                                         //~v500I~
+    char  *repcmd2;                                                //~v500I~
+#endif                                                             //~v500I~
+    int rc,actsw=0,crc;                                         //~v056R~
+    int redirectallsw;                                             //~v58FR~
+    FILE *fh;                                                   //~v056I~
+    FILE *fh2;    //stderr                                         //~v58FI~
+//  PUFILEH pfh;                                                      //~v06tR~
+//*******************                                           //~v056I~
+    UTRACEP("%s:cmd=%s,stdofnm=%s,stdefnm=%s\n",UTT,Pcmd,Pstdofnm,Pstdefnm);//~vbs7R~
+//  *sofname=0;     //need new so alloc                               //~v06tR~
+//  if (Ppcw->UCWmenuopt==PANMOCMD) //not cmd pannel                  //~v06tR~
+//  {                                                                 //~v06tR~
+//      pfh=((PUFILEC)(Ppcw->UCWpfc))->UFCpfh;                        //~v06tR~
+//      if (UGETQCTR(&pfh->UFHlineque)==2)                            //~v06tR~
+//      {                                                             //~v06tR~
+//          strcpy(sofname,pfh->UFHalias);                            //~v06tR~
+//          strcpy(fullpath,pfh->UFHfilename);                        //~v06tR~
+//      }                                                             //~v06tR~
+//  }                                                                 //~v06tR~
+//  if (!*sofname)  //need new so number                              //~v06tR~
+//    if (Sredirectfnm)                                            //~v58HR~
+//    {                                                            //~v58HR~
+//#ifdef WXE                                                       //~v58HR~
+//        netcmdlen=strlen(Pcmd);                                  //~v58HR~
+//        *fpathstde=0;                                            //~v58HR~
+//#endif                                                           //~v58HR~
+//        if (*Sredirectfnm)  //parm to dcmd_system from submit    //~v58HR~
+//        {                                                        //~v58HR~
+//            if (!dcmdfullpath(Ppcw,fpath,Sredirectfnm))   //consider :://~v58HR~
+//                return 4;                                        //~v58HR~
+//            strcpy(sofname,Sredirectfnm);                        //~v58HR~
+//            if (!(fh=fopen(fpath,"w")))                          //~v58HR~
+//            {                                                    //~v58HR~
+//                uerrmsg(" %s open failed,rc=%d",0,               //~v58HR~
+//                        sofname,errno);                          //~v58HR~
+//                return 4;                                        //~v58HR~
+//            }                                                    //~v58HR~
+//            dcmdputcmdlog(fh,Pcmd);                              //~v58HR~
+//        }                                                        //~v58HR~
+//        else                                                     //~v58HR~
+//        {                                                        //~v58HR~
+//            if (dcmdgetsofname2(sofname,fpath,&fh,Pcmd)) //get stdout work//~v58HR~
+//                return 4;                                        //~v58HR~
+//            strcpy(Sredirectfnm,sofname);   //return selected so filename//~v58HR~
+//        }                                                        //~v58HR~
+//    }                                                            //~v58HR~
+//    else                                                         //~v58HR~
+//    {                                                            //~v58HR~
+//#ifdef WXE                                                       //~v58HR~
+//        if (optredirect=dcmdparseredirect(Ppcw,Pcmd,fpath,fpathstde,&optredirect,&netcmdlen)) //get stdout,leave stde to cmd line//~v58HR~
+//            return 4;                                            //~v58HR~
+//      if (*fpath)              //stdo specified                  //~v58HR~
+//      {                                                          //~v58HR~
+//            if (!(fh=fopen(fpath,"w")))                          //~v58HR~
+//            {                                                    //~v58HR~
+//                uerrmsg(" %s open failed,rc=%d",0,               //~v58HR~
+//                        fpath,errno);                            //~v58HR~
+//                return 4;                                        //~v58HR~
+//            }                                                    //~v58HR~
+//            dcmdputcmdlog(fh,Pcmd);                              //~v58HR~
+//            strcpy(sofname,fpath);                               //~v58HR~
+//      }                                                          //~v58HR~
+//      else                                                       //~v58HR~
+//#endif                                                           //~v58HR~
+//        if (dcmdgetsofname2(sofname,fpath,&fh,Pcmd)) //get stdout work//~v58HR~
+//            return 4;                                            //~v58HR~
+//    }                                                            //~v58HR~
+    *sofname=0;                                                    //~v58FI~
+    *fpath=0;                                                      //~v58FI~
+    *fpathstde=0;                                                  //~v58FI~
+    fh=0;                                                          //~v58FM~
+    fh2=0;                                                         //~v58FM~
+    redirectallsw=0;                                               //~v58FI~
+    if (Pstdofnm && *Pstdofnm)                                     //~v58FI~
+    {                                                              //~v58FI~
+        if (!dcmdfullpath(Ppcw,fpath,Pstdofnm))   //consider ::    //~v58FI~
+            return 4;                                              //~v58FI~
+#ifndef WXE        //xesyscmd process redirect                        //~v58JI~
+        if (Pflag & PRERC_STDOAPPEND)                              //~v58JI~
+        {                                                          //~v59QI~
+            fh=fopen(fpath,"a");                                   //~v58JI~
+          if (fh)                                                  //~v75JI~
+//          fseek(fh,0,SEEK_END);//move ptr to EOF                 //~vazqR~
+            ufseek(fh,0,SEEK_END);//move ptr to EOF                //~vazqI~
+        }                                                          //~v59QI~
+        else                                                       //~v58JI~
+            fh=fopen(fpath,"w");                                   //~v58JI~
+        if (!fh)                                                   //~v58JI~
+        {                                                          //~v58FI~
+            uerrmsg(" %s open failed,rc=%d",0,                     //~v58FI~
+                    fpath,errno);                                  //~v58FI~
+            return 4;                                              //~v58FI~
+        }                                                          //~v58FI~
+#endif                                                             //~v58JI~
+    }                                                              //~v58FI~
+    if (Pstdefnm && *Pstdefnm)                                     //~v58FI~
+    {                                                              //~v58FI~
+        if (*Pstdefnm=='&')                                        //~v58FI~
+        {                                                          //~v58FI~
+            redirectallsw=2;    //redirect all to parm file        //~v58FR~
+            strcpy(fpathstde,STR_REDIRECT21);                      //~v58FI~
+        }                                                          //~v58FI~
+        else                                                       //~v58FI~
+        {                                                          //~v58FI~
+            if (!dcmdfullpath(Ppcw,fpathstde,Pstdefnm))   //consider :://~v58FR~
+                return 4;                                          //~v58FR~
+#ifndef WXE                                                        //~v58JI~
+            if (Pflag & PRERC_STDEAPPEND)                          //~v58JI~
+            {                                                      //~v59QI~
+                fh2=fopen(fpathstde,"a");                          //~v58JR~
+              if (fh2)                                             //~v75JI~
+//              fseek(fh2,0,SEEK_END);//move ptr to EOF            //~vazqR~
+                ufseek(fh2,0,SEEK_END);//move ptr to EOF           //~vazqI~
+            }                                                      //~v59QI~
+            else                                                   //~v58JI~
+                fh2=fopen(fpathstde,"w");                          //~v58JR~
+            if (!fh2)                                              //~v58JR~
+            {                                                      //~v58FI~
+                uerrmsg(" %s open failed,rc=%d",0,                 //~v58FI~
+                        fpathstde,errno);                          //~v58FR~
+                return 4;                                          //~v58FI~
+            }                                                      //~v58FI~
+#endif                                                             //~v58JI~
+        }                                                          //~v58FI~
+    }                                                              //~v58FI~
+    if (Pstdofnm && !*Pstdofnm) //stdout to ::SOn                  //~v58FR~
+    {                                                              //~v58FI~
+        if (dcmdgetsofname2(sofname,fpath,&fh,Pcmd)) //get stdout work//~v58FI~
+            return 4;                                              //~v58FI~
+    }                                                              //~v58FI~
+    if ((Pstdefnm && !*Pstdefnm)) //stde to ::SOn                  //~v58HR~
+    {                                                              //~v58FI~
+//      if (Pstdofnm && !*Pstdofnm) //stdout to ::SOn              //~v58PR~
+        if (Pstdofnm)               //stdout redirected            //~v58PI~
+        {                                                          //~v58JI~
+            strcpy(fpathstde,STR_REDIRECT21);                      //~v58JI~
+            redirectallsw=1;    //redirect all to ::SO             //~v58JI~
+        }                                                          //~v58JI~
+        else                                                       //~v58JI~
+        {                                                          //~v58MI~
+            if (dcmdgetsofname2(sofname,fpathstde,&fh2,Pcmd)) //get stdout work//~v58MR~
+                return 4;                                          //~v58MR~
+        }                                                          //~v58MI~
+    }                                                              //~v58FI~
+#ifdef WXE                                                         //~v500I~
+//  if (fh)                                                        //~v58JR~
+//    fclose(fh);                                                  //~v58JR~
+//  if (fh2)                                                       //~v58JR~
+//    fclose(fh2);                                                 //~v58JR~
+#else                                                              //~v500I~
+  if (redirectallsw)                                               //~v58FI~
+  {                                                                //~v58FI~
+    if (!(fh=uredirect(3,fpath,fh))) //append mode redirect        //~v57tR~
+        return 4;                                               //~v056I~
+  }                                                                //~v58FI~
+  else                                                             //~v58FI~
+  {                                                                //~v58FI~
+    if (*fpath)                                                    //~v58FI~
+    {                                                              //~v58FI~
+        if (!(fh=uredirect(1,fpath,fh)))                           //~v58FI~
+            return 4;                                              //~v58FI~
+    }                                                              //~v58FI~
+    if (*fpathstde)                                                //~v58FI~
+    {                                                              //~v58FI~
+        if (!(fh2=uredirect(2,fpathstde,fh2)))                     //~v58PR~
+        {                                                          //~vbyvI~
+            resetRedirect(redirectallsw,fpath,fpathstde,fh,fh2);   //~vbyvI~
+            return 4;                                              //~v58FI~
+        }                                                          //~vbyvI~
+    }                                                              //~v58FI~
+  }                                                                //~v58FI~
+#endif                                                             //~v500I~
+    if (rc=dcmdwkdiredit(Pcmd,&repcmd),rc)                      //~v05xR~
+    {                                                              //~vbyvI~
+        resetRedirect(redirectallsw,fpath,fpathstde,fh,fh2);       //~vbyvI~
+        return 4;                                               //~v05xR~
+    }                                                              //~vbyvI~
+    if (rc=dcmdscrfnmedit(DCSDE_FREEINPUT*(Pcmd!=repcmd),Ppcw,repcmd,&repcmd),rc)//~v77yR~
+    {                                                              //~vbyvI~
+        resetRedirect(redirectallsw,fpath,fpathstde,fh,fh2);       //~vbyvI~
+        return rc;                                                 //~v77yR~
+    }                                                              //~vbyvI~
+#ifdef ARMXXE                                                      //~vbyhI~
+//  if (Gdcmdtempf & GDCMDTEMPF_COPY2TEMP) // 0x4000        //process on temp file copyed from arm shared storage file//~vbyhI~//~vbyiR~
+//    if (isSupportSharedStorage(repcmd))                            //~vbyiI~//~vbyxR~
+        if (rc=dcmdscrfnmeditDoc(DCSDE_FREEINPUT*(Pcmd!=repcmd),Ppcw,repcmd,&repcmd),rc)//~vbyhI~
+        {                                                          //~vbyvI~
+            resetRedirect(redirectallsw,fpath,fpathstde,fh,fh2);   //~vbyvI~
+            return rc;                                             //~vbyhI~
+        }                                                          //~vbyvI~
+#endif                                                             //~vbyhI~
+#ifdef WXE                                                         //~v500I~
+    repcmd2=repcmd;                                                //~v500I~
+//  rc=dcmdeditredirect(&repcmd2,fpath);                           //~v58CR~
+    rc=dcmdeditredirect(Pflag,&repcmd2,fpath,fpathstde);           //~v58HR~
+    if (repcmd!=Pcmd)   //replaced                                 //~v500I~
+        ufree(repcmd);                                             //~v500I~
+    if (rc)                                                        //~v500I~
+    {                                                              //~vbyvI~
+        resetRedirect(redirectallsw,fpath,fpathstde,fh,fh2);       //~vbyvI~
+        return 4;                                                  //~v500I~
+    }                                                              //~vbyvI~
+    repcmd=repcmd2;                                                //~v500I~
+#endif                                                             //~v500I~
+#ifdef W32UNICODE                                                  //~vavMI~
+  if (Scmdbyspawn)                                                 //~vavMR~
+  {                                                                //~vavMI~
+    crc=rc=dcmd_spawn_redirected(0,repcmd);//spawn under redirected//~vavMI~
+  }                                                                //~vavMI~
+  else                                                             //~vavMI~
+#endif                                                             //~vavMI~
+  {                                                                //~vGXEEI~
+    //argv-based exec only - dcmdprintexec() exists specifically so   //~vGXEEI~
+    //nothing reachable from the print-command chain (a .ini-configured//~vGXEEI~
+    //template with the typed print operand substituted in) ever      //~vGXEEI~
+    //flows into a shell; see dcmdsystemcall() for the shared,        //~vGXEEI~
+    //shell-based variant used by every other caller.                //~vGXEEI~
+    UCHAR **printargv;                                              //~vGXEEI~
+    int printargc;                                                  //~vGXEEI~
+    if (uparsev((UCHAR*)repcmd,&printargv,&printargc,0,0) || !printargc)//~vGXEEI~
+        crc=rc=-1;                                                   //~vGXEEI~
+    else                                                             //~vGXEEI~
+    {                                                                //~vGXEEI~
+        crc=rc=(int)uspawnvp(P_WAIT,(char*)printargv[0],(char**)printargv);//~vGXEEI~
+        ufree(printargv);                                            //~vGXEEI~
+    }                                                                //~vGXEEI~
+  }                                                                //~vGXEEI~
+#ifdef DOS                                                         //~v09tI~
+#else                                                              //~v09tI~
+    #ifdef W32                                                     //~v09tI~
+    #else       //os/2                                             //~v09tI~
+        kbdreinit();                                               //~v09tR~
+    #endif                                                         //~v09tI~
+#endif                                                             //~v09tI~
+    if (repcmd!=Pcmd)   //replaced                              //~v05aI~
+        ufree(repcmd);                                          //~v05aI~
+    if (rc!=-1)                                                 //~v056I~
+    {                                                           //~v056I~
+        if (rc==255)                                                  //~v06AR~
+            rc=0;                                                     //~v06AR~
+        actsw=1;                                                //~v05xR~
+    }                                                           //~v056I~
+    else                                                        //~v056I~
+        rc=8;   //-1 mean quit                                  //~v056I~
+#ifdef WXE                                                         //~v500I~
+#else                                                              //~v500I~
+  if (redirectallsw)                                               //~v58FI~
+  {                                                                //~v58FI~
+    if (uredirectrestore(3))                                    //~v056I~
+        rc=4;                                                   //~v056I~
+  }                                                                //~v58FI~
+  else                                                             //~v58FI~
+  {                                                                //~v58FI~
+    if (*fpath)                                                    //~v58FI~
+        if (uredirectrestore(1))                                   //~v58FI~
+            return 4;                                              //~v58FI~
+    if (*fpathstde)                                                //~v58FI~
+        if (uredirectrestore(2))                                   //~v58FI~
+            return 4;                                              //~v58FI~
+  }                                                                //~v58FI~
+//  if (actsw)                                                     //~v58GR~
+//      if (Ppcw->UCWmenuopt==PANMOCMD) //cmd pannel               //~v58GR~
+//          fputs("\n",fh);                                        //~v58GR~
+  if (fh)                                                          //~v58FI~
+    fclose(fh);                                                 //~v056I~
+  if (fh2)                                                         //~v58FI~
+    fclose(fh2);                                                   //~v58FI~
+#endif                                                             //~v500I~
+    if (actsw)                                                  //~v056I~
+    {                                                              //~v53VI~
+        if (Ppcw->UCWmenuopt==PANMOCMD) //not cmd pannel              //~v06nI~
+        {                                                          //~v071I~
+            logcmd=Pcmd;                                           //~v58HI~
+            dcmdeditredirect(Pflag,&logcmd,Pstdofnm,Pstdefnm);     //~v58HI~
+//          rc+=dcmdappendso(Ppcw,sofname,Pcmd);                   //~v58HR~
+            rc+=dcmdappendso(Ppcw,sofname,logcmd);                 //~v58HI~
+            if (Ppcw->UCWsplitid)   //0:first,1:second screen      //~v071I~
+                UCBITON(((PUSCRD)scrgetcw(1)->UCWpsd)->USDflag2,USDF2DRAW);//draw hdr//~v071I~
+            ufree(logcmd);                                         //~v58HI~
+        }                                                          //~v071I~
+        else                                                          //~v06nI~
+            rc+=dcmdsolast(sofname,fpath,crc);//from stdout        //~v58MR~
+    }                                                              //~v53VI~
+    IFDEF_WINCON(dcmdrestoreconsolemode(0));                       //~v781I~
+    scrcsrtyperestore();                                           //~v09lR~
+//  if (rc==1)                                                     //~v648R~
+//      rc=4;   //bell req                                         //~v648R~
+#ifdef UNX                                                         //~v21fI~
+    dcmdfresetlock2();                                             //~v21fR~
+#endif                                                             //~v21fI~
+    return rc;                                                  //~v056I~
+}//dcmdprintexec                                               //~v056I~

@@ -1,10 +1,11 @@
-//*CID://+vbs7R~:                             update#=  315;       //+vbs7R~
+//*CID://+vbG4R~:                             update#=  324;       //~vbG4R~
 //************************************************************* //~5820I~
 //*xedlcmd3.c                                                   //~5820I~
 //* each dir line cmd process                                   //~5820I~
 //* delete(d)/rename(r)/attrib(a)/print(p)/xcopy(c)/xmove(m)    //~v05jR~
 //* deleteforcereadonly(/) deletenoundel(z) deletenoundelreadonly(0)//~v05YR~
 //************************************************************* //~5820I~
+//vbG4:261013 githubPatch#2:                                       //~vbG4I~
 //vbs7:201028 Debian10 compiler warning -Wformat-overflow          //~vbs7I~
 //vb7g:170114 (Win)longname support(expand buffsz)                 //~vb7gI~
 //vb7e:170108 FTP crash by longname                                //~vb7eI~
@@ -698,6 +699,7 @@ int dlcmdcopymove(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy)//~v05jR~
     	ufree(cparm);                                           //~v05GM~
     	return 4;                                               //~v05GM~
 	}                                                           //~v05GM~
+    UTRACER("dhname=%s",dhname);                                   //~vbG4I~
 //  pathlen=PATHLEN(pc);                                        //~v05OR~
     if (Pplc->UDLCcmd=='U')	//undo rename,called from dlcmdundel//~v05NM~
     {                                                           //~v05NI~
@@ -968,6 +970,7 @@ int dlcmdcopymove(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy)//~v05jR~
 		dirsetflderr(Ppcw,plh,PANL310RENAME);//reverse err fld  //~v042I~
 	}                                                           //~v042I~
     ufree(cparm);                                               //~v042I~
+    UTRACER("exit rc=%d",rc);                                      //+vbG4I~
     return rc;                                                  //~v042I~
 }//dlcmdcopymove                                                //~v05jR~
 #ifdef FTPSUPP                                                     //~v717I~
@@ -1133,14 +1136,14 @@ int dlcmdattrib(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy) //~5906R~
     else                                                           //~v59fI~
 //#endif                                                             //~v59fI~//~vac2R~
     {                                                              //~vbz2I~
-//#ifdef ARMXXE                                                      //~vbz2I~//+vbs7R~
-//        if (IS_DOCPATH(fullpathname))                              //~vbz2I~//+vbs7R~
-//        {                                                          //~vbz2I~//+vbs7R~
-//            UCHAR  realPath[_MAX_PATH];                            //~vbz2I~//+vbs7R~
-//            if (getParmRealPath(fullpathname,realPath)==0)         //~vbz2I~//+vbs7R~
-//                strcpy(fullpathname,realPath);                     //~vbz2I~//+vbs7R~
-//        }                                                          //~vbz2I~//+vbs7R~
-//#endif                                                             //~vbz2I~//+vbs7R~
+//#ifdef ARMXXE                                                      //~vbz2I~//~vbs7R~
+//        if (IS_DOCPATH(fullpathname))                              //~vbz2I~//~vbs7R~
+//        {                                                          //~vbz2I~//~vbs7R~
+//            UCHAR  realPath[_MAX_PATH];                            //~vbz2I~//~vbs7R~
+//            if (getParmRealPath(fullpathname,realPath)==0)         //~vbz2I~//~vbs7R~
+//                strcpy(fullpathname,realPath);                     //~vbz2I~//~vbs7R~
+//        }                                                          //~vbz2I~//~vbs7R~
+//#endif                                                             //~vbz2I~//~vbs7R~
 		rc=dcmdattrchng(fullpathname,attron,attroff,&attrout);     //~v59fI~
     }                                                              //~vbz2I~
 #ifdef FTPSUPP                                                     //~v72pI~
@@ -1229,6 +1232,7 @@ int dlcmdprint(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy)  //~v051I~
     PUFILEH pfh;                                                   //~v53ZR~
 #endif                                                             //~v53ZR~
 //*******************                                           //~v051I~
+    UTRACEP("%s:Gprintcmd=%s\n",UTT,Gprintcmd);                    //~vbG4R~
     plh=Pplc->UDLCplh;                                          //~v05rI~
 #ifdef FTPSUPP                                                     //~v59hI~
     pfh=UGETPFH(plh);                                              //~v58NI~
@@ -1509,7 +1513,8 @@ int dlcmdappendwildcard(int Popt,PUFILEH Ppfh,PUDIRLH Ppdh,char *Pfullpathname,i
 #endif                                                             //~v71oR~
 //          strcat(Pfullpathname,Ppdh->UDHrenamesv);               //~v71oR~//~va00R~
 //          strcat(Pfullpathname,PDH_UDHrenamesv(Ppdh));           //~va00M~//~vb7cR~
-            strcat(wkfpath,PDH_UDHrenamesv(Ppdh));                 //~vb7cI~
+//          strcat(wkfpath,PDH_UDHrenamesv(Ppdh));                 //~vb7cI~//~vbG4R~
+            Ustrncat(wkfpath,PDH_UDHrenamesv(Ppdh),sizeof(wkfpath));//~vbG4R~
     }                                                              //~v71oR~
     else                                                           //~v71oR~
 #ifdef FTPSUPP                                                     //~v71oR~

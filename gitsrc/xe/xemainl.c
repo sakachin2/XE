@@ -1,9 +1,10 @@
-//*CID://+vbs5R~:                             update#=   97;       //+vbs5R~
+//*CID://+vbGcR~:                             update#=  103;       //~vbGcR~
 //*************************************************************
 //*xemainl.c                                                       //~0924R~
 //*	linux xe main                                                  //~0924R~
 //*************************************************************
-//vbs5:201023 help more for --7(backspace and del)                 //+vbs5I~
+//vbGc:261023 add option --t to trace to utrace.out while ukbd initializing-->aboundan -d01 cover it//+vbGcI~
+//vbs5:201023 help more for --7(backspace and del)                 //~vbs5I~
 //vb30:160411 (LNX)Compiler warning                                //~vb30I~
 //vang:131214 NOSCO option(ignore puTTY:SCO Esc string)            //~vangI~
 //va70:000701 LP64 option support                                  //~va70I~
@@ -92,7 +93,7 @@ void helpmsg(void)                                                 //~v19ZI~
 #ifdef UNX                                                         //~v51YI~
 	printf(" --7  : force assign 0x7f to BackSpace,Delete or Char 0x'7f'.\n");//~v51RR~
 #ifdef LNX                                                         //~v51YI~
-	printf("        B:Backspace, D:Delete, C:character input.\n"); //+vbs5I~
+	printf("        B:Backspace, D:Delete, C:character input.\n"); //~vbs5I~
 	printf("        default is by terminfo.\n");                   //~v51RI~
 #else                                                              //~v51YI~
 	printf("        default is by BS for AIX.\n");                 //~v51YI~
@@ -144,6 +145,8 @@ void helpmsg(void)                                                 //~v19ZI~
 //  printf(" --x  : execution on xterm under X.\n");               //~v482R~
 //    printf(" --x  : execution under X.(default for aixterm).\n");//~v526R~
     printf(" --x  : force not TeraTerm keymap even if TERM==vt100.\n");//~v53HI~
+#else                                                              //~vbGcI~
+//    printf(" --t  : trace output to utrace.out while initializing keyboard mapping.c\n");//~vbGcR~
 #endif                                                             //~v403I~
 //    printf("   fxx: free Func-key in combination with alt-key.\n");//~v20bR~
 //    printf("        by up to 2 digit,F1 to Fxx is free; ex) -f6.\n");//~v20bR~
@@ -418,6 +421,11 @@ int main(int argc,char **argp)
                 opt&=~UKBDL_TNTT; 	//reset teraterm               //~v53HI~
                 opt|=UKBDL_TNLNX;   //set linux                    //~v53HI~
                 break;                                             //~v53HI~
+#else                                                              //~vbGcI~
+//            case 'T':                                            //~vbGcR~
+//            case 't':                                            //~vbGcR~
+//                opt|=UKBDL_UTRACE;                               //~vbGcR~
+//                break;                                           //~vbGcR~
 #endif                                                             //~v403I~
             default:                                               //~v19JI~
             	printf("parm err(%c)\n",*pc);                      //~v19ZR~

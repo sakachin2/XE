@@ -1,4 +1,4 @@
-UTF8 encoding * CID:||+130ER~:  2025/12/14  v130D            update#=  781;||+130ER~
+UTF8 encoding * CID:||+v@@@R~:  2025/12/14  v130D            update#=  796;||~130ER~||~v@@@R~
 ************************************************************************
 (Index)
     (0).Introduction.
@@ -2381,6 +2381,7 @@ Vertical Hex display(YZ)\x1ebc930 =E(24-10-12 10:56)----------------------------
                  srctest1 d:\eclipse-workspace\testproject1\src\com\debug\test||~v129R~
                "e sp:srctest1" command is replaced by                 ||~v129R~
                "e d:\eclipse-workspace\testproject1\src\com\debug\test".||~v129R~
+       -The Android version of Axe supports to access Document Folder. (See the SP command.)||~v@@@I~
                                                                       ||~v129R~
                                                                       ||~v124R~
    .SyntaxHighlight.                                                  ||~v124R~
@@ -4744,13 +4745,6 @@ sample)
 
    .Use of other applications such as Excel/OpenOffice.
 
-      "#" dirlist line command is used to execute the file with
-      parameters specified in the rename field.
-
-      "%" dirlist line command is used to pass the file name to
-      the application specified in the rename field with
-      other parameters.
-      "%" lcmd is a way of word replacing at once for all file in the directory.||~v124R~
 
 #if defined(WIN) || defined(XXE)
 
@@ -4774,6 +4768,11 @@ sample)
   #endif
 
 #endif
+      Other commands for executing a shell/binary from the directory list is asfollowings.||~v@@@I~
+          "#" : Executes the file on that line, with parameters specified in the "rename" field. ||~@@@@I~||~v@@@I~
+          "&" : An asynchronous version of "#".                                     ||~@@@@I~||~v@@@I~
+          "%" : Executes the shell/binary specified in the "rename" field, using the filename on that line as a parameter.||~@@@@I~||~v@@@I~
+          "$" : An asynchronous version of "%".                       ||~v@@@I~
 
    .kick xe from VisualC++.
       /Lnn on xe cmd line parameter is to jump to the line nn just
@@ -4828,13 +4827,34 @@ sample)
         default values are S+C+F1/F2/F3                               ||~v29tR~
                                                                       ||~127ER~
       Shortcut-Key:                                                   ||~127ER~
+        "Alt+a" put the string to the cursor position.                ||~v@@@I~
+        e.g) Alt+a then type '0', the string of "sc,0" are put on the cursor position.||~v@@@I~
+        %1,%2,... parameter are replace by the words on command input line.||~v@@@I~
+        If cursor in on the command input line, next Enter-key execute the string.||~v@@@I~
         "Alt+q" shows assigned string on header line for confirmation.||~127ER~
-        And next hit the same key(e.g. "A+q","0","0") will put string at the cursor position. ||~127ER~||~v128R~||~v29tR~
-        "Alt+a" on command input line, put string on command input line||~127ER~
-        for execution by next Enter-key.                              ||~127ER~
-        It is also possible to receive parameters from the command input line using %1 %2 ....||~v29tR~
-        End-of-line comments follow "#".                              ||~v29tR~
+        And next hit the same key(e.g. "A+q","0","0") will put the string at the cursor position.||~v@@@R~
+        Comment string are allowed after '#' at end of the line.      ||~v@@@R~
+        As for executing commands, the "Alias-cmd" the next can also be used for similar purposes.||~v@@@R~
+        But since you can also enter input directly into the file-editing panel,||~v@@@I~
+        this feature can be used to put characters that cannot be typed via an IME.||~v@@@I~
+        Such characters are specified using UTF-8 codes (e.g., `e38182`).||~v@@@I~
+        You can enter them by switching to hexadecimal display mode via the `Hex` command,||~v@@@I~
+        or alternatively, create a `CPU8` file, display it using `CPLC`, and copy the relevant lines.||~v@@@I~
                                                                       ||~127ER~
+			0096|sc,t   :縺ゅ＞2  ﾃ▪_                               ||~v@@@I~
+    			|76272223e88e88322c8_                                 ||~v@@@I~
+    			|33c4000a31231420032_                                 ||~v@@@I~
+                                                                      ||~v@@@I~
+        The =A panel cannot display UTF-8 characters, please press Alt+q to check the content shown on the top line.||~v@@@I~
+        When UTF-8 characters and regional-language characters are adjacent,||~v@@@I~
+        it is safer to insert an ASCII character between them.        ||~v@@@I~
+                                                                      ||~v@@@I~
+        You can also enter Unicode characters using \uxxxx format.    ||~v@@@I~
+                                                                      ||~v@@@I~
+			0091|sc,o   :\u3042 \u00a1\u00b2                          ||~v@@@I~
+                                                                      ||~v@@@I~
+        Use Alt+q to check it.                                        ||+v@@@R~
+                                                                      ||~v@@@I~
       Alias-cmd:                                                      ||~127ER~
         3byte command verb and command string defines user command.   ||~127ER~
         e.g. ac1 e %1;c word1 word2 all;end                            ||~127ER~||~v128R~
@@ -4884,6 +4904,7 @@ sample)
       ENT command is to be followed after KEY command.                ||~127ER~
         e.g. pos 3,1;key d3;ent;                                       ||~127ER~||~v128R~
              pos 10,hsp;=6;grep %1 *.c;                                ||~127ER~||~v128R~
+             i word1 last;pos -0 -1; i word1 -                        ||~v@@@I~
                                                                       ||~127ER~
       In addition to these, EXE command supports commands execution, on xe,||~127ER~
       scripted in the file currently opened or on the disk.           ||~127ER~
@@ -4902,7 +4923,7 @@ sample)
       (!:power;<,>:shift,^:X-or).Time data can be calculated.
       XBC support double word(8 byte) or decimal fraction.
       Timestamp(elapsed seconds from 1970) is converted to date and time.
-      It also supports millisecond-level elapsed time on smartphones and 8 byte TOD on mainframes.||+130ER~
+      It also supports millisecond-level elapsed time on smartphones and 8 byte TOD on mainframes.||~130ER~
 
    .Parenthesis, #if, "/*" comment and XML tag pair search            ||~v129R~
       C has 3 parenthesis notation (,[ and {.
@@ -6358,10 +6379,12 @@ col |....+....1....+....2....+....3....+....4....+....5....+....6....+....7..
      t  :text mode is forced. Browse or Edit is by menu option        
      1  :Binary mode Browse.
      2  :Binary mode Edit.
+     3  :Binary mode, Browse or Edit depends on the panel was opened by =1 or =2.                ||~130EI~||~v@@@R~
+     8  :Browse/Edit with /F80 option depending =1 or =2.                                ||~130EI~||~v@@@R~
      !  :pass to application associated by ext name.
      d  :delete this entry.
-     " ":(space) set simple edit/browse cmd to the cmd input line.
-         (previous cmd variation and parameter are ignored)           
+     ↵  :(enter key) set edit/browse cmd to the cmd input line WITH option parameter||~130EI~
+     ␣ :(space) set edit/browse cmd to the cmd input line WITHOUT option parameter||~130ER~
                                                                       
 ********************                                                  
 *(C) EDIT/BROWSE   *
@@ -7270,6 +7293,7 @@ by screen expansion)
         CV   {b2s|s2b|b2e|e2b|b2a|a2b} [CRLF|ANK] [CP290|CP1027|KANA-EXT|ENG-EXT]||~v125R~||~v125R~
               [JIS78] [-S[a|d|r|m|s]|-SBCS] ['err-rep-char']          ||~v125R~
         CV   {K2L|L2K}
+        CV   {R2S|S2R}                                                ||~v@@@I~
         CV    x2c [EBC] [i[-m[:{n|max|rep}]]] [mult | -H[pre][XXpost]]||~v30CI~
                   [CRLF|ANK] [CP290|CP1027|KANA-EXT|ENG-EXT] [JIS78] [-S[bcs|a|d|r]||~v125R~
         CV   {M2B|B2M} [CP290|CP1027|KANA-EXT|ENG-EXT] ['err-rep-char']||~v125R~
@@ -7300,7 +7324,7 @@ by screen expansion)
                      to the source code.                              ||~v124R~
                                                                       ||~v124R~
 #endif                                                                ||~v124R~
-            u2f/f2u: UCS2 <--> UTF8. On Windows, this is equivalent to UTF16 <--> UTF8.||+130ER~
+            u2f/f2u: UCS2 <--> UTF8. On Windows, this is equivalent to UTF16 <--> UTF8.||~130ER~
             b2s/s2b :IBM-EBCDIC<-->SJIS(Japanese DBCS conversion).
             b2e/e2b :IBM-EBCDIC<-->EUC-JP conversion.                 ||~v130R~
             b2a/a2b :IBM-EBCDIC<-->ASCII SBCS(SO/SI(0x0e/0x0f) is ignored).
@@ -7310,6 +7334,12 @@ by screen expansion)
                      lowercase letter.
                      k2L:re-conv by CP1027 the result of CP290
                      L2k:re-conv by CP290  the result of CP1027
+            r2s/s2r :URL Decoding(r2s)/Encoding(s2r)                  ||~v@@@I~
+                     Encoding follows RFC 3986: all characters except alphanumeric characters and next 4 chars.||~v@@@I~
+                     are represented using '%' notation.              ||~v@@@I~
+                     '-' (0x2d: hyphen), '.' (0x2e: period), '~' (0x7e: tilde), and '_' (0x5f: underscore)||~v@@@I~
+                     If the content includes UTF-8 encoded characters,||~v@@@I~
+                     please save the file and then reopen it using the 'CPU8' option.||~v@@@I~
             x2c     :convert hex notation string to char(ignore space).
                                                                       ||~v30CI~
               (e.g.1)                                                 ||~v30CR~
@@ -8422,8 +8452,9 @@ by screen expansion)
                .label:search the line with this label.
                                                                       ||~v30DI~
                insall|repall xxx : Copies the label command to the top of the text line.||~v30DI~
-               e.g.) If xxx is "ok", then for the line with the label ".a",||~v30DI~
-                     "ok.a" is copied/inserted to the top of that line.||~v30DI~
+                 e.g.) If xxx is "ok", then for the line with the label ".a",||~v30DI~||~v@@@R~
+                       "ok.a" is copied/inserted to the top of that line.||~v30DI~||~v@@@R~
+               This is intended for use in tagging specific lines when analyzing a large volume of trace files.||~v@@@I~
 
         LOCate  {filename|timestamp|filesize}
 
@@ -9220,25 +9251,19 @@ by screen expansion)
                  cd sp:ecdir                                          ||~v129R~
                                                                       ||~v29WR~
 #ifdef Axe (Android版)                                                ||~v29WR~
-                                                                      ||~v29WR~
-           If you specify "//" for sp-name, you can access the folders on Shared storage.||~v29WR~
-           "sp add //" will display a android dialog,                 ||~v29WR~
-           When you press "Use this folder", the specified folder is registered in the definition file (::xe.shortpath).||~v29WR~
-           After that, you can access files in that folder like as "e //folder name".||~v29WR~
-           In that dialog you can also create a new folder,           ||~v29WR~
-           for example, if you create a folder named "Axe" and press "Use this folder",||~v29WR~
-           "e //Axe" displays the directory list.                     ||~v29WR~
-           Android 11 or later.                                       ||~v29WR~
-             On Android 11 or later, you can set permission of access "All files" or "Media only" in Shared storage.||~v29WR~
-             Please answer which permission setting you want in the dialog that appears immediately after installing this App.||~v29WR~
-             Even if you did not select "All files" here, it can be changed from the menu, "Settings", "Android related".||~v29WR~
-             If you select "all files",                               ||~v29WR~
-               As the path name of the Shared storage is displayed in the "Android related" dialog||~v29WR~
-               you can also use the pathname directly.                ||~v29WR~
-               If the /sdcard pathname whown in the dialog is the same as the Shared storage pathname||~v29WR~
-               /sdcard is also available as pathname.                 ||~v29WR~
-               You can also use short names for parameters of command line tools such as grep, xfg on the =6 screen.||~v29WR~
-               e.g) "gre findWord //Axe/*.txt".                       ||~v29WR~
+           Documents folder can be used as external storage on Android 11 (API level 30) and later.||~v@@@I~
+           Define the Documents folder.                               ||~v@@@I~
+             sp add //                                                ||~v@@@I~
+           This will display a android dialog Picker.                 ||~v29WR~||~v@@@R~
+           On this dialog, after create a new folder or select an existing one,||~v@@@I~
+           press "Use this folder."                                   ||+v@@@R~
+           As for the confirmation...                                 ||~v@@@I~
+               sp edit                                                ||~v@@@I~
+           For example, if you specify the folder "Axe",              ||~v@@@I~
+           you will find the following line.                          ||~v@@@I~
+               //Axe //Axe:content://com.android.externalstorage.documents/tree/primary%3AAxe||~v@@@I~
+           To open this folder,                                       ||~v@@@I~
+               e //Axe                                                ||~v@@@I~
                                                                       ||~v29WR~
 #endif Axe (Android版)                                                ||~v29WR~
                                                                       ||~v129R~
@@ -9641,47 +9666,29 @@ by screen expansion)
 
    = Submit file.
 
-        SUBmit  [* | ** | file-name [*] ] [ [**] parms,...]
+        SUBmit  [* | ** | file-name ] [ ** parms,...]                 ||~v@@@R~
                         [<input-redirect-file-name] [>output-redirect-file-name]
 
-            -Specify filename to submit file other than currently editing.
-             If PATH environment variable is not properly setup,it should be||~v124R~
-             contain path information. *\ , ^*\ , :: is available in these case.
-
-            -The 1st "*" parameter means the file currently editing is executed,||~v124R~
-             use when parms is also required.
-             If no additional parm required enter "SUB" simply.
-             For TSO file,"SUB" execute the JCL file on the remote system.
-             "**" means execution of original file regardless of update
-             status of the current file.
-             e.g. "SUB ** p1".                                        ||~v128R~
-
-            -The 2nd "*" parameter means the file currently editing is passed to||~v124R~
-             the 1st parameter file.("*" is replaced by the file name).
-             To pass the character "*",enclose it by quotation.
-             When the opened file is updated,the contents are saved to a temporary file,
-             then the temporary file name is passed to the 1st operand file.
-             This is convenient in the case of repeated submit with a little update
-             and finally cancel update.                               
-             e.g. "SUB subtool *".                                    ||~v128R~
-             To pass the original filename use "**" as parameter.
-             e.g. "SUB subtool * **"                                  ||~v128R~
-             To pass "**" itself enclose it by quotation.
-
-            -If the file is (member of) remote TSO dataset,parameters except filename||~v124R~
-             is ignored.                                              ||~v124R~
-             Enter "SUB" on the panel the file opened.                ||~v124R~
-             Or on any panel, enter "SUB filename".                   ||~v124R~
-             Filename format is dest:'DSN(MEMB)'.                     ||~v124R~
-             If the opened file is updated,the contents are send to TSO dataset,||~v124R~
-             'XE3270.TEMP.SUBMIT' as default, the TSO SUBMIT cmd is issued.||~v124R~
-             Allocate this Sequential Dataset beforehand.             ||~v124R~
-             Or you can specify other Dataset(Member) by SUBMITWORK= statement on ::xe3270cfg||~v124R~
-                                                                      ||~v124R~
-            -To protect HUNG by stdin input wait issued by submitted file,
-             there are some case "<NUL" ("</dev/null under UNX) is appended as default
-             when input redirect is not specified.                    ||~v124R~
-             Those cases are output redirect is specified or SUB on =6 screen etc.
+            - The first parameter is the filename to be executed.     ||~v@@@I~
+              You can use symbols such as `*`, `^*`, or `::`.         ||~v@@@I~
+              Use `*` when you want to execute the file currently being edited,||~v@@@I~
+              this is appropriate if the file requires parameters.    ||~v@@@I~
+              If no parameters are needed, you can simply use `SUB`.  ||~v@@@I~
+              `**` means that the original file is executed,          ||~v@@@I~
+              regardless of whether the file currently being edited has been modified.||~v@@@I~
+              `*` is useful when you want to perform iterative `SUB` operations||~v@@@I~
+              based on partial modifications, without altering the original file itself.||~v@@@I~
+                Example: `SUB *`                                      ||~v@@@I~
+              To execute the original file as it exists on the disk.  ||~v@@@I~
+                `SUB **`                                              ||+v@@@R~
+                                                                      ||~v@@@I~
+            - The 2n parameters and followings are those passed to the executable||~v@@@I~
+              represented as `%n` (on Windows) or `$n` (on Linux).    ||~v@@@I~
+              '**' means the filename itself currently opened,        ||~v@@@I~
+              If that is parameter itself enclose it by quotation marks—`"**"`.||~v@@@I~
+                                                                      ||~v@@@I~
+            - To use standard input/output redirection,               ||~v@@@I~
+                "SUB ** <stdin-file >stdout-file                      ||~v@@@I~
 
    = Swap active screen.
 
@@ -9774,36 +9781,36 @@ by screen expansion)
 
               opd1/2/3:[type]{column1-column2|constant-value} or [type]:fieldno
                   type:data type.
-                       d:decimal, x:hexadecimal, o:octal, t:time      ||+130ER~
-                         Time should be by the fmt of hhmmss,hh:mm:ss or hh.mm.ss.||+130ER~
-                         If type missing,it is assumed as time when fmt is||+130ER~
-                         hh:mm:ss or hh.mm.ss,else it is assumed as decimal.||+130ER~
-                       z:comma separated decimal string               ||+130ER~
-                       L:Timestamp in seconds                         ||+130ER~
-                       M:Timestamp in milliseconds                    ||+130ER~
-                         L/M are used when converting to clock time.  ||+130ER~
-                         Specifying 64-bit mode using ... results will fail.||+130ER~
-                         e.g.)                                        ||+130ER~
-							tc 40-70=m10-25                           ||+130ER~
-                                40-70=l10-25:total 3, err=1, dataovf=0.---------------------------------------||+130ER~
-                                ===>                                  ||+130ER~
-                                col |....+....1....+....2....+....3....+....4....+....5....+....6....+....7...||+130ER~
-                                ****|*L*t**l*** TOP OF FILE *******Lig:OFF ***********************************||+130ER~
-                                0001*           x00..19070051              _||+130ER~
-                                0002*           19070051                                1983/04/23-04:53:53_||+130ER~
-                                0003*           19f7bf51717                         2042/09/18-00:01:03.037_||+130ER~
-                                ****|*L*t**l*** END OF FILE *******Lig:OFF ***********************************||+130ER~
-                                                                      ||+130ER~
-							tc 40-70=m10-25                           ||+130ER~
-                                40-70=m10-25:total 3, err=1, dataovf=0.---------------------------------------||+130ER~
-                                ===>                                  ||+130ER~
-                                col |....+....1....+....2....+....3....+....4....+....5....+....6....+....7...||+130ER~
-                                ****|*L*t**l*** TOP OF FILE *******Lig:OFF ***********************************||+130ER~
-                                0001*           x00..19070051              _||+130ER~
-                                0002*           19070051                            1970/01/06-05:38:09.233_||+130ER~
-                                0003*           19f7bf51717                         2026/07/20-04:58:07.639_||+130ER~
-                                ****|*L*t**l*** END OF FILE *******Lig:OFF ***********************************||+130ER~
-                                                                      ||+130ER~
+                       d:decimal, x:hexadecimal, o:octal, t:time      ||~130ER~
+                         Time should be by the fmt of hhmmss,hh:mm:ss or hh.mm.ss.||~130ER~
+                         If type missing,it is assumed as time when fmt is||~130ER~
+                         hh:mm:ss or hh.mm.ss,else it is assumed as decimal.||~130ER~
+                       z:comma separated decimal string               ||~130ER~
+                       L:Timestamp in seconds                         ||~130ER~
+                       M:Timestamp in milliseconds                    ||~130ER~
+                         L/M are used when converting to clock time.  ||~130ER~
+                         Specifying 64-bit mode using ... results will fail.||~130ER~
+                         e.g.)                                        ||~130ER~
+							tc 40-70=m10-25                           ||~130ER~
+                                40-70=l10-25:total 3, err=1, dataovf=0.---------------------------------------||~130ER~
+                                ===>                                  ||~130ER~
+                                col |....+....1....+....2....+....3....+....4....+....5....+....6....+....7...||~130ER~
+                                ****|*L*t**l*** TOP OF FILE *******Lig:OFF ***********************************||~130ER~
+                                0001*           x00..19070051              _||~130ER~
+                                0002*           19070051                                1983/04/23-04:53:53_||~130ER~
+                                0003*           19f7bf51717                         2042/09/18-00:01:03.037_||~130ER~
+                                ****|*L*t**l*** END OF FILE *******Lig:OFF ***********************************||~130ER~
+                                                                      ||~130ER~
+							tc 40-70=m10-25                           ||~130ER~
+                                40-70=m10-25:total 3, err=1, dataovf=0.---------------------------------------||~130ER~
+                                ===>                                  ||~130ER~
+                                col |....+....1....+....2....+....3....+....4....+....5....+....6....+....7...||~130ER~
+                                ****|*L*t**l*** TOP OF FILE *******Lig:OFF ***********************************||~130ER~
+                                0001*           x00..19070051              _||~130ER~
+                                0002*           19070051                            1970/01/06-05:38:09.233_||~130ER~
+                                0003*           19f7bf51717                         2026/07/20-04:58:07.639_||~130ER~
+                                ****|*L*t**l*** END OF FILE *******Lig:OFF ***********************************||~130ER~
+                                                                      ||~130ER~
                   column1/2:Start/End column of table data on file.
                             Decimal fraction data is avail for type=t/d.
                             constant-value is avail for opd2 only.
@@ -9877,8 +9884,8 @@ by screen expansion)
                          To set 0 for true and 1 for false,use FT option.
                       /conv type:O:octal, X:hex, T:Clock, D:decimal,
                                  Z:FMT(comma separated)decimal,       
-                                 U:unsigned D, UZ:unsigned Z,         ||+130ER~
-                                 L: Timestamp in seconds --> Clock    ||+130ER~
+                                 U:unsigned D, UZ:unsigned Z,         ||~130ER~
+                                 L: Timestamp in seconds --> Clock    ||~130ER~
                       FMT:table column alignment by space delimiter.
                           R :Right justified. Default unless attended to fieldNo.
                           L :left  justified.
@@ -10581,10 +10588,10 @@ by screen expansion)
                For double word, concatenate 2 word hex-decimal by ".."||~v124R~
                like as abcded01..23456789.
                Overflow is ignored when Hex/Octal calc,               ||~v126R~
-               For Hex or Octal values, word overflows are ignored,   ||+130ER~
-               so you will use double word like `0x00..12345678*0x100`.||+130ER~
-               		xbc     x19070051*1000 ==>     c3593c68           ||+130ER~
-               		xbc x00..19070051*1000 ==>x61..c3593c68           ||+130ER~
+               For Hex or Octal values, word overflows are ignored,   ||~130ER~
+               so you will use double word like `0x00..12345678*0x100`.||~130ER~
+               		xbc     x19070051*1000 ==>     c3593c68           ||~130ER~
+               		xbc x00..19070051*1000 ==>x61..c3593c68           ||~130ER~
             -value3..: up to 10 operators except !,<,>,&,|,^ .        ||~v129R~
              operator has no priority, calculated sequentially left to right.||~v129R~
             -operation:  +,-,*,!,/,%,  <,>,|,&,^.
@@ -10603,15 +10610,15 @@ by screen expansion)
                z:decimal by zzz,zz9, uz:unsigned decimal by zzz,zz9,
                t:hh:mm:ss.xxx edit fmt,
                s:translation of UCS-4 unicode and its UCS-2 surrogate.||~v130I~||~v130R~
-                                                                      ||+130ER~
+                                                                      ||~130ER~
                l(lower L):convert to clock from a word(seconds from 1970)
                or double word(Mainframe TOD. In double word bit 51 is 
                unit of micro second).
                When mainframe HOST-TOD is before 2000/01/01,
                it is displayed as elapsed second from 1900/01/01.
-                                                                      ||+130ER~
-               M: Convert smartphone timestamp by milliseconds to date and time||+130ER~
-                                                                      ||+130ER~
+                                                                      ||~130ER~
+               M: Convert smartphone timestamp by milliseconds to date and time||~130ER~
+                                                                      ||~130ER~
                If omitted,hexadecimal for decimal,decimal for octal   
                and hexadecimal and number of second for type=t.
                Result of divide for decimal,precision is 1 up.
@@ -10627,8 +10634,8 @@ by screen expansion)
                xbc 200/3.3*35 v2r         ; xbc 1+2+3+4+5+6+7+8+9+10  ||~v129R~
                xbc 1f468/s  ==> x1f468/s:=d83ddc68                    ||~v130I~||~v130R~
                xbc d83ddc68 ==> xd83ddc68/s:=0001f468                 ||~v130I~||~v130R~
-               xbc 19f7bf51717/M ==> 2026/07/20-04:58:27.639          ||+130ER~
-               xbc 19f7bf51717/L ==> 2042/09/18-00:01:03.037          ||+130ER~
+               xbc 19f7bf51717/M ==> 2026/07/20-04:58:27.639          ||~130ER~
+               xbc 19f7bf51717/L ==> 2042/09/18-00:01:03.037          ||~130ER~
 
         (Command line tool XBC is also packaged in zip file.)
 
@@ -14200,9 +14207,13 @@ by screen expansion)
             #endif                                                    ||~v124I~
                                                                       ||~v124I~
      % (appcmd) / $(appcmdAsync)                                      ||~127DR~
-               :apply command entered in the field of rename field.   ||~127DI~
-                In the cmd string,% is used to specify position of filename
-                parm. Without %,filename is appended to the string.
+               :Execute command entered in the field of rename field with the file/dir name of the line as parameter.   ||~127DI~||~v@@@R~
+                In the cmd string, "%" is used to specify position of filename parm.||~v@@@R~
+                Without %,filename is appended to last of the string. ||~v@@@R~
+                To pass '%' as data parameter, use \%.                ||~v@@@I~
+                e.g.)                                                 ||~v@@@I~
+                	linecmd:% on somefile, rename field:test.sh % parm2||~v@@@I~
+                    ==> execute "test.sh somefile parm2" thru temporally bat/shell script.||~v@@@R~
                 Set delimiter ";" between multiple cmd.               ||~v124R~
                 If ";" is part of parameter specify like as "\;".     ||~v124R~
                 $(Async execution) will be required for Linux not to wait xe's processing.||~127DI~
@@ -14235,10 +14246,18 @@ by screen expansion)
                  parameter may be specified in the rename field.
      & (spawn)  :execute the file asynchronously(not wait termination).
                  parameter may be specified in the rename field.
-     ^ (send)   :Send filename from dir-list to utility panel(3.12/3.14).
-                 According to KeyInpiutMode insert(set to empty line) or
-                 replace(set to the line reversed).                   
-                 See also SendFName function keys(Alt+i/r/d/Up/Down). 
+     ^ (send)   :(1)Send filename from dir-list to utility panel(3.12/3.14).||~v@@@R~
+                    According to KeyInpiutMode insert(set to empty line) or||~v@@@R~
+                    replace(set to the line reversed).                ||~v@@@R~
+                                                                      ||~v@@@I~
+                    SendFName function keys is to manipulate utility panel line.||~v@@@R~
+                      Alt+i: send the filename on the cursor to utility panel with insert mode,||~v@@@R~
+                      Alt+r: replace mode, Alt+d:clear the line,      ||~v@@@R~
+                      Alt+Up-arrow: move cursor on the utility panel upword,||~v@@@R~
+                      Alt+Dpwn-arrow: move downward.                  ||~v@@@R~
+                 (2)copy the file/dir to the dir opened on the othe panel split.||~v@@@R~
+                    XCOPY cmd is set to the cmd line. It will be executed by next Enter key.||~v@@@I~
+                    Subdir is not copyed as default, append -s option to the cmd displayed if you want copy also subdir.||~v@@@I~
 
 ************************************************************************
 (5).DOS command.        ... Description of [Table 5]                  

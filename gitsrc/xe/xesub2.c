@@ -1,7 +1,8 @@
-//*CID://+vb28R~:                             update#=  565;       //~vb28R~
+//*CID://+vbG4R~:                             update#=  566;       //+vbG4R~
 //*************************************************************
 //* xesub2.c
 //*************************************************************    //~va20I~
+//vbG4:261013 githubPatch#2:                                       //+vbG4I~
 //vb28:160116 (BUG)display spilit utf8 by lineattr                 //~vb28I~
 //vafk:120624 Compile on VC10x64 (__LP64 is not defined but _M_X64 and _M_AMD64 and long is 4 byte).  use ULPTR(unsigned __int64/ULONG)//~vafkI~
 //va8w:101209 SPLIT/TFLOW:delete so/si when join dbcs string       //~va8wI~
@@ -183,10 +184,16 @@ int xesub_cleardbcs1(int Popt,UCHAR *Pdata,UCHAR *Pdbcs,int Plen,int Ppos,UCHAR 
         reslen--;
         fullsw=1;
     }
-	for (ii=0;ii<MAX_MBCSLENLC && ii<reslen;ii++,pc++,pcd++)
+//  for (ii=0;ii<MAX_MBCSLENLC && ii<reslen;ii++,pc++,pcd++)       //+vbG4R~
+    for (ii=fullsw;ii<MAX_MBCSLENLC && ii<reslen;ii++,pc++,pcd++)  //+vbG4I~
     {
         if (UDBCSCHK_DBCSNOT1ST(*pcd))
         {
+            if (ctr>=MAX_MBCSLENLC)                                //+vbG4I~
+            {                                                      //+vbG4I~
+		    	UTRACEP("%s:ctr=MAX break ii=%d,ctr=%d,pcd=%02x\n",UTT,ii,ctr,*pcd);//+vbG4I~
+            	break;                                             //+vbG4I~
+            }                                                      //+vbG4I~
 	        ctr++;
             dbcsid=*pcd;
 	        if (!getctrsw)
@@ -211,6 +218,11 @@ int xesub_cleardbcs1(int Popt,UCHAR *Pdata,UCHAR *Pdbcs,int Plen,int Ppos,UCHAR 
         {
             if (!UDBCSCHK_DBCSNOTEND(*pcd))
                 break;
+            if (ctr==MAX_MBCSLENLC)                                //+vbG4I~
+            {                                                      //+vbG4I~
+		    	UTRACEP("%s:ctr=MAX break ii=%d,ctr=%d,pcd=%02x\n",UTT,ii,ctr,*pcd);//+vbG4I~
+            	break;                                             //+vbG4I~
+            }                                                      //+vbG4I~
             ctr++;
             dbcsid=*pcd;
 	        if (!getctrsw)
@@ -323,8 +335,8 @@ int xesub_imupdate(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,PULINEH Pplh,int Ppos,U
         if (Plen>lenv)		//no space to insert                   //~va53R~
         {                                                          //~va53I~
         	chkspacelen=Plen-lenv;                                 //~va53I~
-//          if (offse>chkspacelen && umemspnc(pdata+offse-chkspacelen,' ',chkspacelen)!=(UINT)chkspacelen)//non space is shiftout//~va53R~//+vb28R~
-            if (offse>chkspacelen && umemspnc(pdata+offse-chkspacelen,' ',(UINT)chkspacelen)!=(UINT)chkspacelen)//non space is shiftout//+vb28I~
+//          if (offse>chkspacelen && umemspnc(pdata+offse-chkspacelen,' ',chkspacelen)!=(UINT)chkspacelen)//non space is shiftout//~va53R~//~vb28R~
+            if (offse>chkspacelen && umemspnc(pdata+offse-chkspacelen,' ',(UINT)chkspacelen)!=(UINT)chkspacelen)//non space is shiftout//~vb28I~
                 swovf=1;                                           //~va53I~
         }                                                          //~va53I~
         if (Ppos+Plen>margin)  //no space for data insert          //~va53R~
@@ -378,18 +390,18 @@ int xesub_imupdate(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,PULINEH Pplh,int Ppos,U
 #else                                                              //~va50I~
         memset(pc-lenl,' ',lenl);                                  //~va53I~
 #endif //UTF8EBCD raw ebcdic file support                          //~va50I~
-//      memset(pcd-lenl,0,lenl);                                   //~va53I~//+vb28R~
-        memset(pcd-lenl,0,(size_t)lenl);                           //+vb28I~
+//      memset(pcd-lenl,0,lenl);                                   //~va53I~//~vb28R~
+        memset(pcd-lenl,0,(size_t)lenl);                           //~vb28I~
     }                                                              //~va53I~
     if (Popt & XESUBIMUO_INS)                                      //~va53I~
     {                                                              //~va53I~
         if (lenr)                                                  //~va53I~
         {                                                          //~va53I~
             chartabclear(pcd,lenr);                                //~va53M~
-//          memmove(pc+lenm,pc,lenr);                              //~va53I~//+vb28R~
-            memmove(pc+lenm,pc,(size_t)lenr);                      //+vb28I~
-//          memmove(pcd+lenm,pcd,lenr);                            //~va53I~//+vb28R~
-            memmove(pcd+lenm,pcd,(size_t)lenr);                    //+vb28I~
+//          memmove(pc+lenm,pc,lenr);                              //~va53I~//~vb28R~
+            memmove(pc+lenm,pc,(size_t)lenr);                      //~vb28I~
+//          memmove(pcd+lenm,pcd,lenr);                            //~va53I~//~vb28R~
+            memmove(pcd+lenm,pcd,(size_t)lenr);                    //~vb28I~
 #ifdef UTF8EBCD	  //raw ebcdic file support                        //~va50I~
 		    setobtabdbcs(swebcfile,0/*plh*/,pdata,pdbcs,ulhlen,Ppos+lenm+lenr,0);	//at margin after inserted//~va50I~
 #else                                                              //~va50I~
@@ -397,14 +409,14 @@ int xesub_imupdate(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,PULINEH Pplh,int Ppos,U
 #endif //UTF8EBCD raw ebcdic file support                          //~va50M~
         }                                                          //~va53I~
     }                                                              //~va53I~
-//  memcpy(pc,Pdata,lenm);                                         //~va53I~//+vb28R~
-    memcpy(pc,Pdata,(size_t)lenm);                                 //+vb28I~
+//  memcpy(pc,Pdata,lenm);                                         //~va53I~//~vb28R~
+    memcpy(pc,Pdata,(size_t)lenm);                                 //~vb28I~
     if (Pdbcs)	//source dbcs                                      //~va53R~
-//      memcpy(pcd,Pdbcs,lenm);                                    //~va53I~//+vb28R~
-        memcpy(pcd,Pdbcs,(size_t)lenm);                            //+vb28I~
+//      memcpy(pcd,Pdbcs,lenm);                                    //~va53I~//~vb28R~
+        memcpy(pcd,Pdbcs,(size_t)lenm);                            //~vb28I~
     else                                                           //~va53I~
-//      memset(pcd,0,lenm);                                        //~va53I~//+vb28R~
-        memset(pcd,0,(size_t)lenm);                                //+vb28I~
+//      memset(pcd,0,lenm);                                        //~va53I~//~vb28R~
+        memset(pcd,0,(size_t)lenm);                                //~vb28I~
     if (ulhlen>margin)                                             //~va53I~
         newlen=ulhlen;  //no change                                //~va53R~
     else                                                           //~va53I~
@@ -547,8 +559,8 @@ int xesubebcmemcmp(int Popt,int Phandle,UCHAR *Pdata1,UCHAR *Pdbcs1,UCHAR *Pdata
             }                                                      //~va3PI~
             else                                                   //~va3PI~
             {                                                      //~va3PI~
-//              if (memcmp(Pdbcs1,Pdbcs2,Plen))	//dbcstbl unmatch  //~va3PR~//+vb28R~
-                if (memcmp(Pdbcs1,Pdbcs2,(size_t)Plen))	//dbcstbl unmatch//+vb28I~
+//              if (memcmp(Pdbcs1,Pdbcs2,Plen))	//dbcstbl unmatch  //~va3PR~//~vb28R~
+                if (memcmp(Pdbcs1,Pdbcs2,(size_t)Plen))	//dbcstbl unmatch//~vb28I~
                 {                                                  //~va3PI~
                     rc=4;                                          //~va3PI~
                     break;                                         //~va3PI~
@@ -676,8 +688,8 @@ int xesub_setdbcssplit(int Popt,PULINEH Pplh,UCHAR *Pdata,UCHAR *Pdbcs,int Plen,
         if (Pdata)                                                 //~va50I~
         {                                                          //~va50I~
 //        	offs=(ULONG)Pdata-(ULONG)pdata0;                       //~va50R~//~vafkR~
-//      	offs=(ULPTR)Pdata-(ULPTR)pdata0;                       //~vafkI~//+vb28R~
-        	offs=(int)((ULPTR)Pdata-(ULPTR)pdata0);                //+vb28I~
+//      	offs=(ULPTR)Pdata-(ULPTR)pdata0;                       //~vafkI~//~vb28R~
+        	offs=(int)((ULPTR)Pdata-(ULPTR)pdata0);                //~vb28I~
         	len=max(len,offs+Plen);                                //~va50R~
         }                                                          //~va50I~
 //  	xeebc_setdbcstbl(0,pdata0,pdbcs0,len);                     //~va50R~//~va79R~
@@ -724,11 +736,11 @@ int xesub_memcmpbin(int Popt,UCHAR *Pdata1,UCHAR *Pdbcs1,int Plen1,UCHAR *Pdata2
         }                                                          //~va7xI~
     }                                                              //~va7xI~
 //  *Pppos1=(ULONG)pc1-(ULONG)Pdata1;                              //~va7xI~//~vafkR~
-//  *Pppos1=(ULPTR)pc1-(ULPTR)Pdata1;                              //~vafkI~//+vb28R~
-    *Pppos1=(int)((ULPTR)pc1-(ULPTR)Pdata1);                       //+vb28I~
+//  *Pppos1=(ULPTR)pc1-(ULPTR)Pdata1;                              //~vafkI~//~vb28R~
+    *Pppos1=(int)((ULPTR)pc1-(ULPTR)Pdata1);                       //~vb28I~
 //  *Pppos2=(ULONG)pc2-(ULONG)Pdata2;                              //~va7xI~//~vafkR~
-//  *Pppos2=(ULPTR)pc2-(ULPTR)Pdata2;                              //~vafkI~//+vb28R~
-    *Pppos2=(int)((ULPTR)pc2-(ULPTR)Pdata2);                       //+vb28I~
+//  *Pppos2=(ULPTR)pc2-(ULPTR)Pdata2;                              //~vafkI~//~vb28R~
+    *Pppos2=(int)((ULPTR)pc2-(ULPTR)Pdata2);                       //~vb28I~
     return unmatchsw;                                              //~va7xI~
 }                                                                  //~va7xI~
 #endif //UTF8EBCD raw ebcdic file support                          //~va50I~//~va3PI~

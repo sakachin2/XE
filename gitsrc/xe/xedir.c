@@ -1,8 +1,9 @@
-//*CID://+vby7R~:                             update#=  248;       //+vby7R~
+//*CID://+vbF0R~:                             update#=  249;       //+vbF0R~
 //*************************************************************
 //*xedir.c                                                      //~5821R~
 //* exec fname panel,end,cancel                                 //~v020R~
 //*************************************************************
+//vbF0:260430 Axe warning                                          //+vbF0I~
 //vby7:230415 (ARM)split ufile1l.c to ufiledoc.c                   //~vby7I~
 //vby6:230402 (ARM)adjust by4; go around by shortname and change to uri at ulib(ufile1l)//~vby6I~
 //vby4:230402 (ARM)shared resource support by //shareName defined by SP(ShortPath) cmd.//~vby4I~
@@ -387,7 +388,7 @@ static char Stlineno []="*****|";                               //~v048R~
 //      if (!WIN_ISREMOTEPATH(Ppfh->UFHfilename)) //avoid set rename field with widlcard name//~v7abR~//~v7amR~
 //#endif                                                             //~v7abI~//~v7amR~
         pdh->UDHtype=UDHTDIREXPMASK;//set to DIREXP at draw     //~5812I~
-        UTRACEP("%s:set UDHTDIREXPMASK dirname=%s\n",UTT,dirname);//~vbq4R~//~vby4R~//+vby7R~
+        UTRACEP("%s:set UDHTDIREXPMASK dirname=%s\n",UTT,dirname);//~vbq4R~//~vby4R~//~vby7R~
 //   	dirlvlfname(dirname,dirlevel,pdh->UDHname,0);              //~v0feR~
      	dirlvlfname0(Ppfh,dirlevel,pdh,0);                         //~v0feI~
 		UENQ(UQUE_END,&Ppfh->UFHlineque,plh);                   //~5812I~
@@ -1106,6 +1107,10 @@ void dirfreeplh(PULINEH Pplh)
 //************************************                          //~5903I~
     pdh=UGETPDH(Pplh);                                             //~v09yR~
     while(UDEQ(UQUE_TOP,&pdh->UDHviewqh,0)) deqc++;                //~v09yR~
+    if (deqc)                                                      //+vbF0I~
+    {                                                              //+vbF0I~
+        UTRACEP("%s:deqc=%d\n",UTT,deqc);                          //+vbF0I~
+    }                                                              //+vbF0I~
 	if (pc=pdh->UDHrenamesv,pc)                                    //~v09yR~
     	ufree(pc);                                              //~5903I~
 #ifdef UTF8SUPPH                                                   //~va00I~

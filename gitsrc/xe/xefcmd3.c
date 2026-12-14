@@ -1,8 +1,9 @@
-//*CID://+vbBwR~:                             update#=  198;       //~vbBwR~
+//*CID://+vbG4R~:                             update#=  199;       //+vbG4R~
 //*************************************************************
 //*xefcmd3.c*
 //**file cmd CID,SCRoll,NUMber,drop                                //~v40KR~
 //*************************************************************
+//vbG4:261013 githubPatch#2:*******************************************************************//+vbG4I~
 //vbBw:241127 label support for cid clear                          //~vbBwI~
 //vbw3:221205 accept cidtype by unicode fo cid on/clear cmd        //~vbw3I~
 //vbv6:221121 add NOAPPEND to CID cmd                              //~vbv6I~
@@ -211,7 +212,7 @@ static UCHAR *Swordtbl="ON\0OFF\0CLEAR\0DEFON\0DEFOFF\0?\0SHIFT\0TOP\0TOPA\0"//~
 #define  CID_NOAPPEND  "NOAPPEND"                                  //~vbv6I~
     UCHAR labelt[2][ULHLINENOSZ+1];                                //~vbBwI~
     int lblcnt=0;                                                  //~vbBwI~
-    PULINEH plht[2]={0,0};  	//output of lcmdgetabplh           //+vbBwR~
+    PULINEH plht[2]={0,0};  	//output of lcmdgetabplh           //~vbBwR~
 //*********************************
     *postfixw=0;	//clear                                        //~v09FI~
     *(postfixw+1)=0;	//clear                                    //~v09FI~
@@ -642,8 +643,8 @@ static UCHAR *Swordtbl="ON\0OFF\0CLEAR\0DEFON\0DEFOFF\0?\0SHIFT\0TOP\0TOPA\0"//~
                                                                    //~vbv6I~
         break;
 	case 3:	//clear
-//  	lineno=filecidclear(Ppcw,pfh,CIDOPTCLEAR);                    //~v06rR~//+vbBwR~
-    	lineno=filecidclear(Ppcw,pfh,CIDOPTCLEAR,plht);            //+vbBwI~
+//  	lineno=filecidclear(Ppcw,pfh,CIDOPTCLEAR);                    //~v06rR~//~vbBwR~
+    	lineno=filecidclear(Ppcw,pfh,CIDOPTCLEAR,plht);            //~vbBwI~
         if (lineno<0)	//storage shortage                      //~v04dI~
         	rc=UALLOC_FAILED;                                      //~v09rR~
         else                                                       //~v73fI~
@@ -701,8 +702,8 @@ static UCHAR *Swordtbl="ON\0OFF\0CLEAR\0DEFON\0DEFOFF\0?\0SHIFT\0TOP\0TOPA\0"//~
       }                                                            //~vbv6I~
         break;
 	case 7:	//shift                                                   //~v06rI~
-//		lineno=filecidclear(Ppcw,pfh,CIDOPTSHIFT);                    //~v06rR~//+vbBwR~
-  		lineno=filecidclear(Ppcw,pfh,CIDOPTSHIFT,plht);            //+vbBwI~
+//		lineno=filecidclear(Ppcw,pfh,CIDOPTSHIFT);                    //~v06rR~//~vbBwR~
+  		lineno=filecidclear(Ppcw,pfh,CIDOPTSHIFT,plht);            //~vbBwI~
         if (lineno<0)	//storage shortage                            //~v06rI~
         	rc=UALLOC_FAILED;                                      //~v09rR~
         else                                                       //~v73fI~
@@ -756,9 +757,12 @@ static char Stopcidlinesampld[]=                                   //~v75sI~
 	int rc;                                                        //~v20wI~
     PULINEH plh;                                                   //~v20wI~
     PUFILEC pfc;                                                   //~v20SI~
-    char *pc="",*cid;                                                 //~v20TR~//~vafcR~
+    char Swkcid[CIDTOP_MAXSZ];                                     //+vbG4I~
+//  char *pc="",*cid;                                                 //~v20TR~//~vafcR~//+vbG4R~
+    char *pc,*cid;                                                 //+vbG4I~
     char toplinedata[CIDTOP_MAXSZ];                                //~v42jI~
 //****************************                                     //~v20wI~
+	pc=Swkcid;                                                     //+vbG4I~
 	pfc=Ppcw->UCWpfc;                                              //~v20SI~
 	if (UCBITCHK(pfc->UFCflag,UFCFBROWSE))                         //~v20SI~
 		return errbrowsemode();                                    //~v20SI~

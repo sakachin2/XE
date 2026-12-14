@@ -1,4 +1,4 @@
-//*CID://+vbE4R~:                             update#=  262;       //~vbE4R~
+//*CID://+vbGDR~:                             update#=  277;       //~vbGDR~
 //*************************************************************
 //*xedlcmd2.c
 //* each dir line cmd process                                   //~5731R~
@@ -6,6 +6,8 @@
 //* cur dir(.)/expandall(>)/free(f)/view(v)/view edit(w)        //~v04lR~
 //* toggle size display byte count<-->line count                   //~v10rI~
 //*************************************************************
+//vbGD:261129 system() parameter filename need parsein if contains enclosing char//~vbGDI~
+//vbGA:261126 "," and "'" is valid char for windows filename. "," sould be enclosed to avoid separated by parse.//~vbGAI~
 //vbE4:250921 (LNX)update UFSINFO(mountpoint) by S+F1(refresh)     //~vbE4I~
 //vbBv:241121 S+F1(Dir refresh) dose not clear when file mask specified and it has no members.//~vbBvI~
 //vbq5:200516 (Bug)dir sort /ot is err                             //~vbq5I~
@@ -179,7 +181,7 @@
 #include <uque.h>
 #include <ustring.h>
 #include <ufile.h>
-#include <ufile4.h>                                                //+vbE4I~
+#include <ufile4.h>                                                //~vbE4I~
 #include <uparse.h>                                                //~v10pI~
 #include <uftp.h>                                                  //~v717I~
 #include <u3270.h>                                                 //~v71aI~
@@ -431,7 +433,8 @@ int dlcmdbinbe(PUCLIENTWE Ppcw,PUDLCMD Pplc,int Pbeopt,char *Pmode)//~v44fR~
         return errdir(fullpathname);                               //~v10vR~
 //  len=strlen(fullpathname);                                      //~v10pR~//~vb2ER~
     len=(UINT)strlen(fullpathname);                                //~vb2EI~
-    if (uparsein(fullpathname,fnameq,sizeof(fnameq),0,'\"'))//enclosed if space embedding//~v10pI~
+//  if (uparsein(fullpathname,fnameq,sizeof(fnameq),0,'\"'))//enclosed if space embedding//~v10pI~//~vbGAR~
+    if (uparsein(fullpathname,fnameq,sizeof(fnameq),UPARSE_ENCLOSE_CHAR/*" ,;"*/,'\"'))//enclosed if space and ,//~vbGAI~
 //      len=strlen(fnameq);         //dir name                     //~v10pR~//~vb2ER~
         len=(UINT)strlen(fnameq);         //dir name               //~vb2EI~
 //  strcpy(fnameq+len," /Mb");  //binary option                    //~v44fR~
@@ -1490,21 +1493,28 @@ int dlcmdgetexpopt(char *Pparm,int *Ppsortopt)                     //~v57fM~
     int sortopt,opdno,reversesw=0;                                 //~v57fM~
     PUPODELMTBL pdelmt;                                            //~v57fM~
 //****************************                                     //~v57fM~
+    UTRACER("entry Pparm=%s",Pparm);                               //~vbGAI~
 	*Ppsortopt=UDHSONAME;                                          //~v57fM~
     if (!*Pparm)                                                   //~v57fM~
     	return 0;                                                  //~v57fM~
     ppot=pot;                                                      //~v57fM~
     if (uparsecmd(UPCMD_DROPQ,Pparm,&opdno,&ppot,0,&pdelmt))       //~v57fM~
         return 4;                                                  //~v57fM~
+    UTRACER("delmt=%p,delmt->upoquote=%c",pdelmt,pdelmt->upoquate);//~vbGAR~
+    UTRACED("delmt",pdelmt,4);                                     //~vbGAI~
 	if (uparsegetopt(UPGO_NOCASE|UPGO_ERRMSG|UPGO_FLAGUNIX|UPGO_FLAGDOS|UPGO_NOSPLIT,//~v57fM~
 						pot,&opdno,"o",&posparm,pflagparm)) //drop /o option value//~v57fM~
     	return 4;                                                  //~v57fM~
     psortopt=pflagparm[0];                                         //~v57fM~
+    UTRACER("psortopt=%s",psortopt);                               //~vbGAR~
     if (!psortopt)	//no /o option                                 //~v57fM~
     {                                                              //~v57fM~
         if (pdelmt->upoquate=='\''                                 //~v57fM~
         ||  pdelmt->upoquate=='\"')                                //~v57fM~
+        {                                                          //~vbGAI~
     		strcpy(Pparm,ppot);	//drop quate                       //~v57fM~
+    		UTRACER("dropQ=%s",Pparm);                             //~vbGAI~
+        }                                                          //~vbGAI~
     	return 0;                                                  //~v57fM~
     }                                                              //~v57fM~
     if (Sexpandallsw)                                              //~v57fM~
@@ -1773,6 +1783,7 @@ int dlcmdsetszorlc(PUCLIENTWE Ppcw,PULINEH Pplh,int Popt)          //~v10rR~
     int     levelc;                                                //~v10rI~
 //****************************                                     //~v10rI~
     pdh0=pdh=UGETPDH(Pplh);                                        //~v10rR~
+    UTRACER("UDHname=%s",pdh0->UDHname);                           //~vbGDI~
     plh=Pplh;                                                      //~v10rI~
 //#ifdef FTPSUPP                                                   //+v71tM~,//~v72aR~
 //    pfh=UGETPFH(Pplh);                                           //~v71jI~,//~v72aR~
@@ -2265,13 +2276,19 @@ int dlcgetfullname(PUDIRLH Ppdh,UCHAR *Pfname)                  //~v05GR~
 int dlcgetfullnameenclose(int Popt,PUDIRLH Ppdh,UCHAR *Pfname)     //~vavHI~
 {                                                                  //~v59cI~
 	char fnmwk[_MAX_PATH+2];                                       //~v59cI~
+#ifdef W32                                                         //~vbGDI~
     int rc,len;                                                    //~v59cI~
+#else                                                              //~vbGDI~
+    int rc;                                                        //~vbGDI~
+#endif                                                             //~vbGDI~
 #ifdef W32UNICODE                                                  //~vavHI~
     int swud=0,stripud=0,swalias=0;                                //~vavHR~
 #endif                                                             //~vavHI~
 //*******************                                              //~v59cI~
+    UTRACER("entry",0);                                            //~vbGDI~
   if (Ppdh)                                                        //~vamAI~
   {                                                                //~vamAI~
+    UTRACER("UDHname=%s",Ppdh->UDHname);                           //~vbGDM~
 	rc=dlcgetfullname(Ppdh,Pfname);                                //~v59cI~
     if (rc)                                                        //~v59cI~
     	return rc;                                                 //~v59cI~
@@ -2293,12 +2310,24 @@ int dlcgetfullnameenclose(int Popt,PUDIRLH Ppdh,UCHAR *Pfname)     //~vavHI~
     swud=strchr(Pfname,UD_NOTLC)!=NULL;                            //~vavHR~
 	if (!((Popt & DLCGFEO_ENCUD) && swud))                         //~vavHI~
 #endif                                                             //~vavHI~
+#ifdef AAA                                                         //~vbGDI~
     if (!strchr(Pfname,' '))                                       //~v59cI~
     if (!strchr(Pfname,'('))                                       //~vamxR~
     if (!strchr(Pfname,')'))                                       //~vamxR~
     	return 0;                                                  //~v59cI~
     len=(int)strlen(Pfname);                                       //~v59NR~
     *fnmwk='"';                                                    //~v59cI~
+#else                                                              //~vbGDI~
+#ifdef W32                                                         //~vbGDI~
+    len=(int)strlen(Pfname);                                       //~vbGDI~
+#endif                                                             //~vbGDI~
+    int rc3=ufilenameenclose(0,Pfname,fnmwk);//no change,1/2 enclosed,4 ovf//~vbGDI~
+    if (rc3!=1 && rc3!=2)   //nochange or ovf                      //~vbGDR~
+    {                                                              //~vbGDI~
+    	UTRACER("return by ufilenameenclosed rc=%d",rc3);          //+vbGDR~
+    	return rc3;                                                //~vbGDR~
+    }                                                              //~vbGDI~
+#endif                                                             //~vbGDI~
 #ifdef W32UNICODE                                                  //~vavHI~
   if ((Popt & DLCGFEO_STRIPUD) && swud)                            //~vavHI~
   {                                                                //~vavHI~
@@ -2307,10 +2336,16 @@ int dlcgetfullnameenclose(int Popt,PUDIRLH Ppdh,UCHAR *Pfname)     //~vavHI~
   }                                                                //~vavHI~
   else                                                             //~vavHI~
 #endif                                                             //~vavHI~
+  {                                                                //~vbGDI~
+#ifdef AAA                                                         //~vbGDI~
     memcpy(fnmwk+1,Pfname,(UINT)len);                              //~v59cI~
     *(fnmwk+1+len)='"';                                            //~v59cI~
     memcpy(Pfname,fnmwk,(UINT)(len+2));                            //~v59cI~
     *(Pfname+len+2)=0;                                             //~v59cI~
+#else                                                              //~vbGDI~
+	strcpy(Pfname,fnmwk);                                          //~vbGDR~
+#endif                                                             //~vbGDI~
+  }                                                                //~vbGDI~
 #ifdef W32UNICODE                                                  //~vavHI~
   if (stripud)	                                                   //~vavHI~
   	return 2;                                                      //~vavHI~

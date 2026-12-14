@@ -1,4 +1,4 @@
-//*CID://+vc60R~:                             update#=  410;       //~vc60R~
+//*CID://+vbGPR~:                             update#=  442;       //~vbGPR~
 //*************************************************************
 //*xedlcmd6.c                                                      //~v51WR~
 //* %:apply command                                                //~v51WR~
@@ -6,6 +6,12 @@
 //* #:submit/rsh                                                   //~v59eI~
 //* g:grep                                                         //~v76gI~
 //*************************************************************
+//vbGP:261211 ^(send) dlcmd supports copy file from dir to dir     //~vbGPI~
+//vbGH:261203 (Bug)"#" lcmd for enclosing required file fails.     //~vbGHI~
+//vbGF:261130 (Bug)app dlcmd, duplicated enclosing err             //~vbGFI~
+//vbGE:261130 xfc has "=" facility(copy path), no enclosing char have to ignor it if contains "=" in filename//~vbGEI~
+//vbGz:261126 clear prev err msg for dnd                           //~vbGzI~
+//vbGj:261110 ^(send cmd) err msg chng. spcific target scr is not util//~vbGjI~
 //vc60 2023/08/03 mediaview as openWith                            //~vc60I~
 //vbs7:201028 Debian10 compiler warning -Wformat-overflow          //~vbs7I~
 //vbp0:180922 &(spawn) to msi get errmsg "not found or not executable",add "try !" to execute default app for the extension//~vbp0I~
@@ -172,6 +178,7 @@ int dlcmdsendsub(int Popt,PUCLIENTWE Ppcw,PULINEH Pplh);           //~v76gI~
 #ifdef FTPSUPP                                                     //~v8@BI~
 int dlcmdtsosub(int Popt,PUCLIENTWE Ppcw,PUFTPHOST Ppuftph,char *Pcmdlistfnm,char *Pjclfnm);//~v8@BI~
 #endif                                                             //~v8@BI~
+int dlcmdSendFileDir2Dir(int Popt,PUCLIENTWE Ppcw,PULINEH Pplh,char *Psrcfnm,PUCLIENTWE Ppcw2);//~vbGPR~
 //**************************************************************** //~v51WI~
 //!dlcmdaclist                                                     //~v51WI~
 // setup xprint indirect file list                                 //~v51WI~
@@ -192,6 +199,7 @@ int dlcmdaclist(PUCLIENTWE Ppcw,PUDLCMD Pplc,int Precno)           //~v51WI~
     PUFILEH pfh;                                                   //~v71NI~
 #endif                                                             //~v71NI~
 //*******************                                              //~v51WI~
+	UTRACER("UDLCcmd=%c",Pplc->UDLCcmd);                           //~vbGFI~
 //#ifdef FTPSUPP                                                   //~v8@BR~
 //    pfh=UGETPFHFROMPCW(Ppcw);                                    //~v8@BR~
 //    if (FILEISTSO(pfh))                                          //~v8@BR~
@@ -238,6 +246,7 @@ int dlcmdaclist(PUCLIENTWE Ppcw,PUDLCMD Pplc,int Precno)           //~v51WI~
     	return 4;                                                  //~v51WI~
 	strcat(cmdstr,"\n");                                           //~v51WI~
   	rc=fputs(cmdstr,Sfh);                                          //~v51WI~
+	UTRACER("fputs line=%s",cmdstr);                               //~vbGFI~
 #ifdef DOS                                                         //~v51WI~
     #ifdef DPMI					//DPMI version                     //~v51WI~
     if (rc==-1)                                                    //~v51WI~
@@ -351,6 +360,7 @@ int dlcmdgetcmdstr(PUCLIENTWE Ppcw,PUDLCMD Pplc,char *Pcmdstr)     //~v51WR~
 //*******************                                              //~v47PI~
     plh=Pplc->UDLCplh;                                             //~v51WM~
     pdh=UGETPDH(plh);                                              //~v51WM~
+	UTRACER("UDHname=%s",pdh->UDHname);                            //~vbGFI~
     if (dlcgetfullname(pdh,fullpathname))                          //~v51WI~
         return 4;                                                  //~v51WI~
 #ifdef FTPSUPP                                                     //~v59cI~
@@ -469,7 +479,7 @@ int dlcmdappcmdedit(PUDLCMD Pplc,char *Ppatern,char *Pfnm,char *Poutstr)//~vamyI
     char  *pci2;                                                   //~v77JI~
 	char fnmwk[_MAX_PATH+4],*pc2;                                  //~vamAI~
 //********************                                             //~v51WI~
-                                                                   //~v51WI~
+    UTRACER("entry Pfnm=%s,UDLCcmd=%c,Ppatern=%s",Pfnm,Pplc->UDLCcmd,Ppatern);        //~vbGEI~//~vbGFR~
 	fnmlen=(int)strlen(Pfnm);                                      //~v51WI~
     pco=Poutstr;                                                   //~v51WI~
 #ifdef W32                                                         //~vamyM~
@@ -536,6 +546,7 @@ int dlcmdappcmdedit(PUDLCMD Pplc,char *Ppatern,char *Pfnm,char *Poutstr)//~vamyI
 		strcpy(fnmwk,Pfnm);                                        //~vamAI~
 //  	spaceembeddingsw=dlcgetfullnameenclose(0/*rc=1 when enclosed*/,fnmwk);	//" " or "(" or ")"//~vamAR~//~vavHR~
     	spaceembeddingsw=dlcgetfullnameenclose(0/*opt*/,0/*rc=1 when enclosed*/,fnmwk);	//" " or "(" or ")"//~vavHI~
+        UTRACER("after fullnameenclose fnmwk=%s",fnmwk);           //~vbGFI~
       if (spaceembeddingsw)                                        //~vamAI~
       {                                                            //~vamAI~
 	    pci++;                                                     //~vamAI~
@@ -563,6 +574,7 @@ int dlcmdappcmdedit(PUDLCMD Pplc,char *Ppatern,char *Pfnm,char *Poutstr)//~vamyI
 //      *pco++='\"';                                               //~v57FR~
         pci++;                                                     //~v51WI~
       }                                                            //~vamAI~
+      UTRACER("repsw=%d,Poutstr=%s",repsw,Poutstr);                //~vbGFI~
     }                                                              //~v51WI~
     if (!repsw)                                                    //~v51WI~
     {                                                              //~v51WI~
@@ -571,6 +583,7 @@ int dlcmdappcmdedit(PUDLCMD Pplc,char *Ppatern,char *Pfnm,char *Poutstr)//~vamyI
 //  	spaceembeddingsw=dlcgetfullnameenclose(0/*rc=1 when enclosed*/,fnmwk);	//" " or "(" or ")"//~vamAR~//~vavHR~
     	spaceembeddingsw=dlcgetfullnameenclose(0/*opt*/,0/*rc=1 when enclosed*/,fnmwk);	//" " or "(" or ")"//~vavHI~
     	*pco++=' ';                                                //~v51WI~
+#ifdef AAA                                                         //~vbGFI~
 //      *pco++='\"';                                               //~v57FR~
 		if (spaceembeddingsw)                                      //~v588R~
 			*pco++='\"';                                           //~v588I~
@@ -579,6 +592,11 @@ int dlcmdappcmdedit(PUDLCMD Pplc,char *Ppatern,char *Pfnm,char *Poutstr)//~vamyI
 //      *pco++='\"';                                               //~v57FR~
 		if (spaceembeddingsw)                                      //~v588R~
 			*pco++='\"';                                           //~v588I~
+#else   //dlcgetfullnameenclose outputs enclosed                   //~vbGFI~
+		int lenparsein=(int)strlen(fnmwk);                         //~vbGFI~
+        memcpy(pco,fnmwk,(UINT)lenparsein);                        //~vbGFI~
+        pco+=lenparsein;                                           //~vbGFI~
+#endif                                                             //~vbGFI~
     }                                                              //~v51WI~
 #ifdef UNX                                                         //~vamyI~
     if (Pplc->UDLCcmd==DLCMD_APPASYNC)	//"$" cmd                  //~vamyI~
@@ -598,9 +616,12 @@ int dlcmdappcmdedit(PUDLCMD Pplc,char *Ppatern,char *Pfnm,char *Poutstr)//~vamyI
 //**************************************************************** //~v59eI~
 int dlcmdsubrshcmdedit(char *Pfnm,char *Pparm,char *Poutstr)       //~v59eR~
 {                                                                  //~v59eI~
+#ifdef AAA                                                         //~vbGHI~
     int fnmlen,spaceembeddingsw;                                   //~v59eR~
+#endif                                                             //~vbGHI~
     char  *pco;                                                    //~v59eR~
 //********************                                             //~v59eI~
+#ifdef AAA                                                         //~vbGHI~
 	fnmlen=(int)strlen(Pfnm);                                      //~v59eI~
     pco=Poutstr;                                                   //~v59eI~
     spaceembeddingsw=memchr(Pfnm,' ',(UINT)fnmlen)!=0;             //~v59eI~
@@ -610,11 +631,19 @@ int dlcmdsubrshcmdedit(char *Pfnm,char *Pparm,char *Poutstr)       //~v59eR~
     pco+=fnmlen;                                                   //~v59eI~
 	if (spaceembeddingsw)                                          //~v59eI~
 		*pco++='\"';                                               //~v59eI~
-    *pco++=' ';                                                    //~v59eR~
+#else                                                              //~vbGHI~
+    ufilenameenclose(0,Pfnm,Poutstr); //required for the case local(if remote enclosed by chkfiletype)//~vbGHI~
+    pco=Poutstr+strlen(Poutstr);                                   //~vbGHI~
+#endif                                                             //~vbGHI~
+//  *pco++=' ';                                                    //~v59eR~//~vbGHR~
     if (Pparm)                                                     //~v59eI~
+    {                                                              //~vbGHI~
+		*pco++=' ';                                                //~vbGHI~
 	    strcpy(pco,Pparm);                                         //~v59eR~
+    }                                                              //~vbGHI~
     else                                                           //~v59eI~
 	    *pco++=0;                                                  //~v59eI~
+    UTRACER("Pfnm=%s,Pparm=%s,Poutstr=%s",Pfnm,Pparm,Poutstr);     //~vbGHR~
     return 0;                                                      //~v59eI~
 }//dlcmdsubrshcmdedit                                              //~v59eI~
 //**************************************************************** //~v51WI~
@@ -642,6 +671,7 @@ int dlcmdappcmd(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy)    //~v51WI~
     int rc;                                                        //~v51WI~
     void *pvoid;                                                   //~vap0I~
 //*******************                                              //~v51WI~
+    UTRACER("entry",0);                                            //~vbGEI~
     if (Pplc!=Splcac)   //not last print entry                     //~v51WR~
         return 0;                                                  //~v51WI~
     plh=Pplc->UDLCplh;                                             //~v583I~
@@ -693,6 +723,7 @@ int dlcmdappcmd(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy)    //~v51WI~
 //    delmt[1].upodelmoffs=(USHORT)(delmt[0].upodelmoffs+1+strlen(Sredirectparm));//~v71NR~
 //    Ppcw->UCWopddelmt=&delmt;                                    //~v71NR~
    	sprintf(cmdstr,"%s %s 2>&1",Scmdfullpath,Sredirectparm);       //~v71NI~
+    UTRACER("cmdstr=%s",cmdstr);                                   //~vbGEI~
     Ppcw->UCWparm=cmdstr;                                          //~v71NI~
 //	podt=(PUPODELMTBL)(ULONG)wkpodt;                               //~v71NI~//~vafkR~
 //	podt=(PUPODELMTBL)(ULPTR)wkpodt;                               //~vafkI~//~vap0R~
@@ -850,6 +881,7 @@ int dlcmdspawn(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy)     //~v662I~
     PUDIRLH pdh;                                                   //~v662I~
 #endif                                                             //~v662I~
 //*******************                                              //~v662I~
+    UTRACER("entry UDLCcmd=%c",Pplc->UDLCcmd);                     //~vbGHI~
     plh=Pplc->UDLCplh;                                             //~v662M~
 #ifndef UNX                                                        //~v662I~
     pdh=UGETPDH(plh);                                              //~v662I~
@@ -876,6 +908,7 @@ int dlcmdspawn(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy)     //~v662I~
   	else                                                           //~v662I~
   	{                                                              //~v662I~
 #endif                                                             //~v662I~
+        UTRACER("set UCWparm=%s",cmdstr);                          //~vbGHR~
         Ppcw->UCWparm=cmdstr;                                      //~v662I~
         rc=dcmd_spawn(Ppcw);                                       //~v662I~
         if (rc)                                                    //~vbp0I~
@@ -943,7 +976,7 @@ int dlcmdopenwithsub(PUCLIENTWE Ppcw,char *Pfnm)                   //~v55VI~
      #ifdef ARM                                                    //~vc60I~
 //    rc=errnotsupported("Kick Application by Mime Type","Android");//~va90R~
 //   #else                                                         //~va90R~
-    rc=(ushellexec(0,Pfnm,(int)Psize)==-1);                        //+vc60R~
+    rc=(ushellexec(0,Pfnm,(int)Psize)==-1);                        //~vc60R~
      #else                                                         //~vc60I~
     rc=(ushellexec(0,Pfnm)==-1);                                   //~v64vI~
 //   #endif                                                        //~va90R~
@@ -1053,6 +1086,7 @@ int dlcmdgrep(PUCLIENTWE Ppcw,PUDLCMD Pplc,PUDLCMD Pplcdummy)      //~v75JI~
     int quotesw;                                                   //~v75JR~
 #endif                                                             //~v75JI~
 //*******************                                              //~v75JI~
+    UTRACER("entry",0);                                            //~vbGEI~
 	grepctr=(int)Pplc->UDLCparm1;                                  //~v75JR~
     plh=Pplc->UDLCplh;                                             //~v75JI~
 #ifdef FTPSUPP
@@ -1206,6 +1240,7 @@ int dlcmdcompare(PUCLIENTWE Ppcw,PUDLCMD Pplc1,PUDLCMD Pplc2)      //~v75MR~
 //#define U8OPT2   "/U2"                                           //~vavHR~
 #endif                                                           //~vavHR~//~vavNR~
 //*******************                                              //~v75MI~
+	UTRACER("entry",0);                                            //~vbGzI~
     Scompcmdcpu8=0;                                                //~vbj1R~
 	redirectctr=(int)Pplc1->UDLCparm1;                             //~v75MR~
     pfh=UGETPFHFROMPCW(Ppcw);                                      //~v75MI~
@@ -1271,9 +1306,11 @@ int dlcmdcompare(PUCLIENTWE Ppcw,PUDLCMD Pplc1,PUDLCMD Pplc2)      //~v75MR~
     if (rc1>1)                                                     //~v75MI~
     	return rc1;                                                //~v75MI~
     if (Guerropt & GBL_UERR_FORCEENG)                              //~v75MR~
-    	pengmode="-N9";                                            //~v75MI~
+//    	pengmode="-N9";                                            //~v75MI~//~vbGER~
+      	pengmode="-N9 -=N";     //-=N not apply path copy          //~vbGEI~
     else                                                           //~v75MI~
-    	pengmode="";                                               //~v75MI~
+//    	pengmode="";                                               //~v75MI~//~vbGER~
+      	pengmode="-=N";                                            //~vbGEI~
     if (!Pplc2)	//single line cmd                                  //~v75MI~
     {                                                              //~v75MI~
     	if (!len1 || rc1)	//single line w/o pospatm              //~v75MI~
@@ -1331,6 +1368,7 @@ int dlcmdcompare(PUCLIENTWE Ppcw,PUDLCMD Pplc1,PUDLCMD Pplc2)      //~v75MR~
 	    if (rc2>1)                                                 //~v75MI~
     		return rc2;                                            //~v75MI~
         pfnm1=pdhfnm1,pfnm2=pdhfnm2;  //default 1st files on upper line(reverse processing)//~v75MR~
+		UTRACER("pdh:pfnm1=%s,pfnm2=%s",pfnm1,pfnm2);              //~vbGzI~
         if (len1 && len2)	//both line contains cmd parm          //~v75MI~
         {                                                          //~v75MI~
         	if (pfh1!=pfh2)	//screen split                         //~v75MI~
@@ -1365,6 +1403,7 @@ int dlcmdcompare(PUCLIENTWE Ppcw,PUDLCMD Pplc1,PUDLCMD Pplc2)      //~v75MR~
 //       else                                                      //~vavHR~
 //#endif                                                           //~vavHR~
         len=sprintf(cmdstr,"%s %s %s %s %s %s",pcmdnm,pengmode,cmdopt1,cmdopt2,pfnm1,pfnm2);//~v76hI~
+		UTRACER("cmdstr=%s,pfnm1=%s,pfnm2=%s",cmdstr,pfnm1,pfnm2);        //~vbGzI~//~vbGER~
     }                                                              //~v75MI~
     rc=dcmd_comparedlcmd(Ppcw,cmdstr,len,redirectfnm,redirectctr); //~v75MR~
 	UCBITOFF(pdh1->UDHflag,UDHFLCMDIN2|UDHFDDSETUP);//set pro at ddsetup//~v75MI~
@@ -1642,6 +1681,7 @@ int dlcmdsendsub(int Popt,PUCLIENTWE Ppcw,PULINEH Pplh)            //~v76gR~
     UCHAR  pdhfnm[_MAX_PATH];                                      //~v76gI~
 	int rc,panelid;                                                //~v76gI~
 //*******************                                              //~v76gI~
+    UTRACEP("%s:UCWparm=%s\n",UTT,Ppcw->UCWparm);                  //~vc60I~
 	if (Pplh)	//ins or rep                                       //~v76gI~
     {                                                              //~v76gI~
 //    	pfh=UGETPFH(Pplh);                                         //~v76pR~
@@ -1657,14 +1697,21 @@ int dlcmdsendsub(int Popt,PUCLIENTWE Ppcw,PULINEH Pplh)            //~v76gR~
     else                                                           //~v76gI~
     	*pdhfnm=0;                                                 //~v76gI~
     pcw2=scrgetcw(-1);	//other split screen                       //~v76gR~
+    if (pcw2->UCWtype==UCWTDIR)                                    //~vbGPR~
+    {                                                              //~vbGPI~
+    	rc=dlcmdSendFileDir2Dir(Popt,Ppcw,Pplh,pdhfnm,pcw2);       //~vbGPR~
+    	return rc;                                                 //~vbGPI~
+    }                                                              //~vbGPI~
     if (pcw2)                                                      //~v76gI~
 		panelid=((PUPANELC)(pcw2->UCWppc))->UPCid;					//UPANELC//~v76gR~
     else                                                           //~v76gI~
     	panelid=0;                                                 //~v76gI~
     if (!(panelid & PANUTIL))                                      //~v76gI~
     {                                                              //~v76gI~
-        uerrmsg("Screen is not split for valid receive screen",    //~v76gR~
-            	"正当な送られる画面が画面分割で開かれていません"); //~v76gR~
+//      uerrmsg("Screen is not split for valid receive screen",    //~vbGjR~
+//          	"正当な送られる画面が画面分割で開かれていません"); //~vbGjR~
+        uerrmsg("Screen is not split or target is not utility panel(3.12/3.14)",//~vbGjI~
+            	"画面分割してないか、もう一方の画面がユーティリティー画面(3.12/3.14)でない");//~vbGjI~
         return 4;                                                  //~v76gI~
     }                                                              //~v76gI~
     rc=panutilreceive(Popt,Ppcw,pcw2,panelid,pdhfnm);              //~v76gR~
@@ -1682,6 +1729,9 @@ int dlcmdsenddnd(int Popt,PUCLIENTWE Ppcw)                         //~v76gI~
     char *pfnm;                                                    //~v76gI~
     int rc2;                                                       //~vagyI~
 //*******************                                              //~v76gI~
+    UTRACER("UCWopdno=%d,UCWparm=%s",Ppcw->UCWopdno,Ppcw->UCWparm);                  //~vc60I~//~vbGjR~
+//	ugeterrmsg();           //clear remaining uerrmsg              //~vbGzR~
+  	uerrmsg("","");                                                //~vbGzI~
 	pfnm=Ppcw->UCWparm;                                            //~v76gI~
     yy=Ppcw->UCWrcsry;                                             //~v76gR~
     opt=PANSENDO_CMD;                                              //~v76gI~
@@ -1714,6 +1764,8 @@ int dlcmdsenddnd(int Popt,PUCLIENTWE Ppcw)                         //~v76gI~
         }                                                          //~v77aI~
       rc2=                                                         //~vagyI~
         uparsecmdin(pfnm,enclosed,sizeof(enclosed),0);  //0:no need outlen//~v76gI~
+    	UTRACEP("%s:uparsecmdin pfnm=%s\n",UTT,pfnm);              //~vc60R~
+    	UTRACED("uparsecmdif enclosed",enclosed,sizeof(enclosed)); //~vc60I~
       	if (rc2>=4)	//1:enclosed by space embedding                //~vagyI~
       		return rc2;                                            //~vagyI~
     	rc=panutilreceive(Popt|opt|yy,Ppcw,Ppcw,panelid,enclosed); //~v76gR~
@@ -1723,3 +1775,32 @@ int dlcmdsenddnd(int Popt,PUCLIENTWE Ppcw)                         //~v76gI~
 #endif                                                             //~v76gI~
     return rc;                                                     //~v76gI~
 }//dlcmdsenddnd                                                    //~v76gI~
+//**************************************************************** //~vbGPI~
+// copy file dir to dir                                            //~vbGPI~
+//*ret  :rc                                                        //~vbGPI~
+//**************************************************************** //~vbGPI~
+int dlcmdSendFileDir2Dir(int Popt,PUCLIENTWE Ppcw,PULINEH Pplh,char *Psrcfnm,PUCLIENTWE Ppcw2)//~vbGPR~
+{                                                                  //~vbGPI~
+    PUDIRLH pdh;                                                   //~vbGPI~
+    char *tgtdir;                                                  //~vbGPI~
+    char enclosed[_MAX_PATH+2];                                    //~vbGPI~
+    char cmdstr[_MAX_PATH*2+16];                                   //~vbGPR~
+    int rc2,len;                                                   //~vbGPR~
+//*********************************                                //~vbGPI~
+	UTRACER("pfnm=%s",Psrcfnm);                                    //~vbGPR~
+	PUFILEH pfh=UGETPFHFROMPCW(Ppcw2);                             //~vbGPI~
+    tgtdir=pfh->UFHfilename;                                       //~vbGPI~
+    rc2=uparsecmdin(tgtdir,enclosed,sizeof(enclosed),0);  //0:no need outlen//~vbGPI~
+    UTRACER("tgtdir=%s",tgtdir);                                   //~vbGPI~
+    if (rc2>=4)	//1:enclosed by space embedding, 4:buff ovf        //~vbGPI~
+    	return 4;                                                  //~vbGPI~
+    pdh=UGETPDH(Pplh);                                             //~vbGPI~
+    if (pdh->UDHtype!=UDHTFILE)                                    //~vbGPR~
+    	len=sprintf(cmdstr,"XCOPY -c %s %s",Psrcfnm,enclosed);     //+vbGPR~
+    else                                                           //~vbGPM~
+    	len=sprintf(cmdstr,"XCOPY %s %s",Psrcfnm,enclosed);        //+vbGPR~
+//  funcsetlongcmd(Ppcw,1,cmdstr,len,0); //1:execute(put on cmd buff),0:no output len//~vbGPR~
+    funcsetlongcmd(Ppcw,0,cmdstr,len,0); //1:execute(put on cmd buff),0:no output len//~vbGPI~
+    UTRACER("setlongcmd len=%d,cmdstr=%s",len,cmdstr);             //~vbGPR~
+    return 0;                                                      //~vbGPR~
+}                                                                  //~vbGPI~

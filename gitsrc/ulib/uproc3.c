@@ -1,4 +1,4 @@
-//*CID://+vbC9R~:                              update#=  520;      //~vbC9R~
+//*CID://+vbC9R~:                              update#=  521;      //+vbC9R~
 //************************************************************* //~5825I~
 //*uproc3.c                                                        //~v5kkR~
 //* ushellexec,uprocconnect                                        //~v5jaR~
@@ -688,13 +688,13 @@ int ushellexecsub(GAppInfo *Papp,char *Pparm)                      //~v6Y1I~
         }                                                          //~v6Y1I~
         else                                                       //~v6Y1I~
         {                                                          //~v6Y1I~
-//#ifdef TEST                                                      //+vbC9R~
+//#ifdef TEST                                                      //~vbC9R~
 	    	parms=g_list_append(parms,Pparm);                      //~v6Y1R~
 			rc=g_app_info_launch_uris(Papp,parms,NULL/*context*/,&gerr);//~v6Y1I~
-//#else                                                            //+vbC9R~
-//            rc=g_app_info_launch_default_for_uri(Pparm,NULL/*context*/,&gerr);//+vbC9R~
-//            UTRACED("gerr",&gerr,sizeof(gerr));                  //+vbC9R~
-//#endif                                                           //+vbC9R~
+//#else                                                            //~vbC9R~
+//            rc=g_app_info_launch_default_for_uri(Pparm,NULL/*context*/,&gerr);//~vbC9R~
+//            UTRACED("gerr",&gerr,sizeof(gerr));                  //~vbC9R~
+//#endif                                                           //~vbC9R~
 		}                                                          //~v6Y1I~
 		UTRACEP("%s:lauch_uri swAsync=%d,rc=%d\n",UTT,swAsync,rc); //~v742R~
     }                                                              //~v6Y1I~

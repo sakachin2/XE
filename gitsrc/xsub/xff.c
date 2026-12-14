@@ -1,7 +1,10 @@
-//*CID://+vau1R~:                             update#=  506;       //~vau1R~
+//*CID://+vavpR~:                             update#=  519;       //~vavpR~
 //***********************************************************
 //* xff  : find file by timestamp/size top nn entry
 //***********************************************************
+//vavp:261104 xff;support split option parm pattern of "-o parm".  //~vavpI~
+//vavk:261103 xff;option to suppress invalid wildcard name         //~vavkI~
+//vavj:261103 xff;(BUG) invalid ts parm msg when -bw__             //~vavjR~
 //vau1:250706 uerrmsg_init missing.(No dbcs errmsg)                //~vau1I~
 //vas3:230630 ARM;closeall for arm subthread execution             //~vas3I~
 //vaa2:160424 Lnx64 compiler warning(FDATE/FTIME)                  //~vaa2I~
@@ -42,7 +45,7 @@
 //020704 xff v111 v1.1 not found msg twice;not found msg for root  //~v111I~
 //xff.c  *v1.1 *020704 v101 (!UNX) "*:"(all drive) support at up#230//~v112R~
 //***********************************************************
-#define VER "V1.9"   //version                                     //~vaa0R~//~vau1R~
+#define VER "V1.10"   //version                                     //~vaa0R~//~vavjR~
 #define PGM "xff"
 //**********************************************/
 //*parm  : dir name
@@ -85,6 +88,8 @@
 #include <ufile2.h>                                                //~va77I~
 #include <ufile3.h>                                                //~va6dI~
 #include <uedit2.h>                                                //~vaa2I~
+#include <utrace.h>                                                //~vavpI~
+#include <umiscf.h>                                                //~vavpI~
 #ifndef UNX                                                        //~v101I~
 	#include <udos2.h>                                             //~v101I~
 #endif                                                             //~v101I~
@@ -238,7 +243,7 @@ int main(int parmc,char *parmp[])
     ufileisvfat(ISVFAT_FORCE);      //force vfat
 #endif                      //DPMI or not
 //**********************************
-	sprintf(Spgmver,"%s:%s:",PGM,VER);                             //+vau1R~
+	sprintf(Spgmver,"%s:%s:",PGM,VER);                             //~vau1R~
 	opt=UDCWCIO_INTERNAL;	//bypass UDBCSCHK_EXPLICIT and utfucsmapinit(0);//~vau1I~
     udbcschk_wcinit(opt,0);                                        //~va6//~vau1I~
   	uerrmsg_init(Spgmver,stdout,0);//default color                 //~vau1I~
@@ -1223,6 +1228,10 @@ void parmchk(int parmc,char *parmp[])
 #endif                                                             //~v100I~
 //              case 'F':           //by name                      //~v122R~
                 case 'N':           //by name                      //~v122I~
+    	            UTRACEP("%s:before parmno=%d,cptr=%s,cptr0=%s\n",UTT,parmno,cptr,cptr0);//+vavpI~
+					int opt2=UGOPO_ERREXIT|UGOPO_CONCAT;    //concatinate prefix and split parm//+vavpI~
+					ugetOptionParm(opt2,cptr0,3/*option prefix len*/,parmp[parmno+1],0/*parm addr*/,&parmno);//+vavpI~
+            	    UTRACEP("%s:after parmno=%d,cptr=%s,cptr0=%s\n",UTT,parmno,cptr,cptr0);//+vavpI~
                 	Sselectid=SELECT_BY_NAME;                      //~v118R~
                     Snamestr=cptr+1;                               //~v118R~
                     if (!*Snamestr)                                //~v118R~
@@ -1254,6 +1263,13 @@ void parmchk(int parmc,char *parmp[])
                 	break;                                         //~v114I~
                 if (Sselectid==SELECT_BY_NAME)                     //~v118I~
                 	break;                                         //~v118I~
+                if (Sselectid==SELECT_WILDCARD)                    //~vavjR~
+                {                                                  //~vavjI~
+                    if (*(cptr+1))                                 //~vavjR~
+        				uerrexit("parm err(%s); no additional parm required for the case wildcard search(-bw)\n",0,//~vavjI~
+                        cptr0);                                    //~vavjI~
+                	break;                                         //~vavjI~
+                }                                                  //~vavjI~
                 cptr++;
                 if (*cptr=='-')
                 {
@@ -1417,6 +1433,9 @@ void parmchk(int parmc,char *parmp[])
                         Stestsw=1;                                 //~v116I~
 						ualloc_init(UALLOC_TRACE,"xff.mtr");       //~v126I~
                         break;                                     //~v116I~
+                    case 'W':       //Invalid filename             //~vavkI~
+						Gufile_opt&=~GFILEOPT_NOWILDERRMSG ;  //skip filename invalid warning for wildname//~vavkI~
+                        break;                                     //~vavkI~
                     case '9':       //dbcs sw
                         UCBITON(Guerropt,GBL_UERR_DBCSSET);     //external set
                         UCBITON(Guerropt,GBL_UERR_DBCSMODE);//dbcs
@@ -1465,6 +1484,9 @@ void parmchk(int parmc,char *parmp[])
                     case 'T':       //no dir                       //~v116I~
                         Stestsw=0;                                 //~v116I~
                         break;                                     //~v116I~
+                    case 'W':       //Invalid filename             //~vavkI~
+						Gufile_opt|=GFILEOPT_NOWILDERRMSG ;  //skip filename invalid warning for wildname//~vavkI~
+                        break;                                     //~vavkI~
                     case '9':       //dbcs sw
                         UCBITON(Guerropt,GBL_UERR_DBCSSET);     //external set
                         UCBITOFF(Guerropt,GBL_UERR_DBCSMODE);//sbcs
@@ -1849,6 +1871,10 @@ void help(void)
 "    %cNs       :skip symbolic link.\n",                           //~v116I~
 "    %cNs       :シンボリックリンクはバイパス。\n",                //~v116I~
 				CMDFLAG_PREFIX);                                   //~v116I~
+        HELPMSG                                                    //~vavkI~
+"    %cNw       :bypass \"Invalid filename\" msg.\n",              //~vavkI~
+"    %cNw       :\"無効なファイル名\"Msgを出力しない。\n",         //~vavkI~
+				CMDFLAG_PREFIX);                                   //~vavkI~
 #endif                                                             //~v116I~
 #ifdef DOS                                                         //~v118I~
 #else                                                              //~v118I~

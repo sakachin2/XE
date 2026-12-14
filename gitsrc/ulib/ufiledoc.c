@@ -1,8 +1,9 @@
-//*CID://+vc72R~:                             update#=  764;       //+vc72R~
+//*CID://+v7h3R~:                             update#=  766;       //~v7h3R~
 //*************************************************************
 //*ufiledoc.c                                                      //~v59nR~//~v77aR~
 //*************************************************************
-//vc72 2023/08/21 vc71 did not work, jni call at on destry will be ignored; clear it on java//+vc72I~
+//v7h3:260429 Axe:compile warning                                  //~v7h3I~
+//vc72 2023/08/21 vc71 did not work, jni call at on destry will be ignored; clear it on java//~vc72I~
 //v793:230817 ARM:(BUG)dlcmd attr missing translate //spname to realpath//~v793I~
 //v792:230817 ARM:close detached FD                                //~v792I~
 //vbyx:230725 ARM:alternative of vbyr. drop copytemp but rep // by real path if available://~vbyxI~
@@ -908,14 +909,14 @@ void ufile_notify_shortpath(UQUEH  *Ppqhsp)                        //~v779R~
 	Spqhsp=Ppqhsp;                                                 //~v779R~
     notifyallsp();  //to USAF                                      //~vc5cI~
 }                                                                  //~v779R~
-//*******************************************************          //+vc72I~
-//*from xedcmd2                                                    //+vc72I~
-//*******************************************************          //+vc72I~
-void ufile_notifyLockfile(char *Pfnm)                              //+vc72I~
-{                                                                  //+vc72I~
-	UTRACEP("%s:fnm=%s\n",UTT,Pfnm);                               //+vc72I~
-	c2j_notifyLockfile(Pfnm);                                     //~vc5c6I~//+vc72I~
-}                                                                  //+vc72I~
+//*******************************************************          //~vc72I~
+//*from xedcmd2                                                    //~vc72I~
+//*******************************************************          //~vc72I~
+void ufile_notifyLockfile(char *Pfnm)                              //~vc72I~
+{                                                                  //~vc72I~
+	UTRACEP("%s:fnm=%s\n",UTT,Pfnm);                               //~vc72I~
+	c2j_notifyLockfile(Pfnm);                                     //~vc5c6I~//~vc72I~
+}                                                                  //~vc72I~
 //*******************************************************          //~v779R~
 //*get top uri by alias part of fpath                              //~v77bI~
 //*******************************************************          //~v77bI~
@@ -1596,7 +1597,14 @@ int ufile_opendirDoc(char *Pfpath,void **Pphdir)                   //~v77dR~//~v
 			UTRACEP("%s:after  fdopen fhdir=%p,errno=%d\n",UTT,fhdir,errno);//~v77eI~//~v77iR~
             errno=0;                                               //~v77eI~
         	rc2=fread(dirbuff,1024,1,fhdir);                       //~v77eI~
+          if (rc2)                                                 //~v7h3I~
+          {                                                        //~v7h3I~
 			UTRACEP("%s:before fdopendir fd=%d,rc=%d,errno=%d\n",UTT,fd,rc2,errno);//~v77eR~
+          }                                                        //~v7h3I~
+          else                                                     //+v7h3I~
+          {                                                        //+v7h3I~
+			UTRACEP("%s:before fdopendir fd=%d,rc=%d,errno=%d\n",UTT,fd,rc2,errno);//+v7h3I~
+          }                                                        //+v7h3I~
 			UTRACED("dirbuff",dirbuff,rc2);                        //~v77eI~
         }                                                          //~v77eI~
 		UTRACEP("%s:before fdopendir fd=%d,fpath=%s\n",UTT,fd,Pfpath);//~v77eR~
@@ -1935,7 +1943,10 @@ int ufiledoc_fclose(FILE *Pfh)                                      //~v77bR~
     fno=fileno(Pfh);                                               //~v77hI~
 	rc=fclose(Pfh);                                            //~v77bR~//~v77hR~
     ern=errno;                                                     //~v77hI~
+  if (fno)                                                         //~v7h3I~
+  {                                                                //~v7h3I~
     UTRACEP("%s:os fclose rc=%d,errno=%d,fh=%p,fileno=%d\n",UTT,rc,ern,Pfh,fno);//~v77hR~
+  }                                                                //~v7h3I~
     errno=ern;                                                     //~v77hI~
 	return rc;                                                     //~v77hI~
 }                                                                  //~v77bI~

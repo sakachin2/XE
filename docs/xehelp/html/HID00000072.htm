@@ -22,6 +22,7 @@ a:hover{font-weight:bold;}-->
         CV   {b2s|s2b|b2e|e2b|b2a|a2b} [CRLF|ANK] [CP290|CP1027|KANA-EXT|ENG-EXT]
               [JIS78] [-S[a|d|r|m|s]|-SBCS] ['err-rep-char']
         CV   {K2L|L2K}
+        CV   {R2S|S2R}
         CV    x2c [EBC] [i[-m[:{n|max|rep}]]] [mult | -H[pre][XXpost]]
                   [CRLF|ANK] [CP290|CP1027|KANA-EXT|ENG-EXT] [JIS78] [-S[bcs|a|d|r]
         CV   {M2B|B2M} [CP290|CP1027|KANA-EXT|ENG-EXT] ['err-rep-char']
@@ -61,6 +62,10 @@ a:hover{font-weight:bold;}-->
                      誤って変換されてしまったファイルの英小文字を復元
                      k2L:CP290 による変換をCP1027で変換しなおす。
                      L2k:CP1027による変換をCP290 で変換しなおす。
+            r2s/s2r :URL Decoding(r2s)/Encoding(s2r)
+                     Encoding は RFC3986 に従い AlphNum と 次の 4 文字以外は % 表記になる
+                     '-' (0x2d:hyphon), '.' (0x2e:period), '~' (0x7e:tilde), '_'(0x5f:UnderLine),
+                     UTF8 コードを含む場合は 保存後 CPU8 オプションで開きなおしてください
             x2c     :有効なヘキサ文字列を(スペースは無視)バイトコード変換。
           		<a href="HID00000072.CV_Sample_X2CJ.htm"><B>(-->例)</B></a>
 

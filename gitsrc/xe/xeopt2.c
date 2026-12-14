@@ -1,4 +1,4 @@
-//*CID://+vbDiR~:                             update#=  499;       //~vbDiR~
+//*CID://+vbDiR~:                             update#=  500;       //~vbDiR~
 //*************************************************************
 //*xeopt2.c                                                        //~7B24R~
 //* Mode                                                           //~v90wR~
@@ -427,7 +427,7 @@ static UCHAR *Swordtblcomb=OPT_COMBCOMBINE "\0"                    //~va3sR~
 #else                                                              //~va3sM~
 //  	uerrmsg("opt %s { %s | %s | %s ]",0,                       //~vb4pR~
 //    	uerrmsg("opt %s { %s | %s | %s | U-xxxx]",0,               //~vbDiR~
-      	uerrmsg("opt %s [ %s | %s | %s | U-xxxx]",0,               //+vbDiR~
+      	uerrmsg("opt %s [ %s | %s | %s | U-xxxx]",0,               //~vbDiR~
 			OPTCMD_COMBINE,                                        //~va3sR~
 				OPT_COMBCOMBINE,                                   //~va3sI~
 				OPT_COMBALTCH,                                     //~va3sI~
@@ -1461,7 +1461,7 @@ void filesetlocaleid(PUFILEH Ppfh)                                 //~v915M~
     else                                                           //~vbCDR~
 		opt2sethdrligcomb(O2SHLCO_LIGATUREONLY,Ppfh);              //~vbCDR~
   }                                                                //~vbi3I~
-    UTRACEP("%s:encodeid=%c,rmode=%c,wmode=%c,FHflag8=0x%x,fnm=%s",UTT,encodeid,rmode,wmode,Ppfh->UFHflag8,Ppfh->UFHfilename);//~vbraI~
+    UTRACEP("%s:encodeid=%c,rmode=%c,wmode=%c,FHflag8=0x%x,fnm=%s\n",UTT,encodeid,rmode,wmode,Ppfh->UFHflag8,Ppfh->UFHfilename);//+vbDiR~
     return;                                                        //~v915I~
 }//filesetlocaleid                                                 //~v915M~
 //*******************************************************          //~va7KI~

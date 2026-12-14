@@ -1,7 +1,9 @@
-//*CID://+v783R~:                             update#=  650;       //~v783R~
+//*CID://+vbG6R~:                             update#=  681;       //~vbG6R~
 //*************************************************************
 //*ufile.c                                                         //~v5d1R~
 //*************************************************************    //~v053R~
+//vbG6:261016 githubPatch#1:*************************************************************//~vbG6I~
+//v7h1:260427 Win:OneDrive attr is 0x0431(FILE_ATTRIBUTE_REPARSE_POINT+) but uwinlnk_gettargetW return 4390(it is not reparse point), xds ignore OneDrive//~v783I~
 //v783:230721 (Bug) v781 not fix it. ignore "." entry              //~v783I~
 //v781:230720 (Bug)del dir fail by errmsg of "no entry but other attr exist" when dir contains only one dir//~v781I~
 //            ==>del is not to delete dir, xdd do it. so this is not used//~v781I~
@@ -220,6 +222,10 @@
     #endif                                                         //~v022I~
 #endif
 #endif //!!!!!!!!!!!!!!!!!!                                        //~v327I~
+#ifdef UNX                                                         //~vGXE1I~//~vbG6I~
+	#include <fcntl.h>                                             //~vbG6I~
+	#include <sys/stat.h>                                          //~vbG6I~
+#endif                                                             //~vbG6I~
 
 //*******************************************************
 //for ufile.h ,generate gbl                                     //~5826I~
@@ -281,6 +287,7 @@ static  HDIR Shdirfirst;
 static char Snomsgff;   //no err msg version                       //~v327I~
 #endif      //!!!!!!!!!!!!!!!!!!                                   //~v327I~
 #ifdef W32                                                         //~v6k8I~
+    #define  ONEDRIVE "OneDrive"                                   //~v783R~
 static char Snomsgffnext;//no err msg version                      //~v6k7I~
 #endif                                                             //~v6k8I~
                                                                    //~v327I~
@@ -907,6 +914,25 @@ int ufilew32getslink(int Popt,char *Ppath,FILEFINDBUF3 *Ppffb3,LPWIN32_FIND_DATA
     UTRACEP("ufilew32getslink rc=%d,winattr=%x,newattr=%x,srcattr=%x,target=%s for fnm=%s\n",rc,attr,newattr,Ppffb3->srcattr,target,fnm);//~v6k4R~
     return rc;                                                     //~v6k4I~
 }//ufilew32getslink                                                //~v6qbR~
+//*******************************************************          //~v783I~
+int isOneDrive(char *Ppath,FILEFINDBUF3 *Ppffb3)                   //~v783I~
+{                                                                  //~v783I~
+    char envpath[_MAX_PATH];                                       //~v783I~
+    char wkfpath[_MAX_PATH];                                       //~v783I~
+//*************                                                    //~v783I~
+    UTRACEP("%s:path=%s,CFileName=%s\n",UTT,Ppath,Ppffb3->cFileName);//~v783I~
+    strcpy(envpath,getenv(ONEDRIVE));                              //~v783R~
+    strcpy(wkfpath,Ppath);                                         //~v783I~
+    int ll=strlen(Ppath);                                          //~v783R~
+    if (*(wkfpath+ll-1)=='*' && *(wkfpath+ll-2)=='\\')             //~v783R~
+    {                                                              //~v783I~
+    	ll--;                                                      //~v783I~
+    	strcpy(wkfpath+ll,Ppffb3->cFileName);                      //~v783R~
+    }                                                              //~v783I~
+    int rc=stricmp(wkfpath,envpath)==0;                            //~v783I~
+    UTRACEP("%s:rc=%d,env=%s,fpath=%s\n",UTT,rc,envpath,wkfpath);  //~v783I~
+    return rc;                                                     //~v783I~
+}                                                                  //~v783I~
 //*******************************************************          //~v034I~
 //*set up FILEFINDBUF3 from Win32_FIND_DATA                        //~v034I~
 //*parm 1:FILEFINDBUF3                                             //~v034I~
@@ -997,11 +1023,20 @@ void ufilew32copyfstat(int Popt,char *Ppath,FILEFINDBUF3 *Ppffb3,LPWIN32_FIND_DA
 #endif                                                             //~v59nI~
     if (Pw32fd->dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)   //~v6k4R~
     {                                                              //~v6k4I~
+      	UTRACEP("%s:REPARSE_POINT path=%s,CFileName=%s\n",UTT,Ppath,Ppffb3->cFileName);//~v783I~
+//    if (!strcmp(Ppffb3->cFileName,ONEDRIVE))                     //~v783R~
+      if (isOneDrive(Ppath,Ppffb3))                                //~v783I~
+      {                                                            //~v783I~
+      	UTRACEP("%s:ignore REPARSE_POINT onedrive\n",UTT);         //~v783I~
+      }                                                            //~v783I~
+      else                                                         //~v783I~
+      {                                                            //~v783I~
     	opt=Popt;                                                  //~v6k4I~
 //      if (Snomsgff)                                              //~v6k4I~//~v6k7R~
 		if (Gufile_opt & GFILEOPT_NOSLINKERRMSG)                   //~v6k7I~
 	    	opt|=UFCFSO_NOMSG;//    0x02  //no target not found msg//~v6k4I~
     	ufilew32getslink(opt,Ppath,Ppffb3,Pw32fd);                 //~v6uaI~
+      }                                                            //~v783I~
     }                                                              //~v6k4I~
     return;                                                        //~v034I~
 }//ufilew32copyfstat                                               //~v034I~
@@ -1685,9 +1720,11 @@ static char Sparentdirid[]="..\\";
 #ifdef W32                                                         //~v049R~
     else //_fullpath success                                       //~v049R~
     {                                                              //~v049R~
+        UTRACEP("%s:before last strlen=%d,PATHLEN=%d,Pfullpath=%s\n",UTT,strlen(Pfullpath),PATHLEN(Pfullpath),Pfullpath);//~v7h1R~
         if ((len=strlen(Pfullpath))>3                              //~v049R~
         &&  PATHLEN(Pfullpath)==len)    //last is '\'              //~v049R~
             *(Pfullpath+len-1)=0;                                  //~v049R~
+        UTRACEP("%s:after last Pfullpath=%s\n",UTT,Pfullpath);     //~v7h1I~
 #ifdef UTF8SUPPH                                                   //~v62YI~
 //      UTRACED("fullpath in",wkdropq,strlen(wkdropq));            //~v62YR~
 //      UTRACED("fullpath out",pc,strlen(pc));    //issued befor trace init, and open utrace.out//~v62YR~
@@ -2347,7 +2384,7 @@ unsigned udosfindnextmsg(char *Ppath,HDIR Phdir,FILEFINDBUF3 *Ppfstat3)//~v6k7I~
                 if (rc==FALSE)                                     //~v034M~
                 {                                                  //~v034M~
                     rc=GetLastError();                             //~v034M~
-                	UTRACEP("%s:FindNexFile lastError=%d,path=%s\n",UTT,rc,Ppath);//+v783I~
+                	UTRACEP("%s:FindNexFile lastError=%d,path=%s\n",UTT,rc,Ppath);//~v783I~
                     break;                                         //~v034M~
                 }                                                  //~v034M~
                 rc=0;                                              //~v034R~//~v034M~
@@ -4181,3 +4218,38 @@ int udirlist_setnameW(int Popt,PUDIRLIST Ppudl,UWCH *PsrcW,int Pucsctr/*src ucsc
     return rc;                                                     //~v6J0I~
 }//udirlist_setnameW                                               //~v6J0I~
 #endif //W32                                                       //~v6J0I~
+//****************************************************************//~vGXE1I~//~vbG6I~
+//*usecure_wfopen                                                  //~vGXE1I~//~vbG6I~
+//* fopen() replacement for creating/truncating/appending a file   //~vGXE1I~//~vbG6I~
+//* that restricts permissions to the owner (0600) instead of the  //~vGXE1I~//~vbG6I~
+//* umask-dependent 0666 that plain fopen(path,"w"/"a") would use. //~vGXE1I~//~vbG6I~
+//*parm1 :path                                                     //~vGXE1I~//~vbG6I~
+//*parm2 :fopen-style mode string ("w","wb","a","wb+",...)         //~vGXE1I~//~vbG6I~
+//*retrn :FILE * or NULL (errno set, same as fopen)                //~vGXE1I~//~vbG6I~
+//****************************************************************//~vGXE1I~//~vbG6I~
+FILE *ufopens(char *Pfnm,char *Pmode,int Ppermission)   //read and write, write set paermission//~vbG6R~
+{                                                                   //~vGXE1I~//~vbG6I~
+#ifdef UNX                                                         //~vGXE1I~//~vbG6I~
+	if (Pmode[0]=='r')                                             //~vbG6R~
+    	return fopen(Pfnm,Pmode);                                      //~vGXE1I~//~vbG6I~
+    int flags=O_WRONLY|O_CREAT;                                    //~vGXE1I~//~vbG6I~
+    int fd;                                                        //~vGXE1I~//~vbG6I~
+    FILE *fp;                                                      //~vGXE1I~//~vbG6I~
+    int permission=Ppermission;                                    //~vbG6R~
+    if (permission==0)                                             //~vbG6I~
+	    permission=S_IRUSR|S_IWUSR;                          //~vGXE1I~//~vbG6R~
+    if (Pmode && Pmode[0]=='a')                                    //~vGXE1I~//~vbG6I~
+        flags|=O_APPEND;                                           //~vGXE1I~//~vbG6I~
+    else                                                            //~vGXE1I~//~vbG6I~
+        flags|=O_TRUNC;       //set 0 byte length                                      //~vGXE1I~//~vbG6I~
+    fd=open(Pfnm,flags,permission);                          //~vGXE1I~//~vbG6R~
+    if (fd<0)                                                      //~vGXE1I~//~vbG6I~
+        return NULL;                                                //~vGXE1I~//~vbG6I~
+    fp=fdopen(fd,Pmode);                                            //~vGXE1I~//~vbG6I~
+    if (!fp)                                                        //~vGXE1I~//~vbG6I~
+        close(fd);                                                  //~vGXE1I~//~vbG6I~
+    return fp;                                                      //~vGXE1I~//~vbG6I~
+#else                                                               //~vGXE1I~//~vbG6I~
+    return fopen(Pfnm,Pmode);                                      //~vGXE1I~//+vbG6R~
+#endif                                                             //~vbG6I~
+}//ufopens                                                         //~vbG6I~

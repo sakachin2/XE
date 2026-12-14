@@ -1,9 +1,10 @@
-//*CID://+vbDuR~:                                   update#=  112; //+vbDuR~
+//*CID://+vbF2R~:                                   update#=  115; //~vbF2R~
 //*************************************************************
 //*xecalc2.c
 //* table calc(TC cmd)                                             //~va50R~
 //*************************************************************
-//vbDu:250805 tc calc support long long by hex notation            //+vbDuI~
+//vbF3:260720 TC cmd; support android datatype L/M for =(copy) operation//~vbF2I~
+//vbDu:250805 tc calc support long long by hex notation            //~vbDuI~
 //vba6:170716 (Bug)tc calc err when opdtype=x(requires word clear) //~vba6I~
 //vb30:160411 (LNX)Compiler warning                                //~vb30I~
 //vaz8:150109 C4244 except ULPTR and ULONG                         //~vaz8I~
@@ -935,7 +936,7 @@ static char *Sopcode="+-*/%=~";                                    //~v535I~
       &&  functype!=CALC_COMP    //Not opd3=opd2 operation(no operand1)//~va5cI~
       )                                                            //~va5cI~
       {                                                            //~va5cI~
-        uerrmsg("string constant(\"%s\") is invalid in this case(allow by Copy/Compare).",0,//+vbDuR~
+        uerrmsg("string constant(\"%s\") is invalid in this case(allow by Copy/Compare).",0,//~vbDuR~
                 strconst);                                         //~va5cI~
         return 4;                                                  //~va5cI~
       }                                                            //~va5cI~
@@ -1335,6 +1336,9 @@ int tc_chkdatatype(int Pdatatype)
     case 'Z':                                                      //~v474I~
     case 'U':       //unsigned                                     //~v51nI~
 //  case 'Y':       //unsigned Z (UZ)                              //~v529R~
+//  case 'L':       //'L' tymestamp by sec                         //~vbF2R~
+    case DATATYPE_SEC:           //'L' tymestamp by sec            //+vbF2R~
+    case DATATYPE_MILISEC:       // 'M' timestamp by milisec       //~vbF2I~
         break;
     default:
     	return 0;

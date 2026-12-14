@@ -1,0 +1,31 @@
+//*CID://+130FR~:                             update#=  4;         //~130FI~
+** UTF8 encoding **                                                //~130FI~
+//***************************************************************************//~130FI~
+130F:2026/12/13                                                    //~130FI~
+     1.BUGs                                                        //~130FI~
+       -Submit cmd.                                                //~130FI~
+        Specifying "**" in a filename results in a permission error.//~130FI~
+                                                                   //~130FI~
+     2.Additional function.                                        //~130FI~
+       - URL encoding/decoding support.                            //~130FI~
+       -FTP functionality removed.                                 //~130FI~
+       - Supports filenames containing special characters such as spaces,//~130FI~
+         commas, backslashes (\), and double quotes (").           //~130FI~
+       -On =A pannel, support for UTF-8 strings and Unicode in `\uxxxx` format//~130FI~
+        in the shortcut key settings.                              //~130FI~
+       - Added a file/directory copy feature between directories, triggered by "^" (send filename).//~130FI~
+                                                                   //~130FI~
+     3.Miscellaneous.                                              //~130FI~
+       -Review of buffer overflows, etc.                           //~130FI~
+       -When running on a Linux virtual console (Ctrl+Alt+Fx: tty1-tty6)://+130FR~
+        Since changing the key-to-string mappings requires root permissions,//~130FI~
+        do not modify them and use the default values instead.     //~130FI~
+        Accordingly the use of Ctrl/Alt/Shift modifier keys will not work.//~130FI~
+                                                                   //~130FI~
+     4.Tools                                                       //~130FI~
+       -xfg                                                        //~130FI~
+         .-f (file name selection) option was not working for directories.//~130FI~
+       -xfs                                                        //~130FI~
+         .A checksum mismatch occurs at restore.                   //~130FI~
+         .Support for %n (Windows) / $n (Linux) in subfile name specifications//+130FR~
+          (n:number of digits for the subfile sequence number).    //~130FI~

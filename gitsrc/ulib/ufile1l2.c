@@ -1,8 +1,9 @@
-//*CID://+v779R~:                             update#=  219;       //+v779R~
+//*CID://+vbG9R~:                             update#=  221;       //~vbG9R~
 //*************************************************************
 //*ufile1l2.c                                                      //~v50GR~
 //*************************************************************
-//v779:230414 update v777,set uri at ulib fro shortpath            //+v779I~
+//vbG9:261018 githubPatch#8:*************************************************************//~vbG9I~
+//v779:230414 update v777,set uri at ulib fro shortpath            //~v779I~
 //v6J0:170205 malloc udirlist filename to  allow more large number of fine in the dir//~v6J0I~
 //v6E4:160719 (ARM)cpl err for mdos disk                           //~v6E4I~
 //v6D3:160424 specify mdir date format by MTOOLS_DATE_STRING=mm-dd-yyyy//~v6D3I~
@@ -38,7 +39,7 @@
 #include <dirent.h>                                                //~v6b1I~
 //*******************************************************
 #include <ulib.h>
-#include <uque.h>                                                  //+v779I~
+#include <uque.h>                                                  //~v779I~
 #include <ufile.h>
 #include <ufile1l.h>                                               //~v50GI~
 #include <ufile1l2.h>                                              //~v50GI~
@@ -48,6 +49,7 @@
 #include <uproc.h>                                                 //~v50GI~
 #include <uedit2.h>                                                //~v6D2I~
 #include <udos2.h>                                                 //~v6D3I~
+#include <utrace.h>                                                //+vbG9I~
 //*******************************************************
 #ifdef AIX                                                         //~v55nI~
                                                                    //~v55nI~
@@ -91,6 +93,7 @@ int ufilenoentrychk(char **Pstdo,int Pstdoctr);                    //~v55qI~
 int uminfo(UCHAR *Pfnm,struct statfs *Ppsfs);                      //~v50GI~
 #endif                                                             //~v55nI~
 int ufilemdoserrchk(char *Prec);                                   //~v55oR~
+int chkmeta(char *Pfnm);                                           //~vbG9I~
 //*******************************************************          //~v6D3I~
 int mtoolsinit()                                                   //~v6D3I~
 {                                                                  //~v6D3I~
@@ -116,6 +119,8 @@ unsigned int ufstat_mdos(char *Ppfile,FILEFINDBUF3 *Ppffb3)        //~v50GI~
 	FILEFINDBUF3 ffb3,*pffb3;                                      //~v538R~
     PUDIRLIST pudl;                                                //~v538I~
 //*********************************                                //~v50GI~
+	if (chkmeta(Ppfile))                                           //~vbG9I~
+    	return 8;                                                  //~vbG9I~
 	if (!(pffb3=Ppffb3))                                           //~v538I~
     	pffb3=&ffb3;		//for covenience                       //~v538I~
     memset(pffb3,0,sizeof(FILEFINDBUF3));                          //~v538I~
@@ -280,6 +285,8 @@ static int Sintcallsw=0;                                           //~v55nI~
     int dirsw;                                                     //~v55nR~
 #endif                                                             //~v55nI~
 //*********************************                                //~v6D3I~
+	if (chkmeta(Ppfname))                                          //~vbG9I~
+    	return 8;                                                  //~vbG9I~
 	if (!(Smdosflag & MDOSF_DATE_STRING))   //issued setenv(MTOOLS_DATESTRING=mm-dd-yyyy)//~v6D3R~
     {                                                              //~v6D3I~
 		Smdosflag|=MDOSF_DATE_STRING;                              //~v6D3I~
@@ -786,6 +793,8 @@ int uchdir_mdos(UCHAR *Pfnm)                                       //~v55fI~
     int rc;                                                        //~v55fI~
     UCHAR mtoolscmd[_MAX_PATH+32];                                 //~v55fI~
 //*********************************                                //~v55fI~
+	if (chkmeta(Pfnm))                                             //~vbG9I~
+    	return 8;                                                  //~vbG9I~
     sprintf(mtoolscmd,CMD_MCD2,Pfnm);                              //~v55fR~
     rc=ufilemdoscmd(UPROC_NOMSG|UPROC_NOOKMSG,mtoolscmd,0,0,0,0);  //~v55fI~
     if (rc)                                                        //~v55fI~
@@ -871,6 +880,8 @@ int ustatfs_mdos(UCHAR *Pfnm,struct statfs *Ppsfs)                 //~v50GI~
     UCHAR mtoolscmd[_MAX_PATH+32];                                 //~v50GI~
     char **stdo,**ppc,*rec,*pc;                                    //~v50GR~
 //*********************************                                //~v50GI~
+	if (chkmeta(Pfnm))                                             //~vbG9I~
+    	return 8;                                                  //~vbG9I~
 	memset(Ppsfs,0,sizeof(struct statfs));                         //~v50GR~
     if (rc=uminfo(Pfnm,Ppsfs),rc)                                  //~v50GI~
     	return rc;                                                 //~v50GI~
@@ -1158,3 +1169,12 @@ int ufilenoentrychk(char **Pstdo,int Pstdoctr)                     //~v55qI~
     return 0;                                                      //~v55qI~
 }//ufilenoentrychk                                                 //~v55qI~
 #endif                                                             //~v55nI~
+//**********************************************************************//~vbG9I~
+int chkmeta(char *Pfnm)                                            //~vbG9I~
+{                                                                  //~vbG9I~
+//********************                                             //~vbG9I~
+	int opt=UPCMCO_MSG|UPCMCO_NOSQDQ;	//      0x04         //err even ok if enclosed//~vbG9I~
+	int rc=uprocChkMetaChar(opt,Pfnm);                             //~vbG9I~
+    UTRACEP("%s:rc=%d,fnm=%s\n",UTT,rc,Pfnm);                      //~vbG9I~
+    return rc;                                                     //~vbG9I~
+}                                                                  //~vbG9I~

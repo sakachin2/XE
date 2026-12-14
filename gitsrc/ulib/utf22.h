@@ -1,8 +1,8 @@
-//*CID://+v7fvR~: update#=  417;                                   //+v7fvR~
+//*CID://+v7fvR~: update#=  423;                                   //~v7fvR~
 //******************************************************           //~v600I~
 //*utf22.h                                                         //~v640R~
 //******************************************************           //~v600I~
-//v7fv:251204 Wxe: split combiningchar is not combinable. 1080(char)-1082(comb)-1067(SCM) whe csr is on 1080, 1082-1067 was shown yellow//+v7fvR~
+//v7fv:251204 Wxe: split combiningchar is not combinable. 1080(char)-1082(comb)-1067(SCM) whe csr is on 1080, 1082-1067 was shown yellow//~v7fvR~
 //vbEe:251109 display "+" for u-200d even when combinemode(uvio_setbufflineopt was not called from setlineattr because tabdisplay return 0)//~vbEeI~
 //v7f5:251008 (LNX)treate ZWJ(u-200d) as combining when ligoff to avoid intermedeate colomn by 200d//~v7f5I~
 //vbAr:240702 (gxe:Bug)ddstr and u8 string column unmatch by utfcvdd2f for x1b<-->e286bc. Invalid char is show.//~vbArI~
@@ -694,7 +694,7 @@ int utf_iswidth0(int Popt,int Pdbcsid,ULONG Pucs);                 //~v6VqR~
 //*******************************************************************//~v6VsI~
 int utf_iscombinable(int Popt,ULONG Pucs);                         //~v6VsR~
 #define UICAO_NOSPACE  0x01   //disallow space as combinable       //~v6WuI~
-#define UICAO_STR_TOP  0x02   //starting char                      //+v7fvR~
+#define UICAO_STR_TOP  0x02   //starting char                      //~v7fvR~
 //*******************************************************************//~v6WiI~
 int utf4_isFormat(int Popt,UWUCS Pucs);                            //~v6WiI~
 //*******************************************************************//~v6WrI~

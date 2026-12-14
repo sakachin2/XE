@@ -1,7 +1,21 @@
-//*CID://+vau0R~:                             update#=  642;       //~vau0R~
+//*CID://+vaveR~:                             update#=  778;       //~vaveR~
 //***********************************************************
 //* xfg     : grep for binary file                                 //~v118R~
 //***********************************************************
+//vbG9:261018 githubPatch#8:*************************************************************//~vbG9I~
+//vbG4:261013 githubPatch#2:*******************************************************************//~vbG4I~
+//vavh:261008 xfg;(BUG)wildcard /fmask was not effective( dir      //~vavhI~
+//vavg:260604 xfg;(BUG)file was excluded even under /Fmask dir     //~vavgI~
+//vavf:260604 xfg; apply /F and /X to subdir by /+F and /+X        //~vavgI~
+//vavf:260604 xfg; apply /F and /X to subdir by /+F and /+X        //~vavfI~
+//vave:260517 xfg; drop /v option(print grep cmd),always show grep cmd//~vaveR~
+//vavd:260515 xfg; starting "-" replace by [-]. eg. /p -aaa---> grep -E "[-]aaa"//~vavdI~
+//vavc:260515 xfg;allow \" and \'                                  //~vavbI~
+//vavb:260514 xfg;if last of word is "\\" like as "aaa\|bbb\\"(patern of not -F but -E) grep wait; repeat \ by \x5c//~vavbI~
+//vava:260514 xfg;2nd word was ignored such as "aaa\|bbb\\" as grep aaa//~vavaI~
+//vava:260514 xfg;grep cmd parm should set \\(doubled) for \ if not F//~vavaI~
+//vav9:260514 xfg;display grep cmd also when no line found on any file//~vav9I~
+//vav8:260513 xfg fail by parm err for search-word:拡張機能(last char is 0x5c). "\\" is trated as AND/OR concatination//~vav8I~
 //vau0:250706 xfg1.21 add option to skip invalid filename warning  //~vau0I~
 //vas6:230709 sjis on help is not printable when /n9               //~vas6I~
 //vas5:230709 do not beep for help                                 //~vas5I~
@@ -139,6 +153,7 @@
 //*********************************************************************
 #define MAXWORDNO       100                                        //~v1.1R~
 #define MAXWORDLEN      127                                        //~v1.1I~
+#define MAX_GREPWORDLEN 1024                                       //~vbG9I~
 #define FLAG_AND   '&'//'*'                                        //~v118R~
 #define FLAG_OR    '|'//'+'                                        //~v118R~
 #ifndef UNX                                                        //~v120I~
@@ -155,15 +170,29 @@ typedef struct _MASKLIST {                                         //~va9xI~
                        char  MLname[1];                            //~va9xI~
                        } MASKLIST,*PMASKLIST;                      //~va9xI~
 #define MASKLISTSZ sizeof(MASKLIST)                                //~va9xI~
+typedef struct _MASKLIST2 {                                        //~vavgI~
+					   UQUEE MLqh;                                 //~vavgI~
+                       int MLlen;                                  //~vavgI~
+                       char  MLname[1];                            //~vavgI~
+                       } MASKLIST2,*PMASKLIST2;                    //~vavgI~
+#define MASKLIST2SZ sizeof(MASKLIST2)                              //~vavgI~
 //******************************************************************//~va9xI~
 static char Sbuff[RBUFFSZ+MAXWORDLEN];                             //~v1.1R~
 static int  Srecsz=RBUFFSZ;                                        //~0B15R~
 static unsigned char *Sword[MAXWORDNO];		   //search string     //~v1.1R~
+static unsigned char *SwordEscape[MAXWORDNO];		   //search string//~vavbI~
 static unsigned char *Sgrepword;		   //search string         //~v1.1I~
+static unsigned char *SgrepwordEscape;		//grep string          //~vavbR~
 static int            Sgrepwordlen=0;      //search string         //~v127R~
+static int SgrepwordEscapeLen;                                     //~vavbI~
 static unsigned char Stempfnm[_MAX_PATH];   	   //search string //~v11dR~
 static int Sch1[MAXWORDNO],Sch2[MAXWORDNO];        //for case compare//~v1.1R~
 static UCHAR Sboundary[MAXWORDNO][MAXWORDLEN];       //boundary chk//~v1.1I~
+//static UCHAR Sgrepcmd[_MAX_PATH2+256];       //grepword   etc      //~vavbI~//~vbG9R~
+//static UCHAR SgrepcmdNofile[_MAX_PATH2+256];       //flag and grepword//~vaveI~//~vbG9R~
+#define CMDLINESZ _MAX_PATH2+MAX_GREPWORDLEN+256                   //~vbG9I~
+static UCHAR Sgrepcmd[CMDLINESZ];       //grepword   etc           //~vbG9I~
+static UCHAR SgrepcmdNofile[CMDLINESZ];       //flag and grepword  //~vbG9I~
 static int   Sreslen[MAXWORDNO];       //boundary chk              //~v1.1I~
 static int  Swordno=0;	                                           //~v11gR~
 static int  Swordlen=0;			//for grep string                  //~v11gR~
@@ -202,14 +231,20 @@ static int Smatchcnt=0,Sfilectr=0;                                 //~v124I~
 static char Sfilemask[_MAX_PATH]="";                               //~v124I~
 static UQUEH Sqhxmask; //exclude mask que header                   //~va9xI~
 static UQUEH Sqhimask; //include mask que header                   //~va9yI~
+//static UQUEH Sqhxmasksub; //exclude mask que header for subdir   //~vavgR~
+//static UQUEH Sqhimasksub; //include mask que header for subdir   //~vavgR~
+static UQUEH Sqhsubdir; //included subdir to allow all dir/files in the subdir//~vavgI~
 static int Sswxmask;                                               //~va9xI~
 static int Sswimask;                                               //~va9yI~
+//static int Sswxmasksub;                                          //~vavgR~
+//static int Sswimasksub;                                          //~vavgR~
 static int Sswgrepsub;                                             //~vak3I~
 static int langID=0;                                               //~van0I~
     #define LANGID_CPU8  1                                         //~van0M~
     #define LANGID_CPLC  2                                         //~van0I~
     #define LANG_CPU8  "CPU8"                                      //~van0M~
     #define LANG_CPLC  "CPLC"                                      //~van0M~
+static int SswgrepwordP;	//"-" prefixed by "\\"                 //~vavdI~
 //************
 //int xsssub(char *Pfnm,int *Pfilectr,int *Pmatchctr);             //~v124R~
 int xsssub(char *Pfnm);                                            //~v124I~
@@ -233,11 +268,17 @@ int chkMask(int Popt,UQUEH *Ppqh,PUDIRLIST Ppudl);                 //~vab0I~
 void printxmask();                                                 //~va9xI~
 void printimask();                                                 //~va9yI~
 int chkLang(void);                                                 //~van0I~
+int repEscape(int Popt);                                           //~vavbR~
+#define REO_FIX 0x01                                               //~vavbI~
+UCHAR *repEscapeWord(int Popt,int Pidx,UCHAR *Pword);              //~vavdR~
+void stackSelectedSubdir(char *Pdir);                              //~vavgI~
+int chkSelectedSubdir(int Popt,char *Pdir);                        //~vavgI~
+int errTooLongParm(char *Pparm);                                   //~vbG9I~
 //*********************************************************************
 int main(int parmc,char *parmp[])
 {
 	char *cptr,*inpfnm;         //char ptr work                    //~v118R~
-	char *pc;                                                      //~v127I~
+//  char *pc;                                                      //~vavbR~
     int  fnmstart=0;                                               //~va50R~
 	char ch;                                                       //~v1.1R~
 	int  ii=0,pos;                                                 //~va50R~
@@ -275,9 +316,16 @@ int main(int parmc,char *parmp[])
 //*******************************
 //* parm process                *
 //*******************************
+    printf("\n***** Command Line Arguments := ");                  //~vavdR~
+    for (int kk=1;kk<parmc;kk++)                                   //~vavbI~
+    {                                                              //~vavbI~
+        printf("%s ",parmp[kk]);                                   //~vavbI~
+    }                                                              //~vavbI~
+    printf("*****\n");                                             //~vavdR~
 	for (parmno=1;parmno<parmc;parmno++)
 	{
   		cptr=parmp[parmno];
+        UTRACEP("%s:cptr=%s\n",UTT,cptr);                          //~vav8I~
         if (!*cptr)                                                //~van5I~
         	continue;                                              //~van5I~
 #ifdef UNX                                                         //~0B16I~
@@ -307,6 +355,25 @@ int main(int parmc,char *parmp[])
             ch=(UCHAR)toupper(ch);                                 //~v11fR~
     		switch(ch)       //option                              //~v1.1R~
     		{
+//            case '+':                                            //~vavgR~
+//                UCHAR ch2=(UCHAR)toupper(*cptr++);               //~vavgR~
+//                switch(ch2)                                      //~vavgR~
+//                {                                                //~vavgR~
+//                case 'F':                                        //~vavgR~
+//                    stackMask(&Sqhimasksub,cptr);                //~vavgR~
+//                    Sswimasksub=1;                               //~vavgR~
+//                    break;                                       //~vavgR~
+//                case 'X':                                        //~vavgR~
+//                    stackMask(&Sqhxmasksub,cptr);                //~vavgR~
+//                    Sswxmasksub=1;                               //~vavgR~
+//                    break;                                       //~vavgR~
+//                default:                                         //~vavgR~
+//                    uerrexit("%c+Fxxx or %c+Xxxx is allowed for %c+",//~vavgR~
+//                             "%c+Fxxx か %c+Xxxx のみが %c+には有効です。",//~vavgR~
+//                             CMDFLAG_PREFIX,CMDFLAG_PREFIX,CMDFLAG_PREFIX,CMDFLAG_PREFIX);//~vavgR~
+//                }                                                //~vavgR~
+//                concatnamesw=1; //filename concatinated by seperator//~vavgR~
+//                break;                                           //~vavgR~
 //**************************                                       //~va39I~
 //* egrep word    /C*                                              //~va39I~
 //**************************                                       //~va39I~
@@ -364,9 +431,11 @@ int main(int parmc,char *parmp[])
 //**************************                                       //~va1NI~
 //* grep string msg  /V                                            //~va1NI~
 //**************************                                       //~va1NI~
+#ifdef AAA                                                         //~vaveI~
     		case 'V':                                              //~va1NI~
       			Sgrepmsgsw=1;                                      //~va1NI~
       			break;                                             //~va1NI~
+#endif                                                             //~vaveI~
 		    case 'X':           //exclude mask                     //~va9xI~
       			stackMask(&Sqhxmask,cptr);                         //~va9xR~
       			Sswxmask=1;                                        //~va9xI~
@@ -528,9 +597,11 @@ int main(int parmc,char *parmp[])
     				case 'U':                                      //~va2hI~
       					Sunicodesw=1;                              //~va2hI~
       					break;                                     //~va2hI~
+#ifdef AAA                                                         //~vaveI~
 		    		case 'V':                                      //~va1QI~
       					Sgrepmsgsw=1;                              //~va1QI~
       					break;                                     //~va1QI~
+#endif                                                             //~vaveI~
                     default:                                       //~v1.1I~
                         uerrexit("\nundefined option parm(%c),use %cp if this is search string start by \"-\" or \"/\".",//~va1SR~
                                 "\n%c は認識できません,探索文字列が\"-\"または\"/\"で始まるときは %cp を使用してください。",//~va1SR~
@@ -584,6 +655,8 @@ int main(int parmc,char *parmp[])
     		}//switch by parmno
   		}//option or posparm
 	}//for all parm
+//  printf("\n\n");                                                //~vavdR~
+    printf("\n");                                                  //~vavdI~
   	if (Stestsw)                                                   //~v122I~
     	ualloc_init(UALLOC_TRACE,"xfg.mtr");                       //~v122I~//~vak3R~
 //***no pos parm chk
@@ -647,13 +720,14 @@ int main(int parmc,char *parmp[])
 //string for grep                                                  //~v1.1I~
   if (Sgrepsw!=2)// /G with no word                                //~va1KI~
   {                                                                //~va1KI~
-    Sgrepword=malloc((UINT)Swordlen*2);                            //~v11fR~
-    if (ii==1)                                                     //~v1.1I~
-    {                                                              //~v127I~
-    	strcpy(Sgrepword,Sword[0]+2);                              //~v1.1I~
-        Sgrepwordlen=(int)(*(Sword[0]+1));                         //~v127I~
-    }                                                              //~v127I~
-    else                                                           //~v1.1I~
+//  Sgrepword=malloc((UINT)Swordlen*2);                            //~vavbR~
+    Sgrepword=malloc((UINT)Swordlen*4);                            //~vavbI~
+//    if (ii==1)                                                   //~vavbR~
+//    {                                                            //~vavbR~
+//        strcpy(Sgrepword,Sword[0]+2);                            //~vavbR~
+//        Sgrepwordlen=(int)(*(Sword[0]+1));                       //~vavbR~
+//    }                                                            //~vavbR~
+//    else                                                         //~vavbR~
     {                                                              //~v118I~
         for (ii=0,pos=0;ii<Swordno;ii++)                           //~v1.1R~
         {                                                          //~v1.1R~
@@ -683,6 +757,13 @@ int main(int parmc,char *parmp[])
         }                                                          //~v1.1R~
     }                                                              //~v118I~
   }//not grep only                                                 //~v119I~
+  	UTRACER("Sgrepword=%s,Sgrepwordlen=%d",Sgrepword,Sgrepwordlen);//~vbG9I~//~vbG4R~//+vaveR~
+    if (Sgrepwordlen>=MAX_GREPWORDLEN)                             //~vbG9M~
+    	return errTooLongParm(Sgrepword);                         //~vbG9M~//~vbG4R~
+    int opt2=UPCMCO_MSG/*issue warning msg if err*/;               //~vbG9I~
+	int rc2=uprocChkMetaChar(opt2,Sgrepword);                      //~vbG9I~
+    if (rc2==4)	//err when enclosed by "                           //~vbG9I~
+    	return 4;                                                  //~vbG9I~
 //multifile process                                                //~v1.1I~
 //******************************************************************//~va9vI~
   {//display parm filename                                         //~va9vI~
@@ -833,24 +914,27 @@ int main(int parmc,char *parmp[])
 					CMDFLAG_PREFIX,CMDFLAG_PREFIX2);               //~v124I~
 #endif                                                             //~v124I~
 //  printf("grep = \"%s\"\n",Sgrepword);                           //~v127R~
+#ifdef AAA                                                         //~vaveR~
   	if (Sgrepsw)                                                   //~v127I~
-	if (Sswgrepsub)                                                //~vak3I~
+//	if (Sswgrepsub)                                                //~vav9R~
     {                                                              //~v127I~
-//  	printf("grep = \"");                                       //~v127I~//~vak3R~
-    	printf("grep := %s ",Sgrepflag);                           //~vak3R~
-        for (ii=0,pc=Sgrepword;ii<Sgrepwordlen;ii++,pc++)          //~v127I~
-        {                                                          //~v127I~
-        	if (!*pc)                                              //~v129I~
-            	break;                                             //~v129I~
-        	if (*pc>=' ')                                          //~v127R~
-            	printf("%c",*pc);                                  //~v127I~
-            else                                                   //~v127I~
-            	printf("\\x%02x",*pc);                             //~v127I~
-                                                                   //~v127I~
-        }                                                          //~v127M~
-//  	printf("\"\n");                                            //~v127I~//~vak3R~
-    	printf("\n");                                              //~vak3I~
+////      printf("grep = \"");                                       //~v127I~//~vavbR~
+//        printf("grep := %s ",Sgrepflag);                         //~vavbR~
+//        for (ii=0,pc=Sgrepword;ii<Sgrepwordlen;ii++,pc++)        //~vavbR~
+//        {                                                        //~vavbR~
+//            if (!*pc)                                            //~vavbR~
+//                break;                                           //~vavbR~
+//            if (*pc>=' ')                                        //~vavbR~
+//                printf("%c",*pc);                                //~vavbR~
+//            else                                                 //~vavbR~
+//                printf("\\x%02x",*pc);                           //~vavbR~
+//                                                                 //~vavbR~
+//        }                                                        //~vavbR~
+////      printf("\"\n");                                            //~v127I~//~vavbR~
+//        printf("\n");                                            //~vavbR~
+		printf("grep := %s;\n",Sgrepcmd);                          //~vaveR~
     }                                                              //~v127I~
+#endif                                                             //~vaveR~
 //    for (ii=0;ii<Swordno;ii++)                                   //~v1.1R~
 //        if (!ii)                                                 //~v1.1R~
 //            printf("\"%s\"",Sword[0]+2);                         //~v1.1R~
@@ -877,6 +961,10 @@ int main(int parmc,char *parmp[])
       			Smatchcnt,Sfilectr);                               //~va9rI~
     printimask();                                                  //~va9yI~
     printxmask();                                                  //~va9xI~
+	if (Sswgrepsub)                                                //~vaveI~
+    {                                                              //~vaveI~
+		printf("***** grep := %s;\n",SgrepcmdNofile);              //~vaveR~
+    }                                                              //~vaveI~
   	if (Stestsw)                                                   //~v122I~
 	    ualloc_chk(UAC_MSG);                                       //~v122R~
     UTRACEP("%s:return\n",UTT);                                    //~vas3I~
@@ -901,11 +989,15 @@ int wordchk(char *Pword)                                           //~v118I~
 #endif                                                             //~va2hI~
 //*********************                                            //~v118I~
 	pce=Pword+strlen(Pword);                                       //~v118I~
+    UTRACEP("%s:word=%s\n",UTT,Pword);                             //~vav8I~
     for (pc=Pword,pcs=pc;pc<pce;pc++)                              //~va50R~
     {                                                              //~v118I~
-    	pc=strchr(pc,'\\');                                        //~v118I~
+//    	pc=strchr(pc,'\\');                                        //~vav8R~
+        UTRACEP("%s:before ustrchr2 pc=%s\n",UTT,pc);              //~vav9I~
+		pc=ustrchr2(pc,'\\');                                      //~vav8R~
         if (pc)                                                    //~v118I~
         {                                                          //~v118I~
+            UTRACEP("%s:after ustrchr2 pc=%s\n",UTT,pc);           //~vav9I~
         	pcp=pc;                                                //~v118I~
             concatflag=*(pc+1);                                    //~v118R~
     		switch(concatflag)                                     //~v118I~
@@ -915,8 +1007,17 @@ int wordchk(char *Pword)                                           //~v118I~
             	pc++;       //flag addr                            //~v118R~
         		break;                                             //~v118I~
             default:                                               //~v118I~
+                UTRACEP("%s:concatflag=%02x\n",UTT,concatflag);    //~vav9I~
                 switch(concatflag)                                 //~v118I~
                 {                                                  //~v118I~
+        	    case 0: //end by '\'                               //~vavaR~
+            	    break;                                         //~vavaM~
+                case '\"':                                         //~vavbI~
+                	escch='\"';                                    //~vavbI~
+                    break;                                         //~vavbI~
+                case '\'':                                         //~vavbI~
+                	escch='\'';                                    //~vavbI~
+                    break;                                         //~vavbI~
                 case 'a':                                          //~v118I~
                 	escch='\a';                                    //~v118I~
                     break;                                         //~v118I~
@@ -964,15 +1065,23 @@ int wordchk(char *Pword)                                           //~v118I~
                     }                                              //~v118I~
                     else                                           //~va2dI~
                         *pcp=0;                                    //~va2dI~
-                    break;                                         //~v118I~
                 default:                                           //~v118I~
                 	continue;                                      //~v118I~
                 }                                                  //~v118I~
+                UTRACEP("%s:concatflag=%02x,escch=%02x\n",UTT,concatflag,escch);//~vav9R~
+                if (!concatflag)    //not end by '\'   //          //~vavaR~
+                {                                                  //~vavaI~
+	                UTRACEP("%s:concatflag null pcs=%s,pcp=%s\n",UTT,concatflag,pcs,pcp);//~vavaR~
+                    pcp=pc+1;                                      //~vavaR~
+	                UTRACEP("%s:concatflag null pcs=%s,pcp=%s\n",UTT,concatflag,pcs,pcp);//~vavaI~
+                }                                                  //~vavaI~
+                else                                               //~vavaI~
                 if (concatflag!='x')                               //~v118I~
                 {                                                  //~v118I~
                     pcp=pc++;                                      //~v118R~
                     *pcp++=(UCHAR)escch;                           //~v11fR~
                     strcpy(pcp,pc+1);                              //~v118R~
+	                UTRACEP("%s:pcp=%s\n",UTT,pcp);                //~vav9I~
                     if (*pcp)    //not eol                         //~v118R~
                     {                                              //~v118R~
                         pce--;                                     //~v118R~
@@ -1026,9 +1135,10 @@ int wordchk(char *Pword)                                           //~v118I~
         *(word+2+len)=0;		//sz                               //~v118I~
         pcs=pc+1;	//net word top                                 //~v118R~
         concatflag_prev=concatflag;                                //~v118I~
-//printf("%s\n",Sword[Swordno-1]);                                 //~v119R~
+UTRACEP("%s:Sword[%d]=%s\n",UTT,Swordno-1,Sword[Swordno-1]);       //~vav8R~
     }//all string                                                  //~v118I~
-	printf("********** Search parm=%s **********\n",Pword);        //~va1bR~
+//  printf("********** Search parm=%s **********\n",Pword);        //~vavdR~
+    printf("***** Search word=%s *****\n",Pword);                  //~vavdI~
     return 0;                                                      //~v118I~
 }//wordchk                                                         //~v118I~
 //**********************************************************************//~va1QI~
@@ -1288,29 +1398,75 @@ int fileproc0(char *Pdir,char *Pfullpath,UDIRLIST *Ppudirlist,     //~v124I~
                                 int Pdepth,void *Pdata,int *Prc)   //~v124I~
 {                                                                  //~v124I~
     int rc=0;                                                      //~v124I~
+    int maskok=0;                                                  //~vavhR~
 //**************************                                       //~v124I~
-//  printf("@@@@ depth=%d:dir=%s,fullpath=%s,dirlist name=%s\n",Pdepth,Pdir,((Pfullpath==(char*)(-1))?0:Pfullpath),Ppudirlist?Ppudirlist->name:"null");//@@@@test//~va9xR~//~va9yR~
+    UTRACEP("%s:depth=%d:dir=%s,fullpath=%s,dirlist name=%s\n",UTT,Pdepth,Pdir,((Pfullpath==(char*)(-1))?0:Pfullpath),Ppudirlist?Ppudirlist->name:"null");//@@@@test//~va9xR~//~vavfR~
     if (Sswxmask                                                   //~va9xI~
     &&  Ppudirlist                                                 //~va9xI~
 //  && chkMask(CMO_NOEXPAND,&Sqhxmask,Ppudirlist->name))           //~vab0R~
     && chkMask(CMO_NOEXPAND,&Sqhxmask,Ppudirlist))                 //~vab0I~
     {                                                              //~va9xI~
-//      printf("@@@2 bypass by exclude mask %s\n",Ppudirlist->name);//~va9xR~//~va9yR~
 		if (!Pfullpath) //dir entry                                //~va9xI~
+//*skip top/sub dir on exclude list                                //~vavfR~
             rc=UDIRWALK_URC_SKIPDIR;                               //~va9xI~
+		UTRACEP("%s:rc=%d,bypass by exclude mask %s\n",UTT,rc,Ppudirlist->name);//~va9xR~//~vavfI~
         return rc;                                                 //~va9xI~
     }                                                              //~va9xI~
+  if (0)    	                                                   //~vavgR~
+  {                                                                //~vavgI~
     if (Sswimask                                                   //~va9yI~
     &&  Pdepth  //not top level                                    //~va9yI~
     &&  Ppudirlist                                                 //~va9yI~
 //  && !chkMask(CMO_NOEXPAND,&Sqhimask,Ppudirlist->name))          //~vab0R~
     && !chkMask(CMO_NOEXPAND|CMO_EXCEPTDIR,&Sqhimask,Ppudirlist))  //~vab0I~
     {                                                              //~va9yI~
-//      printf("@@@1 bypass by include mask %s\n",Ppudirlist->name);//~va9yR~
+	  if ((!Pfullpath && !chkSelectedSubdir(0,Pdir))	 //chk subdir under the selected dir//~vavgR~
+	  ||  (Pfullpath  && !chkSelectedSubdir(0,Pfullpath))    //chk file under the selected dir//~vavgR~
+      )                                                            //~vavgI~
+      {                                                            //~vavgI~
 		if (!Pfullpath) //dir entry                                //~va9yI~
+//*skip subdir NOT on include list                                 //~vavfI~
             rc=UDIRWALK_URC_SKIPDIR;                               //~va9yI~
+		UTRACEP("%s:rc=%d,bypass by include mask %s\n",UTT,rc,Ppudirlist->name);//~vavfR~
         return rc;                                                 //~va9yI~
+      }                                                            //~vavgM~
     }                                                              //~va9yI~
+    if (Sswimask                                                   //~vavgI~
+    &&  Pdepth  //not top level                                    //~vavgI~
+    &&  Ppudirlist  //not empty                                    //~vavgI~
+    &&  chkMask(CMO_NOEXPAND|CMO_EXCEPTDIR,&Sqhimask,Ppudirlist))	//in fmask list//~vavgI~
+    {                                                              //~vavgI~
+        stackSelectedSubdir(Pdir);                                 //~vavgR~
+		UTRACEP("%s:rc=%d,dir on /Fmask Pdir=%s\n",UTT,rc,Pdir);   //~vavgR~
+        return rc;                                                 //~vavgI~
+    }                                                              //~vavgI~
+  }                                                                //~vavgI~
+  else	//apply to all level subdir                                //~vavgI~
+  {                                                                //~vavgI~
+    if (!Sswimask)  //-Fmask specified                             //~vavhI~
+    	maskok=1;                                                  //~vavhI~
+    if (Sswimask   //-Fmask specified                              //~vavgI~
+    &&  Pdepth     //not top level                                 //~vavgI~
+    &&  Ppudirlist) //not empty                                    //~vavgI~
+    {                                                              //~vavgI~
+      if (chkMask(CMO_NOEXPAND|CMO_EXCEPTDIR,&Sqhimask,Ppudirlist))	//in fmask list//~vavgI~
+      {                                                            //~vavgI~
+        if (Pfullpath)	//file entry                               //~vavgI~
+        	stackSelectedSubdir(Pfullpath);                        //~vavgI~
+        else            //dir entry                                //~vavgI~
+        	stackSelectedSubdir(Pdir);                             //~vavgR~
+	 	UTRACEP("%s:rc=%d,dir on /Fmask Pdir=%s\n",UTT,rc,Pdir);   //~vavgR~
+		if (!Pfullpath) //dir entry                                //~vavgR~
+            return rc;                                             //~vavgR~
+        maskok=1;                                                  //~vavhR~
+      }                                                            //~vavgI~
+	  if (Pfullpath  && !chkSelectedSubdir(0,Pfullpath))    //file is not under the path of Fmask//~vavgI~
+      {                                                            //~vavgI~
+		UTRACEP("%s:rc=%d,bypass by include mask %s\n",UTT,rc,Ppudirlist->name);//~vavgI~
+        return rc;                                                 //~vavgI~
+      }                                                            //~vavgI~
+    }//imask and not empty                                         //~vavgI~
+  }                                                                //~vavgI~
 	if (!Pfullpath) //dir entry                                    //~v124I~
     {                                                              //~v124I~
 		if (!Srecursw)                                             //~v124I~
@@ -1322,8 +1478,10 @@ int fileproc0(char *Pdir,char *Pfullpath,UDIRLIST *Ppudirlist,     //~v124I~
     }                                                              //~v124I~
     else 	//file entry                                           //~v124I~
     {                                                              //~v124I~
+      if (maskok)                                                  //~vavhR~
 		Smatchcnt+=fileproc(Pfullpath);                            //~v124R~
     }                                                              //~v124I~
+	UTRACEP("%s:rc=%d\n",UTT,rc);                                  //~vavfR~
 	return rc;			//continue walk                            //~v124I~
 }//fileproc0                                                       //~v124I~//~va9xR~
 //**********************************************************************//~v1.1I~
@@ -1339,6 +1497,8 @@ int fileproc(char *Pfilename)                                      //~v11aR~
     FILE *fh;                                                      //~v1.1I~
 //*********                                                        //~v1.1I~
 //bin search                                                       //~v119I~
+    UTRACEP("%s:Pfilename=%s\n",UTT,Pfilename);                    //~vavbI~
+    UTRACEP("%s:Sgreponlysw=%d,Stextsw=%d,Sgrepsw=%d\n",UTT,Sgreponlysw,Stextsw,Sgrepsw);//~vavbI~
   	fh=openinput(Pfilename);                                       //~v1.1I~
     if (!fh)    //open failed                                      //~v1.1I~
         return 0;                                                  //~v1.1I~
@@ -1348,6 +1508,7 @@ int fileproc(char *Pfilename)                                      //~v11aR~
     rec1stsw=0;                                                    //~v1.1I~
 	while((reclen=getinput(fh,Pfilename))>0)     //until eof       //~v1.1I~
 	{                                                              //~v1.1I~
+    	UTRACEP("%s:getinput=%s\n",UTT,Sbuff+MAXWORDLEN);          //~vavbI~
         if (Stextsw||Sgrepsw)                                      //~v11dR~
             if (!rec1stsw)                                         //~v1.1R~
             {                                                      //~v1.1R~
@@ -1372,7 +1533,7 @@ int fileproc(char *Pfilename)                                      //~v11aR~
             wordlen=(int)*(Sword[ii]+1);                           //~v1.1I~
             ch1=Sch1[ii];                                          //~v1.1R~
             ch2=Sch2[ii];                                          //~v1.1I~
-//UTRACED("srch",Sword[ii]+2,wordlen);                             //~va2hR~
+			UTRACEP("%s:srch Sch1=%02x,Sch2=%02x,word=%s\n",UTT,ch1,ch2,Sword[ii]+2);//~vavbR~
             pbuff=Sbuff+MAXWORDLEN;                                //~v1.1R~
 			reslen=reclen;                                         //~v1.1I~
             if (Sreslen[ii])                                       //~v1.1I~
@@ -1561,22 +1722,42 @@ int grepsub(char *Pfnm)                                            //~v1.1I~
     int rc;                                                        //~v1.1I~
 //#ifdef USE_SYS                                                   //~v11dR~
 //  char cmd[_MAX_PATH+16];                                        //~v1.1R~//~vad2R~
-    char cmd[_MAX_PATH2+256];       //grepword   etc               //~vad2R~
+//  char cmd[_MAX_PATH2+256];       //grepword   etc               //~vad2R~//~vbG9R~
+    char cmd[CMDLINESZ];                                           //~vbG9I~
+//  char cmdNofile[_MAX_PATH2+256]; //print word only              //~vaveI~//~vbG9R~
+    char cmdNofile[CMDLINESZ]; //print word only                   //~vbG9I~
 //#endif                                                           //~v11dR~
 	FILEFINDBUF3 ffb3;                                             //~v11dI~
-    static int SswgrepwordP;	//"-" prefixed by "\\"             //~vak3I~
+//  static int SswgrepwordP;	//"-" prefixed by "\\"             //~vavdR~
 //****************                                                 //~v1.1M~
+    UTRACEP("%s:fnm=\n",UTT,Pfnm);                                 //~vbG4I~
     Sswgrepsub=1;                                                  //~vak3I~
     fflush(stdout);                                                //~v1.1I~
     fflush(stderr);                                                //~v1.1I~
+    int opt=UPCMCO_MSG/*issue warning msg if err*/|UPCMCO_DQENCLOSE/*/string will be used encloseded by DoubleQuote*/;//~vbG9I~//~vbG4R~
+	int rc2=uprocChkMetaChar(opt,Pfnm);                           //~vbG9I~//~vbG4R~
+    if (rc2==4)	//err when enclosed by "                           //~vbG9I~
+    	return 4;                                                  //~vbG9I~
+#define UPCMCO_MSG         0x01         //issue warning msg if err //~vbG9I~
+#define UPCMCO_DQENCLOSE   0x02         //string will be used encloseded by DoubleQuote(")//~vbG9I~
 //if (Sgreponlysw)                                                 //~v11dR~
     caseid="";                                                     //~vak3I~
   if (Sgrepsw==2)                                                  //~v11dI~
+  {                                                                //~vaveI~
         fixid="";                                                  //~v119M~
+  }                                                                //~vaveI~
   else                                                             //~v119M~
   {                                                                //~vak3I~
+                                                                   //~vavdI~
+    if (*Sgrepword=='-')                                           //~vavdI~
+    {                                                              //~vavdI~
+        fixid="E";                                                 //~vavdI~
+		SswgrepwordP=1;                                            //~vavdI~
+    }                                                              //~vavdI~
+    else                                                           //~vavdI~
     if (Swordno==1)                                                //~v1.1I~
     {                                                              //~vak3I~
+#ifdef AAA                                                         //~vavdI~
       if (SswgrepwordP)                                            //~vak3I~
         fixid="";                                                  //~vak3I~
       else                                                         //~vak3I~
@@ -1593,6 +1774,9 @@ int grepsub(char *Pfnm)                                            //~v1.1I~
         Sgrepwordlen++;                                            //~vak3I~
         SswgrepwordP=1;                                            //~vak3I~
       }                                                            //~vak3I~
+#else                                                              //~vavdI~
+        fixid="F";	//F:fgrep                                      //~vavdI~
+#endif                                                             //~vavdI~
     }                                                              //~vak3I~
     else                                                           //~v1.1I~
 //      fixid="";                                                  //~va1SR~
@@ -1611,17 +1795,20 @@ int grepsub(char *Pfnm)                                            //~v1.1I~
   {                                                                //~v11dI~
 #ifdef UNX                                                         //~v11dI~
    if (Sgrepflagsw)                                                //~va1LI~
-    sprintf(cmd,"grep %s \"%s\" >%s 2>&1",Sgrepword,Pfnm,Stempfnm);//~va1LI~
+    sprintf(cmd,"grep %s \"%s\" >%s 2>&1",Sgrepword,Pfnm,Stempfnm);//~vaveR~
    else                                                            //~va1LI~
-//  sprintf(cmd,"grep %s \"%s\" %s >%s 2>&1",flg,Sgrepword,Pfnm,Stempfnm);//~va1LR~
-    sprintf(cmd,"grep %s \"%s\" \"%s\" >%s 2>&1",flg,Sgrepword,Pfnm,Stempfnm);//~va1LI~
+    sprintf(cmd,"grep %s \"%s\" %s >%s 2>&1",flg,Sgrepword,Pfnm,Stempfnm);//~vaveR~
 #else                                                              //~v11dM~
    if (Sgrepflagsw)                                                //~va1LI~
-    sprintf(cmd,"grep %s \"%s\" >%s",Sgrepword,Pfnm,Stempfnm);     //~va1LI~
+    sprintf(cmd,"grep %s \"%s\" >%s",Sgrepword,Pfnm,Stempfnm);     //~vaveR~
    else                                                            //~va1LI~
-//  sprintf(cmd,"grep %s \"%s\" %s >%s",flg,Sgrepword,Pfnm,Stempfnm);//~va1LR~
-    sprintf(cmd,"grep %s \"%s\" \"%s\" >%s",flg,Sgrepword,Pfnm,Stempfnm);//~va1LI~
+    sprintf(cmd,"grep %s \"%s\" %s >%s",flg,Sgrepword,Pfnm,Stempfnm);//~vaveR~
 #endif                                                             //~v11dI~
+   if (Sgrepflagsw)                                                //~vaveI~
+    	sprintf(cmdNofile,"grep %s",Sgrepword);                    //~vaveI~
+   else                                                            //~vaveI~
+    	sprintf(cmdNofile,"grep %s \"%s\"",flg,Sgrepword);         //~vaveI~
+	strcpy(SgrepcmdNofile,cmdNofile);                              //~vaveI~
 	if (Stempexistsw)                                              //~v11dI~
     {                                                              //~v11dI~
 	    uremove(Stempfnm);                                         //~v11dR~
@@ -1632,6 +1819,7 @@ int grepsub(char *Pfnm)                                            //~v1.1I~
     	puts(cmd);                                                 //~va1NI~
         fflush(stdout);                                            //~va1QR~
     }                                                              //~va1NI~
+	strcpy(Sgrepcmd,cmd);                                          //~vavbM~
     rc=usystem2(UPROC_NOMSG,cmd);                                  //~v1.1R~
 //printf("system rc=%d,cmd=%s\n",rc,cmd);                          //~v129R~
     Stempexistsw=1;                                                //~v11dI~
@@ -1645,20 +1833,32 @@ int grepsub(char *Pfnm)                                            //~v1.1I~
 //#else                                                            //~v11dR~
   else                                                             //~v11dI~
   {                                                                //~v11dI~
+   int rc4=                                                        //~vbG9I~
+    repEscape((*fixid=='F' ? REO_FIX :0));                         //~vavbR~
+   if (rc4==4)                                                     //~vbG9I~
+   	return 4;                                                      //~vbG9I~
 //  sprintf(cmd,"grep %s %s %s",flg,Sgrepword,Pfnm);               //~v129R~
 //  rc=uspawnlp(P_WAIT|UPROC_NOMSG,"grep","grep",flg,Sgrepword,Pfnm,0);//~v129R~
    if (Sgrepflagsw)                                                //~va1NI~
-    sprintf(cmd,"grep %s \"%s\"",Sgrepword,Pfnm);                  //~va1NI~
+//  sprintf(cmd,"grep %s \"%s\"",Sgrepword,Pfnm);                  //~vavbR~
+    sprintf(cmd,"grep %s \"%s\"",SgrepwordEscape,Pfnm);            //~vavbI~
    else                                                            //~va1NI~
 //  sprintf(cmd,"grep %s \"%s\" %s",flg,Sgrepword,Pfnm);           //~va1NR~
-    sprintf(cmd,"grep %s \"%s\" \"%s\"",flg,Sgrepword,Pfnm);       //~va1NI~
+//  sprintf(cmd,"grep %s \"%s\" \"%s\"",flg,Sgrepword,Pfnm);       //~vavbR~
+    sprintf(cmd,"grep %s \"%s\" \"%s\"",flg,SgrepwordEscape,Pfnm); //~vavbI~
+   if (Sgrepflagsw)                                                //~vaveI~
+    sprintf(cmdNofile,"grep %s",SgrepwordEscape);                  //~vaveI~
+   else                                                            //~vaveI~
+    sprintf(cmdNofile,"grep %s \"%s\"",flg,SgrepwordEscape);       //~vaveI~
     if (Sgrepmsgsw)                                                //~va1NI~
     {                                                              //~va1NI~
     	puts(cmd);                                                 //~va1NI~
         fflush(stdout);                                            //~va1QI~
     }                                                              //~va1NI~
+	strcpy(Sgrepcmd,cmd);                                          //~vavbI~
+	strcpy(SgrepcmdNofile,cmdNofile);                              //~vaveI~
     rc=usystem2(UPROC_NOMSG,cmd);                                  //~v129R~
-//printf("%s,%s,%s\n",flg,Sgrepword,Pfnm);                         //~v129R~
+	UTRACEP("%s:rc=%d,cmd=%s\n",UTT,rc,cmd);                       //~vavbR~
   }                                                                //~v11dI~
 //#endif                                                           //~v11dR~
     fflush(stdout);                                                //~v1.1I~
@@ -1693,6 +1893,8 @@ void stackMask(UQUEH *Ppqh,char *Pmask)                            //~va9xI~
 	UENQ(UQUE_END,Ppqh,pfnl);                                      //~va9xI~
 }//stackMask                                                       //~va9xI~
 //**********************************************************************//~va9xI~
+//*rc=1:match with /Fmask                                          //~vavgI~
+//**********************************************************************//~vavgI~
 //int chkMask(int Popt,UQUEH *Ppqh,char *Pmask)                    //~vab0R~
 int chkMask(int Popt,UQUEH *Ppqh,PUDIRLIST Ppudl)                  //~vab0I~
 {                                                                  //~va9xI~
@@ -1703,6 +1905,7 @@ int chkMask(int Popt,UQUEH *Ppqh,PUDIRLIST Ppudl)                  //~vab0I~
 //*********************************                                //~va9xI~
 //  pfnm=Pmask;                                                    //~vab0R~
     pfnm=Ppudl->name;                                              //~vab0R~
+    UTRACEP("%s:Popt=0x%04x\n",UTT,Popt);                          //~vavgR~
     if (Popt & CMO_NOEXPAND)	//mach with DIR_SEPC was followed case//~va9xI~
     {                                                              //~va9xI~
 //      len=strlen(Pmask)-1;                                       //~va9xI~//~vaa0R~
@@ -1722,13 +1925,14 @@ int chkMask(int Popt,UQUEH *Ppqh,PUDIRLIST Ppudl)                  //~vab0I~
 	for (pfnl=UGETQTOP(Ppqh);pfnl;pfnl=UGETQNEXT(pfnl))            //~va9xI~
     {                                                              //~va9xI~
     	pmask=pfnl->MLname;                                        //~va9xI~
+    	UTRACEP("%s:pmask=%s\n",UTT,pmask);                        //~vavgI~
         if (WILDCARD(pmask))                                       //~va9xI~
         {                                                          //~va9xI~
 		  if ((Popt & CMO_EXCEPTDIR) && UCBITCHK(Ppudl->attr,FILE_DIRECTORY))//~vab0R~
           	rc=0;	//select                                       //~vab0I~
           else                                                     //~vab0I~
 			rc=ufilewildcomp(UFWC_CASE_DEFAULT|UFWC_DOS_DEFAULT|UFWC_0BYTE,pfnm,pmask,0/*Pdbcsp*/);//~va9xI~//~va9yR~
-            UTRACEP("chkMask wildcomp rc=%d %s-%s\n",rc,pfnm,pmask);//~vab0R~
+            UTRACEP("%s:wildcomp rc=%d %s-%s\n",UTT,rc,pfnm,pmask);//~vab0R~//~vavgR~
             if (!rc)                                               //~va9xI~
             	break;                                             //~va9xI~
         }                                                          //~va9xI~
@@ -1819,20 +2023,27 @@ void help(void)
 	HELPMSG "  %cc          :filespec parm is \"%c\" concatinated string.\n",//~va39R~
 	        "  %cc          :ファイル指定パラメータが \"%c\" 連結であることの指定\n",//~va39R~
 						CMDFLAG_PREFIX,STR_SEPC);                  //~va39R~
-	HELPMSG "  %ce xxxx     :grep Expression,use when grep in the file by other than srch_word.\n",//~va26R~//~vak3R~//~vak4R~
+	HELPMSG "  %ce xxxx     :grep Expression,use when grep in files by other than srch_word.\n",//~va26R~//~vak3R~//~vavfR~
 			"  %ce xxxx     :grep 式。ファイル内を探索文字列以外でgrepする時に使用。\n",//~va26R~//~vak3R~//~vak4R~
 						CMDFLAG_PREFIX);                           //~v124M~
 	HELPMSG "               spacify also flag parm of grep at the top of the string\n",//~va2hR~
 			"               省略値のgrepパラメータ\"-nE\"を避けたい時は、\n");//~va2hR~
 	HELPMSG "               if default grep parm(-nE) is not to be used.\n",//~va2hR~
 			"               先頭にgrepのフラグパラメータを指定する。\n");//~va2hI~
-	HELPMSG "  %cFmask      :filename wildcard mask to be selected. Allowed multiple parms.\n",           //~va26R~//~vab0R~
-			"  %cFmask      :ファイル名選択ワイルドカード。複数指定可\n",    //~va26R~//~va9yR~
+//	HELPMSG "  %cFmask      :filename wildcard mask to be selected. Allows multiple parms.\n",           //~va26R~//~vavfR~
+//			"  %cFmask      :ファイル名選択ワイルドカード。複数指定可\n",    //~va26R~//~vavfR~
+  	HELPMSG "  %cFmask      :Dir/file name to be selected. Allows multiple and wildcard.\n",//~vavfI~
+			"  %cFmask      :Dir/ファイル名選択の指定。複数、ワイルドカード指定可\n",//~vavfI~
 						CMDFLAG_PREFIX);                           //~v124M~
-	HELPMSG "               Sub-dir is not excluded.\n",           //~vab0R~
-			"               サブディレクトリーはこの指定で除外されません\n");//~vab0I~
-	HELPMSG "               Use %cX to exclude sub-dir.\n",        //~vab0I~
-			"               サブディレクトリーを除外するには %cX を使用する\n",//~vab0I~
+//	HELPMSG "               Sub-dir is not excluded.\n",           //~vavfR~
+//			"               サブディレクトリーはこの指定で除外されません\n");//~vavfR~
+  	HELPMSG "               Apply to all dir level.\n",            //~vavgR~
+			"               全てのDirレベルに適用されます\n",      //~vavgR~
+						CMDFLAG_PREFIX);                           //~vavfI~
+//  HELPMSG "               Use %cX to exclude sub-dir.\n",        //~vavfR~
+//  		"               サブディレクトリーを除外するには %cX を使用する\n",//~vavfR~
+    HELPMSG "               Use %cX not to select but exclude.\n", //~vavfI~
+    		"               選択ではなく除外するには %cX を使用する\n",//~vavfI~
 						CMDFLAG_PREFIX);                           //~vab0I~
 	HELPMSG "  %cg          :issue Grep for files containing srch_word.\n",//~va26R~
 			"  %cg          :探索文字列が見つかったファイルにgrepを適用。\n",//~va26R~
@@ -1899,23 +2110,32 @@ void help(void)
 	HELPMSG "  %cu          :search unicode string converted from srch_word parm\n",//~va2hI~
 			"  %cu          :探索文字列パラメータをユニコード変換した文字列を探す。\n",//~va2hI~
 						CMDFLAG_PREFIX);                           //~va2hI~
+#ifdef AAA                                                         //~vaveI~
 	HELPMSG "  %cv          :display grep parameter\n",            //~va26R~
 			"  %cv          :grepのパラメータを出力\n",            //~va26R~
 						CMDFLAG_PREFIX);                           //~va1NI~
-	HELPMSG                                                        //~va9xI~
-			"  %cXmask      :file/directory name to be excluded. Allowed any number of parms.\n",//~va9xI~
-			"  %cXmask      :比較から除外するファイル/フォルダー名。複数指定可\n",  //~va9xI~//~va9yR~
-					CMDFLAG_PREFIX);                               //~va9xI~
-	HELPMSG                                                        //~vab0I~
-			"               Wilecard can be used.\n",              //~vab0R~
-			"               ワイルドカード指定も可\n");            //~vab0R~
-                                                                   //~va9xI~
-#ifdef UNX                                                         //+vau0I~
-	HELPMSG                                                        //+vau0I~
-			"  %cNi         :No warning msg of \"Invalid filename\"\n",//+vau0I~
-			"  %cNi         :警告Msg \"無効なファイル名\"を抑止する。\n",//+vau0I~
-					CMDFLAG_PREFIX);                               //+vau0I~
-#endif                                                             //+vau0I~
+#endif                                                             //~vaveI~
+//    HELPMSG                                                      //~vavfR~
+//            "  %cXmask      :file/directory name to be excluded. Allowed any number of parms.\n",//~vavfR~
+//            "  %cXmask      :比較から除外するファイル/フォルダー名。複数指定可\n",  //~va9xI~//~vavfR~
+//                    CMDFLAG_PREFIX);                             //~vavfR~
+//    HELPMSG                                                      //~vavfR~
+//            "               Wilecard can be used.\n",            //~vavfR~
+//            "               ワイルドカード指定も可\n");          //~vavfR~
+//                                                                 //~vavfR~
+    HELPMSG                                                        //~vavfI~
+            "  %cXmask      :file/dir name to be excluded. Allows multiple and wildcard.\n",//~vavfI~
+            "  %cXmask      :探索から除外するファイル/Dir名。複数、ワイルドカード指定可\n",//~vavfI~
+                    CMDFLAG_PREFIX);                               //~vavfI~
+  	HELPMSG "               Apply to all dir level.\n",            //~vavgR~
+			"               全てのDirレベルに適用されます\n",      //~vavgR~
+						CMDFLAG_PREFIX);                           //~vavfI~
+#ifdef UNX                                                         //~vau0I~
+	HELPMSG                                                        //~vau0I~
+			"  %cNi         :No warning msg of \"Invalid filename\"\n",//~vau0I~
+			"  %cNi         :警告Msg \"無効なファイル名\"を抑止する。\n",//~vau0I~
+					CMDFLAG_PREFIX);                               //~vau0I~
+#endif                                                             //~vau0I~
 //    uerrmsg("  %cw+string   :additional search string(OR operation)\n",//~va26R~
 //            "  %cw+string   :追加の探索文字列(OR結合)\n",        //~va26R~
 //                        CMDFLAG_PREFIX);                         //~v118R~
@@ -1996,7 +2216,8 @@ int chkLang(void)                                                  //~van0R~
         {                                                          //~van0I~
             UTRACEP("chkLang grepword=%s\n",Sgrepword);            //~van0R~
             lenu8=Sgrepwordlen*UTF8_MAXCHARSZ;                     //~van0R~
-            utf8wk=umalloc((size_t)lenu8);                         //~van0R~
+//          utf8wk=umalloc((size_t)lenu8);                         //~van0R~//~vbG4R~
+            utf8wk=umalloc((size_t)lenu8+1);                       //~vbG4I~
             opt=UTFCVO_BUFFSZPARM|UTFCVO_ERRRET; //outbuff size parm specified//~van0I~
             rc2=utfcvl2f(opt,utf8wk,Sgrepword,0/*init offs*/,Sgrepwordlen,0/*out choftbl*/,0/*out dbcstbl*/,&chklen,&lenu8/*outlen*/,0/*pcharcnt*/,0/*char width*/);//locale coed validity chk//~va00I~//~van0R~
             if (rc2>=UTFCVRC_ERR)                                  //~van0R~
@@ -2019,7 +2240,8 @@ int chkLang(void)                                                  //~van0R~
                 if (len)                                           //~van0R~
                 {                                                  //~van0R~
                     lenu8=len*UTF8_MAXCHARSZ+3;                    //~van0R~
-                    utf8wk=umalloc((size_t)lenu8);                 //~van0R~
+//                  utf8wk=umalloc((size_t)lenu8);                 //~van0R~//~vbG4R~
+                    utf8wk=umalloc((size_t)lenu8+3);               //~vbG4I~
             		opt=UTFCVO_BUFFSZPARM|UTFCVO_ERRRET; //outbuff size parm specified//~van0I~
                     rc2=utfcvl2f(opt,utf8wk+2,pc+2,0/*init offs*/,len/*strz*/,0/*out choftbl*/,0/*out dbcstbl*/,&chklen,&lenu8/*outlen*/,0/*pcharcnt*/,0/*char width*/);//locale coed validity chk//~van0R~
                     if (rc2>=UTFCVRC_ERR)                          //~van0R~
@@ -2065,7 +2287,8 @@ int chkLang(void)                                                  //~van0R~
                 if (len)                                           //~van0I~
                 {                                                  //~van0I~
                     lenu8=len*UTF8_MAXCHARSZ+3;                    //~van0I~
-                    utf8wk=umalloc((size_t)lenu8);                 //~van0R~
+//                  utf8wk=umalloc((size_t)lenu8);                 //~van0R~//~vbG4R~
+                    utf8wk=umalloc((size_t)lenu8+3);               //~vbG4I~
             		opt=UTFCVO_ERRRET; //outbuff size parm specified//~van0I~
 					rc2=utfcvf2l(opt,utf8wk+2,pc+2,len,&chklen,&lenlc,NULL/*Ppcharwidth*/);//~van0I~
                     if (rc2>=UTFCVRC_ERR)                          //~van0I~
@@ -2084,4 +2307,169 @@ int chkLang(void)                                                  //~van0R~
 	}                                                              //~van0I~
     UTRACEP("chkLang rc=%d\n",rc);                                 //~van0I~
     return rc;                                                     //~van0I~
-}//help                                                            //~van0I~
+}//chkLang                                                         //~van0I~//~vbG9R~
+//*********************************************************************//~vavbI~
+int repEscape(int Popt)                                            //~vavbI~
+{                                                                  //~vavbI~
+	int pos,ii;                                                    //~vavbI~
+//***********************                                          //~vavbI~
+	if (SgrepwordEscapeLen)                                        //~vavbI~
+    	return 0;                                                  //~vavbI~
+    UTRACED("Sgrepword",Sgrepword,Swordlen);                       //~vavbI~
+    SgrepwordEscape=malloc((UINT)Swordlen*4);                      //~vavbI~
+    for (ii=0,pos=0;ii<Swordno;ii++)                               //~vavbR~
+    {                                                              //~vavbI~
+        SwordEscape[ii]=repEscapeWord(Popt,ii,Sword[ii]);          //~vavdR~
+        int len=(int)(*(SwordEscape[ii]+1));                       //~vavbR~
+        memcpy(SgrepwordEscape+pos,SwordEscape[ii]+2,(UINT)len);   //~vavbR~
+        pos+=len;                                                  //~vavbI~
+        SgrepwordEscapeLen+=len;                                   //~vavbI~
+        if (ii!=Swordno-1)  //not last                             //~vavbI~
+        {                                                          //~vavbI~
+            pos+=sprintf(SgrepwordEscape+pos,"|");                 //~vavbI~
+            SgrepwordEscapeLen+=2;                                 //~vavbR~
+        }                                                          //~vavbI~
+        else                                                       //~vavbI~
+            *(SgrepwordEscape+pos)=0;                              //~vavbR~
+    }                                                              //~vavbI~
+    if (SgrepwordEscapeLen>=MAX_GREPWORDLEN)                       //~vbG9I~//~vbG4R~
+    	return errTooLongParm(SgrepwordEscape);                   //~vbG9I~//~vbG4R~
+    UTRACEP("UTT:SgrepwordEscape=%s,len=%d\n",UTT,SgrepwordEscape,SgrepwordEscapeLen); //~vavbR~//~vbG9R~
+    return 1;                                                      //~vavbI~
+}                                                                  //~vavbI~
+//*********************************************************************//~vavbM~
+//*rep \(shell \\->y) to cmdstr(parm to system \\)                 //~vavbM~
+//*********************************************************************//~vavbM~
+UCHAR *repEscapeWord(int Popt,int Pidx,UCHAR *Pword)               //~vavdR~
+{                                                                  //~vavbM~
+    int len,ii,newlen;                                             //~vavbR~
+    UCHAR *pword;                                                  //~vavbM~
+    UCHAR *newword,*pc,*pco,*pcd;                                  //~vavbR~
+	UCHAR wkdbcs[MAXWORDLEN];                                      //~vavbI~
+//************************                                         //~vavbM~
+    pword=Pword;                                                   //~vavbR~
+    len=*(pword+1);                                                //~vavbM~
+    int fixid=Popt & REO_FIX;                                      //~vavbR~
+    newlen=len*4;      //search string                             //~vavbI~
+    UTRACEP("%s:fixid=%d,len=%d,Pword=%s\n",UTT,fixid,len,pword);  //~vavbR~
+    int ctrBS=0;                                                   //~vavbM~
+    for (ii=0,pc=pword+2;ii<len;ii++,pc++)                         //~vavbM~
+    {                                                              //~vavbM~
+    	if (*pc=='\\')                                             //~vavbM~
+        	ctrBS++;                                               //~vavbM~
+    }                                                              //~vavbM~
+    newword=Pword;                                                 //~vavdI~
+	newlen=len+ctrBS*4+(SswgrepwordP ? 2 : 0);    //2: "-" --> "[-]"//~vavdI~
+    UTRACEP("%s:ctrBS=%d,SswgrepwordP=%d,newlen=%d,len=%d\n",UTT,ctrBS,SswgrepwordP,newlen,len);//~vavdI~
+    if (newlen==len)                                               //~vavdI~
+    {                                                              //~vavdI~
+    	UTRACEP("%s:no Top \"-\" and no \"\\\" Pword=%s\n",UTT,Pword);//~vavdI~
+    	return Pword;                                              //~vavdI~
+    }                                                              //~vavdI~
+    newword=malloc((unsigned)(newlen+3));  //and/or,len,strz       //~vavdI~
+    *newword=*pword;	//and/or                                   //~vavdI~
+		usetdbcstbl(USDT_CODE_DEFAULT,pword+2,wkdbcs,len);         //~vavbI~
+	    newlen=len+ctrBS*4;                                        //~vavbR~
+        newword=malloc((unsigned)(newlen+3));  //len+'\\' sz       //~vavbR~
+        *newword=*pword;	//and/or                               //~vavbR~
+      if (!fixid)                                                  //~vavbI~
+      {                                                            //~vavbI~
+	    for (ii=0,pc=pword+2,pcd=wkdbcs,pco=newword+2;ii<len;ii++,pc++,pcd++,pco++)//~vavbR~
+    	{                                                          //~vavbM~
+        	if (Pidx==0 && ii==0 && *pc=='-')	//start with option prefix//~vavdI~
+            {                                                      //~vavdI~
+            	memcpy(pco,"[-]",3);                               //~vavdR~
+                pco+=2;  // "-" --> "[-]" add len=2                //~vavdI~
+                continue;                                          //~vavdI~
+            }                                                      //~vavdI~
+        	*pco=*pc;                                              //~vavbM~
+    		if (*pc=='\\')                                         //~vavbM~
+            {                                                      //~vavbI~
+            	if (*pcd)	//\x5c in dbcs                         //~vavbI~
+                {                                                  //~vavbI~
+	        		*++pco='\\';                                   //~vavbR~
+	        		*++pco='\\';                                   //~vavbI~
+                }                                                  //~vavbI~
+                else                                               //~vavbI~
+                {                                                  //~vavbI~
+        			*++pco='\\';                                   //~vavbR~
+        			*++pco='\\';                                   //~vavbI~
+        			*++pco='\\';                                   //~vavbI~
+                }                                                  //~vavbI~
+            }                                                      //~vavbI~
+    	}                                                          //~vavbM~
+        *pco=0;	//eoz                                              //~vavbM~
+        newlen=PTRDIFF(pco,newword+2);                             //~vavdI~
+        *(newword+1)=(UCHAR)newlen;                                //~vavbM~
+      }                                                            //~vavbI~
+      else    //fixed=1                                            //~vavbI~
+      {                                                            //~vavbI~
+      	int swBS=0;                                                //~vavbR~
+	    for (ii=0,pc=pword+2,pcd=wkdbcs;ii<len;ii++,pc++,pcd++)    //~vavbI~
+    	{                                                          //~vavbI~
+    		if (*pc=='\\')                                         //~vavbI~
+            {                                                      //~vavbI~
+            	if (*pcd)	//\x5c in dbcs                         //~vavbI~
+	        		continue;                                      //~vavbI~
+                if (swBS)                                          //~vavbI~
+                	swBS=0;                                        //~vavbI~
+                else                                               //~vavbI~
+        			swBS=1;                                        //~vavbI~
+            }                                                      //~vavbI~
+    	}                                                          //~vavbI~
+        if (swBS)   //last remains backslash                       //~vavbI~
+			uerrexit("Trailing Backslash(\"%s\")",                 //~vavbR~
+			         "文字列の最後が\"\\\"です(\"%s\")",           //~vavbR~
+					pword+2);                                      //~vavbI~
+        *(newword+1)=*(pword+1);                                   //~vavbI~
+	    strcpy(newword+2,pword+2);                                 //~vavbI~
+        	                                                       //~vavbI~
+      }                                                            //~vavbI~
+    UTRACEP("%s:newword=%s\n",UTT,newword);                        //~vavbR~
+    return newword;                                                //~vavbR~
+}                                                                  //~vavbM~
+//**********************************************************************//~vavgI~
+void stackSelectedSubdir(char *Pdir)                               //~vavgI~
+{                                                                  //~vavgI~
+    int len;                                                       //~vavgI~
+    PMASKLIST2 pfnl;                                               //~vavgI~
+//*********************************                                //~vavgI~
+	UTRACEP("%s:dir=%s\n",UTT,Pdir);                               //~vavgI~
+  	len=(int)strlen(Pdir);                                         //~vavgI~
+    pfnl=ucalloc(MASKLISTSZ+(size_t)len,1);                        //~vavgI~
+    pfnl->MLlen=len;                                               //~vavgI~
+    memcpy(pfnl->MLname,Pdir,(size_t)len);                         //~vavgR~
+	UENQ(UQUE_END,&Sqhsubdir,pfnl);                                //~vavgR~
+}//stackSelectedSubdir                                             //~vavgI~
+//**********************************************************************//~vavgI~
+//*rc=1: in some subdir(not excluded dir)                          //~vavgI~
+//**********************************************************************//~vavgI~
+int chkSelectedSubdir(int Popt,char *Pdir)                         //~vavgI~
+{                                                                  //~vavgI~
+    int rc=0,len,lenstack;                                         //~vavgI~
+    PMASKLIST2 pfnl;                                               //~vavgI~
+    char *pfnm;                                                    //~vavgI~
+//*********************************                                //~vavgI~
+    len=(int)strlen(Pdir);                                         //~vavgI~
+	for (pfnl=UGETQTOP(&Sqhsubdir);pfnl;pfnl=UGETQNEXT(pfnl))      //~vavgR~
+    {                                                              //~vavgI~
+    	lenstack=pfnl->MLlen;                                      //~vavgI~
+    	pfnm=pfnl->MLname;                                         //~vavgI~
+        UTRACEP("%s:lenstack=%d,stacksubdir=%s,dir=%s\n",UTT,lenstack,pfnm,Pdir);//~vavgI~
+        if ((len==lenstack || (len>lenstack && *(Pdir+lenstack)==DIR_SEPC))//~vavgR~
+        &&  !memcmp(Pdir,pfnm,(UINT)lenstack))	//dir patially match with stacked subdir//~vavgI~
+        {                                                          //~vavgI~
+            rc=1;                                                  //~vavgI~
+            break;                                                 //~vavgI~
+        }                                                          //~vavgI~
+    }                                                              //~vavgI~
+    UTRACEP("%s:rc=%d,Pdir=%s\n",UTT,rc,Pdir);                     //~vavgI~
+    return rc;                                                     //~vavgI~
+}//chkMask                                                         //~vavgI~
+//**********************************************************************//~vbG9I~
+int errTooLongParm(char *Pparm)                                    //~vbG9I~
+{                                                                  //~vbG9I~
+    uerrmsg("%s is too long parameter. Max is %d",0,               //~vbG9I~
+                	Pparm,MAX_GREPWORDLEN);                        //~vbG9I~
+    return 4;                                                      //~vbG9I~
+}                                                                  //~vbG9I~

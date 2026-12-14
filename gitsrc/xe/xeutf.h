@@ -1,7 +1,10 @@
-//*CID://+vbraR~:                             update#=  611;       //~vbraR~
+//*CID://+vbGKR~:                             update#=  614;       //+vbGKR~
 //*********************************************************************
 //* xeutf.h
 //*********************************************************************
+//vbGK:261206 sortcut key utf8 input support                       //+vbGKI~
+//vbGs:261118 ascii code may have codetype=0x01 by expanding to the pathname containing U8 code.//~vbGsI~
+//            It cause cut ddname on filehdr.                      //~vbGsI~
 //vbra:200730 (ARM)ARM input is always utf8, delete A_u and UTF SWKBD//~vbraI~
 //vb3k:160608 (LNX:BUG)dir list display 2 sbcs for unprintable ucs //~vb3kI~
 //vb2k:160130 membername on dirlist is FNLC but edit panelfile name is FNU8.//~vb2kI~
@@ -164,7 +167,7 @@
 //            (UTCsetDC(XEUTF_DEFPARMNAME,Pdata,Pchof)) //set cpos temporary//~v901R~//~vbraR~
 //    #define XEUTF_UTCparmDCL(Pdata,Pchof,Pwidth)  /*set data/chof/utflen*///~vbraR~
 //            (UTCsetDCL(XEUTF_DEFPARMNAME,Pdata,Pchof,Pwidth)) //set cpos temporary//~v901I~//~vbraR~
-//    #define XEUTF_UTCparmULHdataP(Pplh,pos)                      //+vbraR~
+//    #define XEUTF_UTCparmULHdataP(Pplh,pos)                      //~vbraR~
 //            (UTCsetP(XEUTF_DEFPARMNAME,PLHDATAP(Pplh),pos)) //set cpos temporary//~v901I~//~vbraR~
 ////init                                                             //~v901I~//~vbraR~
 //    #define XEUTF_UTCINIT_(Pputc,Pdata,Pchof,Pwidth)             //~vbraR~
@@ -474,6 +477,7 @@ int xeutf_getmixedstr(int Popt,char *Pstr,int Pdatalen,char *Poutbuff,char *Pdbc
 #ifdef LNX                                                         //~vb2kI~
 #define XEUTFGLSMO_ERRREPLC       0x2000	//rep by '.' for l2f cv err//~vb2kI~
 #endif                                                             //~vb2kI~
+#define XEUTFGLSMO_SELECTU8       0x4000	//no chk in the range of utfgetutf8strlen(ASCIIRET)//+vbGKI~
 #define XEUTFGLSMO_SEPCMASK    0xff0000 //from getlocalepath dirsepc value mask//~va10I~
 //*********************************************************************//~v90nI~
 int xeutf_plhl2f(int Popt,PUTCHARS Ptgt,char *Pdbcs,PULINEH Pplh,int Poffs,int Plenc,int *Ppoutlen);//~v90nI~
@@ -666,6 +670,7 @@ int xeutfcvdd2lc(int Popt,char *Pdata,int Pdatalen,char *Pdbcs,char *Poutbuff,ch
 int xeutfcvlf2ddAdjust(int Popt,char *Ppu8,int Pu8len,char *Plc,char *Pct,int Plclen,//~vaumI~
 					char *Pdddata,char *Pdddbcs,char *Pddct,int Pbuffsz,int *Ppddlen);//~vau7R~
 #define XEUTFCVLF2DAO_CHKERRREP  0x01   //chk already adjusted sign and set rc=2//~vaumI~
+#define XEUTFCVLF2DAO_ASCIIPATH  0x02   //codetbl may 0x01(U8) for ascii in the path//~vbGsR~
 //#endif                                                             //~vau7I~//~vauER~
 #endif //UTF8SUPPH                                                 //~va00R~
 //#ifdef LNX                                                         //~vaubI~//~vavpR~

@@ -1,8 +1,9 @@
-//*CID://+vb81R~:                             update#=  277;       //~vb81R~
+//*CID://+vbF0R~:                             update#=  278;       //+vbF0R~
 //*************************************************************
 //*xedlcmd.c                                                    //~5715R~
 //**dir line cmd                                                //~5715R~
 //*************************************************************
+//vbF0:260430 Axe warning                                          //+vbF0I~
 //vb81:170206 trap for edit panel lcmd input ignored case if !NOTRACE//~vb81I~
 //vb7f:170109 FTP:not found msg if deleded undelsavefile           //~vb7fI~
 //vb7e:170108 FTP crash by longname                                //~vb7eI~
@@ -675,6 +676,10 @@ int dlcmddndsetuplist(int Popt,PUCLIENTWE Ppcw,PUFILEH Ppfh,char *Pbuff,int *Ppl
         setfileno++;                                               //~v63hI~
         totlen+=len+1;                                             //~v63hI~
 	}                                                              //~v63hI~
+    if (setfileno)                                                 //+vbF0I~
+    {                                                              //+vbF0I~
+    	UTRACEP("%s:setfileno=%d\n",UTT,setfileno);                //+vbF0I~
+    }                                                              //+vbF0I~
     if (Pplen)                                                     //~v63hI~
 	    *Pplen=totlen;                                             //~v63hI~
     return 0;                                                      //~v63hI~

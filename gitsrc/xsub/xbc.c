@@ -1,8 +1,9 @@
-//*CID://+vateR~:                             update#=   14;       //~vateR~
+//*CID://+vbF2R~:                             update#=   21;       //~vbF2R~
 //*************************************************************    //~0513I~
 //*xbc.c                                                           //~0513I~
 //* basic calc batch                                               //~0513I~
 //*************************************************************    //~v101I~
+//vbF2:260720 support android currentTimeMills(unit miliseconds) by /M//~vbF2I~
 //vate:241125 xfc1.30 text mode read detect 0x1a as EOF. need open not "r" but "rb"//~vateI~
 //vash:240317 xbc;supprt ucs4<-->utf16 by ucalc                    //~vashI~
 //vas3:230630 ARM;closeall for arm subthread execution             //~vas3I~
@@ -162,8 +163,8 @@ int xbcfile(UCHAR *Pfnm)                                           //~va1JI~
     }                                                              //~va1JI~
     else                                                           //~va1JI~
     {                                                              //~va1JI~
-  	 	fh=fopen(Pfnm,"r");     //accept 0d0a and 0a                                 //~va1JI~//+vateR~
-// 	 	fh=fopen(Pfnm,"rb");    //maybe no case of EOF(0x1a) input //+vateR~
+  	 	fh=fopen(Pfnm,"r");     //accept 0d0a and 0a                                 //~va1JI~//~vateR~
+// 	 	fh=fopen(Pfnm,"rb");    //maybe no case of EOF(0x1a) input //~vateR~
         if (!fh)                                                   //~va1JI~
         	return ufilenotfound(Pfnm,8);                          //~va1JI~
     }                                                              //~va1JI~
@@ -379,6 +380,9 @@ HELPMSG                                                            //~v102I~
 HELPMSG                                                            //~v102I~
 "       z:decimal by zzz,zz9, uz:unsigned decimal by zzz,zz9,\n",  //~v102I~
 "       但しHOST-TODは2000年1月1日以前は1900年1月1日からの経過秒に変換 。\n");//~v102R~
+HELPMSG                                                            //~vbF2I~
+"        \n",                                                      //~vbF2R~
+"       M:1970/01/01からのミリ秒単位の経過時間を日時に変換 。\n"); //~vbF2R~
 HELPMSG                                                            //~v102I~
 "       l(lower L):convert to clock from a word(seconds from 1970)\n",//~v102I~
 "       指定のないとき value1のデータタイプにあわせる。但し基数変換の時は\n");//~v102R~
@@ -394,6 +398,9 @@ HELPMSG                                                            //~v102I~
 //" ");                                                            //~va1fR~
 //"       乗算結果は符号無(U/UZ)の時ダブルワード、そうでない時は桁溢れは無視する。\n");//~va1hR~
 " ");                                                              //~va1kR~
+HELPMSG                                                            //~vbF2M~
+"       M:convert mili-seconds value elapsed from 1970 to Date/Time.\n",//+vbF2R~
+"       \n");                                                      //~vbF2M~
 HELPMSG                                                            //~v102I~
 //"       If ommitted it is from value1 type.But for base conversion,\n",//~va1hR~
 "       If output-type ommitted it is from value1 type.But for base conversion,\n",//~va1hI~

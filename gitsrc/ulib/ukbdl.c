@@ -1,4 +1,4 @@
-//*CID://+vbC8R~:                             update#=  234;       //~vbC8R~
+//*CID://+vbC8R~:                             update#=  235;       //~vbC8R~
 //*************************************************************
 //ukbdl.c    (intf between ukbd and ukbdlnxc)                      //~v57BR~
 //*kbd get for linux console screen
@@ -527,7 +527,7 @@ int ukbdl_gettermid(void)                                          //~v501I~
 #ifdef LNX                                                         //~v587I~
     }//not tty console                                             //~v57EI~
 #endif                                                             //~v57wI~
-    UTRACEP("%s:termid=0x%0x,env=%s\n",UTT,termid,getenv("TERM")); //+vbC8I~
+    UTRACEP("%s:termid=0x%0x,env=%s\n",UTT,termid,getenv("TERM")); //~vbC8I~
     return termid;                                                 //~v501I~
 }//ukbdl_gettermid                                                 //~v501I~
 //#ifdef LNX                                                       //~v57BR~
@@ -745,6 +745,7 @@ int ukbdsetstatus(PKBDINFO Ppkbdinfo)                              //~v5mvI~
 int ukbdl_wcinit(int Popt,ULONG Pcodepage,UCHAR *Pcharset)         //~v5n8R~
 {                                                                  //~v5n8R~
 //***************************************                          //~v5n8R~
+	UTRACER("Popt=%02x,codepage=%d,charset=%s",Popt,Pcodepage,Pcharset);//+vbC8I~
     if (Pcodepage)                                                 //~v5n8I~
 		Sphiconv=(iconv_t *)Pcodepage;                             //~v5n8R~
     Swcstat|=Popt;                                                 //~v5n8R~

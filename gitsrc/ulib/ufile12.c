@@ -1,8 +1,9 @@
-//*CID://+v6BkR~:                             update#=  182;       //+v6BkR~
+//*CID://+vbGDR~:                             update#=  188;       //~vbGDR~
 //*************************************************************
 //*ufile.c
 //*************************************************************
-//v6Bk:160220 (LNX)compiler warning                                //+v6BkI~
+//vbGD:261129 system() parameter filename need parsein if contains enclosing char//~vbGDI~
+//v6Bk:160220 (LNX)compiler warning                                //~v6BkI~
 //v6hh:120623 Compile on VC10x64 (__LP64 is not defined but _M_X64 and _M_AMD64 and long is 4 byte).  defines ULPTR(unsigned long long)//~v6hhI~
 //v5kq:070630 remote file compare support                          //~v5kqI~
 //*************************************************************
@@ -32,6 +33,7 @@
 #include <u3270.h>                                                 //~v5kqI~
 #include <uedit.h>                                                 //~v5kqI~
 #include <ufile1f.h>                                               //~v5kqM~
+#include <uparse.h>                                                //~vbGDI~
 //*******************************************************          //~v5kqI~
 //*******************************************************          //~v5kqI~
 //*get file lastname                                               //~v5kqI~
@@ -128,8 +130,8 @@ int ufileisnormalfile(int Popt,void * Ppuftph,char *Pfilename)     //~v5kqI~
     {                                                              //~v5kqI~
     	if (!uftpfullpath(puftph,fpath,Pfilename,_MAX_PATH))       //~v5kqI~
        		return 4;                                              //~v5kqI~
-//  	rc=uftpfstat(puftph,Pfilename,&ffb3);                      //~v5kqR~//+v6BkR~
-    	rc=(int)uftpfstat(puftph,Pfilename,&ffb3);                 //+v6BkI~
+//  	rc=uftpfstat(puftph,Pfilename,&ffb3);                      //~v5kqR~//~v6BkR~
+    	rc=(int)uftpfstat(puftph,Pfilename,&ffb3);                 //~v6BkI~
     }                                                              //~v5kqI~
     else                           //local file                    //~v5kqI~
 #endif                                                             //~v5kqI~
@@ -188,11 +190,17 @@ int ufilefullpathtemp(int Popt,char *Pfname,char *Pout)            //~v5kqI~
 }//ufilefullpathtemp                                               //~v5kqI~
 //*******************************************************          //~v5kqI~
 //*create local copy filename by fullpath                          //~v5kqI~
-//*return:1:enclosed,0:not changed                                 //~v5kqI~
+//*Pfname and Pout may be same                                     //~vbGDI~
+//*return:rc from uparsein                                         //~vbGDR~
+//*           0:no need to enclabe,copyed                          //~vbGDI~
+//*           1:enclosed no doubled quatation                      //~vbGDI~
+//*           2:enclosed delm and quatation,output '\"' for '"'    //~vbGDI~
+//*           4:out area shortage                                  //~vbGDI~
 //*******************************************************          //~v5kqI~
 int ufilenameenclose(int Popt,char *Pfname,char *Pout)             //~v5kqI~
 {                                                                  //~v5kqI~
 	char wk[_MAX_PATH];                                            //~v5kqR~
+#ifdef AAA                                                         //~vbGDM~
     int len;                                                       //~v5kqI~
 //*********************************                                //~v5kqI~
 	if (*Pfname=='"'||!strchr(Pfname,' '))                         //~v5kqI~
@@ -209,4 +217,10 @@ int ufilenameenclose(int Popt,char *Pfname,char *Pout)             //~v5kqI~
     wk[len]=0;                                                     //~v5kqR~
     strcpy(Pout,wk);                                               //~v5kqI~
     return 1;                                                      //~v5kqI~
+#else                                                              //~vbGDI~
+	int rc=uparsein(Pfname,wk,_MAX_PATH,UPARSE_ENCLOSE_CHAR,'"'); //enclose if space embedding//~vbGDR~
+    strcpy(Pout,wk);                                               //~vbGDR~
+    UTRACER("Pout=%s",Pout);                                       //+vbGDR~
+    return rc;                                                     //~vbGDI~
+#endif                                                             //~vbGDI~
 }//ufilenameenclose                                                //~v5kqI~

@@ -1,8 +1,9 @@
-//*CID://+vbDuR~:                                   update#=  125; //~vbDuR~
+//*CID://+vbF3R~:                                   update#=  131; //~vbF3R~
 //*************************************************************
 //*xecalc2.c
 //* table calc(TC cmd)                                             //~vba6R~
 //*************************************************************
+//vbF3:260720 TC cmd; support android datatype L/M for =(copy) operation//~vbF3I~
 //vbDu:250805 tc calc support long long by hex notation            //~vbDuI~
 //vba6:170716 (Bug)tc calc err when opdtype=x(requires word clear) //~vba6I~
 //vba3:170715 msvs2017 warning;(Windows:PTR:64bit,ULONG 32bit,HWND:64bit,size_t:64bit)//~vba3I~
@@ -1148,7 +1149,9 @@ int tc_getlinedata(int Popt,int *Pdatatype,char *Pdata,int Plen,long *Pvalue)//~
     switch(datatype)
     {
     case 'X':
-    	len=min(Plen,MAX_DATA_WIDTH);                              //~v51nI~
+    case DATATYPE_SEC:     //'L'                                   //~vbDuR~
+    case DATATYPE_MILISEC:     //'M'                               //~vbF3I~
+    	len=min(Plen,MAX_DATA_WIDTH);                              //~vbF3R~
     	memcpy(numwork,Pdata,(UINT)len);                           //~v51nI~
         *(numwork+len)=0;	//for getxdw(strz)                     //~v51nR~
 //*confirmed string is ascii at tc_getlinedata                     //~va20R~
@@ -1173,6 +1176,12 @@ int tc_getlinedata(int Popt,int *Pdatatype,char *Pdata,int Plen,long *Pvalue)//~
 #else                                                              //~vba3I~
         SSCANF_UL2L(numwork,"%lx",Pvalue);                         //~vba3I~
 #endif                                                             //~vba3I~
+    	if (datatype==DATATYPE_MILISEC)     //'M'  change to dword data//~vbF3I~
+        {                                                          //~vbF3I~
+        	Pvalue[2]=Pvalue[0];                                   //+vbF3R~
+        	Pvalue[0]=0;                                           //~vbF3I~
+        	Pvalue[1]=UCALC_DWORDID;                               //~vbF3I~
+        }                                                          //~vbF3I~
         break;
     case 'O':
 //*after ascii chk done                                            //~va20R~
@@ -1413,10 +1422,10 @@ int tc_setlinedata(PUCLIENTWE Ppcw,XECALCPARM *Pparm,PULINEH Pplh,int Pundopsw,i
 		  if (SdwordidSplitCtr)                                    //~vbDuI~
     		bc_dweditnum('=',Pdatatype,wklv,rval);                 //~v58vI~
           else	//not .. formt dword                               //~vbDuI~
-          if (Pdatatype=='X')                                      //+vbDuI~
+          if (Pdatatype=='X')                                      //~vbDuI~
     		bc_dweditnum('=',DATATYPE_DWORD/*W*/,wklv,rval);       //~vbDuI~
-          else                                                     //+vbDuI~
-    		bc_dweditnum('=',Pdatatype,wklv,rval);                 //+vbDuI~
+          else                                                     //~vbDuI~
+    		bc_dweditnum('=',Pdatatype,wklv,rval);                 //~vbDuI~
         }                                                          //~vbDuI~
         else                                                       //~v57WI~
         {

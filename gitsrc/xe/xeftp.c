@@ -1,8 +1,9 @@
-//*CID://+vb89R~:                             update#=  254;       //~vb89R~
+//*CID://+vbG8R~:                             update#=  258;       //~vbG8R~
 //*************************************************************
 //*xeftp.c                                                         //~v53UR~
 //**drop,tab clear,func key file edit
 //*************************************************************
+//vbG8:261018 githubPatch#7:                                       //~vbG8I~
 //vb89:170217 create if not found. ::xehosts ::xesync_.cfg         //~vb89I~
 //vb7e:170108 FTP crash by longname                                //~vb7eI~
 //vb30:160411 (LNX)Compiler warning                                //~vb30I~
@@ -117,6 +118,9 @@ int xeftpinit(int Popt,char *Phostsfnm)                            //~v54nR~
     {                                                              //~v53UI~
     	UCBITON(Gopt,GOPTNOFTP);                                   //~v53UR~
     	opt=UFTPO_NOP;                                             //~v53UM~
+    	UTRACEP("%s:GOPTNOFTP",UTT);                               //~vbG8I~
+        Gxehostsfnm=umalloc(1);                                    //+vbG8I~
+        *Gxehostsfnm=0;                                            //+vbG8I~
     }                                                              //~v53UI~
     else                                                           //~v53UM~
     {                                                              //~v53UI~
@@ -136,7 +140,7 @@ int xeftpinit(int Popt,char *Phostsfnm)                            //~v54nR~
         strcpy(Gxehostsfnm,fpathhosts);                            //~vaneI~
         UTRACEP("xeftpinit xehosts=%s\n",Gxehostsfnm);             //~vaneI~
                                                                    //~v54nI~
-    	fileopencreate(FOCO_CLOSE,fpathhosts,"r",FTPHOSTS_DUMMY_RECORD); //fileopen issue not found err,if not found create dummy//+vb89R~
+    	fileopencreate(FOCO_CLOSE,fpathhosts,"r",FTPHOSTS_DUMMY_RECORD); //fileopen issue not found err,if not found create dummy//~vb89R~
                                                                    //~vb89I~
     	filefullpath(fpathlog,FTPLOG,sizeof(fpathlog));            //~v53UR~
         filefullpath(Sfpathwd,FTPWKDIR,sizeof(Sfpathwd));          //~v53UR~
@@ -178,6 +182,11 @@ int xeftpterm(void)                                                //~v53UI~
 //*****************                                                //~v53UI~
 //  uftpnodeclear();                                               //~v55oR~
 //#ifdef WXE                                                       //~v64aR~
+    if (UCBITCHK(Gopt,GOPTNOFTP))                                  //~vbG8I~
+    {                                                              //~vbG8I~
+    	UTRACEP("%s:GOPTNOFTP",UTT);                               //~vbG8I~
+    	return 0;                                                  //~vbG8I~
+    }                                                              //~vbG8I~
 #ifdef WXEXXE                                                      //~v64aI~
     if (*Sfpathdndwd)                                              //~v63jI~
 		xeftpdelwd(0,Sfpathdndwd);                                 //~v63jI~

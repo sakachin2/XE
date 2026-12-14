@@ -1,8 +1,20 @@
-//*CID://+v6H2R~:                             update#=   56;       //~v6H2R~
+//*CID://+v7j8R~:                             update#=  171;       //~v7j8R~
 //*************************************************************
 //*uparse.c                                                        //~v098R~
 //*  uparse/uparse2/uparsev/uparsein/uparseindir                   //~v5h5R~
 //*************************************************************
+//v7j8:261205 avoid duplicated parsein                             //~v7j8I~
+//v7j7:261205 on windows no need to \-->\\ because on Windows '\' is availabe.//~v7j7I~
+//v7j6:261201 avoid dupricated parsein                             //~v7j6I~
+//v7j4:261129 new UPARSE_ENCLOSE_CHAR win/lnx                      //~v7j4I~
+//            Win by test ^ = ; and space   ; enclsoe "-->\"       //~v7j4I~
+//            Lnx by test * ? # ~  & ; | < > ( ) ` \ ' " and space;  //enclose as "-->\",  \-->\\, `-->\`//~v7j4I~
+//v7j3:261129 (BUG) uparsecmd;set podelmt addr not top             //~v7j3I~
+//v7j0:261124 for parameter to shell cmd such as xfg, need to pass " by \". supports \" for parsein and uparse//~v7j0I~
+//v7ix:261108 alternative for v7iw, dulicate \" at enclose and back to single \" at parse//~v7ixI~
+//v7iw:261108 senddnd file for filename contains \" like as e "abc\"efg". Use new filename enclosing logic.//~v7iwI~
+//v7iv:261105 file not found when filename contains \" like as e "abc\"efg"//~v7iwR~
+//v7i1:260921 (Bug) gri " if " ^*\ crash (last is \)               //~v7i1I~
 //v6H2:170103 (BUG)uparsefname cut last 1 byte for len=259(_MAX_MATH-1)//~v6H2I~
 //v6Bx:160212 (LNX)compiler warning at suse64                      //~v6BxI~
 //v6Bk:160220 (LNX)compiler warning                                //~v6BkI~
@@ -79,12 +91,16 @@
 #include <udbcschk.h>                                              //~v017I~
 #include <uparse.h>                                                //~v098I~
 #include <uerr.h>                                                  //~v374I~
+#include <utrace.h>                                                //~v7ivI~
 //*******************************************************
 #define DQUATE  '"'         //quatation                            //~v127R~
 #define DELMSP  ' '         //space delimeter                      //~v127I~
 #define BSLASH  '\\'        //treate " as data                     //~v128I~
+#define BACKQ   '`'         //treate ` as data                     //~v7j4I~
 //*******************************************************          //~v127I~
 static PUPODELMTBL Spupodelmtbl;  //parm from uparse2 to uparse //~6324R~
+static int SoptQuote=1;                                            //~v7ivI~
+static int SescapeBS=1;                                            //~v7j4R~
 //static UINT   Sparseoutlen;   //parm from uparse to uparse2      //~v046R~
 //*******************************************************          //~v080I~
 //!uparsein                                                        //~v098R~
@@ -96,17 +112,33 @@ static PUPODELMTBL Spupodelmtbl;  //parm from uparse2 to uparse //~6324R~
 //* parm5 :quatation to enclabe                                    //~v080I~
 //* return:rc 0:no need to enclabe,copyed                          //~v080I~
 //*           1:enclabed no doubled quatation                      //~v080I~
-//*           2:enclabed doubled quatation                         //~v080I~
+//*           2:enclabed delm and quatation,output '\"' for '"'                          //~v080I~//~v7j0R~
 //*           4:out area shortage                                  //~v080I~
 //******************************************************           //~v080I~
 int uparsein(char *Pin,char *Pout,int Poutlen,char *Pdelmtbl,char Pquate)//~v080I~
 {                                                                  //~v080I~
     char *pci,*pco,*pc;                                            //~v080R~
     int  leni,reslen,len;                                          //~v080I~
+    char *pcbs;                                                    //~v7j4R~
+    char *pcbq;     //back quote                                   //~v7j4I~
 //******************                                               //~v080I~
+    UTRACEP("%s:in=%s,dlmt=%s,quate=%c\n",UTT,Pin,Pdelmtbl,Pquate);//~v7ixR~
     leni=(int)strlen(Pin);                                         //~v080I~
     if (Poutlen<=leni)                                             //~v080I~
         return 4;                                                  //~v080I~
+//    if (*Pin==Pquate && leni && *(Pin+leni-1)==Pquate)  //already enclosed//~v7j6R~//~v7j8R~
+//    {                                                              //~v7j6I~//~v7j8R~
+//        strcpy(Pout,Pin);                                          //~v7j6R~//~v7j8R~
+//    }                                                              //~v7j6I~//~v7j8R~
+    if (*Pin==Pquate && leni>1 && *(Pin+leni-1)==Pquate)	//already enclosed//~v7j8M~
+    {                                                              //~v7j8M~
+    	if (leni<=2 || *(Pin+leni-2)!='\\')	//lst is not \"        //~v7j8M~
+    	{    	                                                   //~v7j8M~
+        	UTRACER("%s:already enclosed",Pin);                    //~v7j8M~
+            strcpy(Pout,Pin);                                      //~v7j8M~
+        	return 0;	//already enclosed                         //~v7j8M~
+        }                                                          //~v7j8M~
+    }                                                              //~v7j8M~
     if (!(pc=strchr(Pin,' ')))          //no space                 //~v080R~
         if (Pdelmtbl)                                              //~v080I~
             pc=strpbrk(Pin,Pdelmtbl);       //search delm          //~v080R~
@@ -114,6 +146,7 @@ int uparsein(char *Pin,char *Pout,int Poutlen,char *Pdelmtbl,char Pquate)//~v080
     {                                                              //~v080I~
         memcpy(Pout,Pin,(UINT)leni);                               //~v080I~
         *(Pout+leni)=0;                                            //~v080I~
+    	UTRACEP("%s:rc=0 out=%s\n",UTT,Pout);                      //~v7ixR~
         return 0;                       //copyed                   //~v080I~
     }                                                              //~v080I~
     if (Poutlen<=(leni+2))                  //add encloser         //~v080I~
@@ -121,13 +154,42 @@ int uparsein(char *Pin,char *Pout,int Poutlen,char *Pdelmtbl,char Pquate)//~v080
     pco=Pout;                                                      //~v080I~
     pci=Pin;                                                       //~v080I~
     *pco++=Pquate;                                                 //~v080I~
+  if (SescapeBS)                                                   //~v7j4I~
+  {                                                                //~v7j4I~
+    pcbs=strchr(pci,BSLASH); // "\\"                               //~v7j4R~
+    pcbq=strchr(pci,BACKQ);    // '`'                              //~v7j4I~
     if (!(pc=strchr(pci,Pquate)))                                  //~v080I~
     {                                                              //~v080I~
+      if (!pcbq)                                                   //~v7j4R~
+      {                                                            //~v7j4I~
+      if (!pcbs)                                                   //~v7j4I~
+      {                                                            //~v7j4I~
         memcpy(pco,pci,(UINT)leni);                                //~v080I~
         *(pco+=leni)=Pquate;                                       //~v080I~
         *++pco=0;                                                  //~v080I~
+    	UTRACEP("%s:rc=1 out=%s\n",UTT,Pout);                      //~v7ixR~
         return 1;                   //simple enclosed              //~v080I~
+      }                                                            //~v7j4I~
+      }                                                            //~v7j4I~
     }                                                              //~v080I~
+    if (pcbs)                                                      //~v7j4R~
+    	if (!pc || pcbs<pc)                                        //~v7j4I~
+    		pc=pcbs;                                               //~v7j4R~
+    if (pcbq)                                                      //~v7j4I~
+    	if (!pc || pcbq<pc)                                        //~v7j4I~
+    		pc=pcbq;                                               //~v7j4I~
+  }                                                                //~v7j4I~
+  else                                                             //~v7j4I~
+  {                                                                //~v7j4I~
+    if (!(pc=strchr(pci,Pquate)))                                  //~v7j4I~
+    {                                                              //~v7j4I~
+        memcpy(pco,pci,(UINT)leni);                                //~v7j4I~
+        *(pco+=leni)=Pquate;                                       //~v7j4I~
+        *++pco=0;                                                  //~v7j4I~
+    	UTRACEP("%s:rc=1 out=%s\n",UTT,Pout);                      //~v7j4I~
+        return 1;                   //simple enclosed              //~v7j4I~
+    }                                                              //~v7j4I~
+  }                                                                //~v7j4I~
 //repl quate to double quate                                       //~v080I~
     reslen=Poutlen-1;                                              //~v080I~
     while (pc)                                                     //~v080I~
@@ -137,11 +199,34 @@ int uparsein(char *Pin,char *Pout,int Poutlen,char *Pdelmtbl,char Pquate)//~v080
         if ((reslen-=len)<1)    //for quat added                   //~v080I~
             return 4;                                              //~v080I~
         memcpy(pco,pci,(UINT)len);                                 //~v080I~
-        *(pco+=len)=Pquate;                                        //~v080I~
+        UTRACER("pco=%p=%s",pco,pco);                              //~v7j8I~
+//      *(pco+len-1)='\\';                                         //~v7j0R~//~v7j4R~
+//      *(pco+=len)=Pquate;                                        //~v080I~//~v7j4R~
+        *(pco+len)=*(pco+len-1);                                   //~v7j4I~
+        *(pco+len-1)='\\';                                         //~v7j4I~
+        pco+=len;                                                  //~v7j4I~
+        reslen-=len;                                               //~v7j4I~
+        UTRACER("pc=%p,%c",pc,*pc);                                //~v7j8I~
+#ifdef W32        	                                               //~v7j7I~
+	  if (*pco!='\\')	//for windows do not duplicate "\"         //~v7j7I~
+#endif                                                             //~v7j7I~
+      {                                                            //~v7j7I~
         pco++;                                                     //~v080I~
         reslen--;                                                  //~v080I~
+      }                                                            //~v7j7I~
         pci=pc+1;                                                  //~v080I~
         pc=strchr(pci,Pquate);                                     //~v080I~
+		if (SescapeBS)                                             //~v7j4I~
+  		{                                                          //~v7j4I~
+	    	pcbs=strchr(pci,BSLASH);   // "\"                      //~v7j4R~
+	    	pcbq=strchr(pci,BACKQ);   // "`"                       //~v7j4I~
+	    	if (pcbs)                                              //~v7j4R~
+    			if (!pc || pcbs<pc)                                //~v7j4R~
+    				pc=pcbs;                                       //~v7j4R~
+	    	if (pcbq)                                              //~v7j4I~
+    			if (!pc || pcbq<pc)                                //~v7j4I~
+    				pc=pcbq;                                       //~v7j4I~
+        }                                                          //~v7j4I~
     }                                                              //~v080I~
     len=(int)strlen(pci);                                          //~v080I~
     if (reslen<=(len+1))    //with last null                       //~v080I~
@@ -149,8 +234,85 @@ int uparsein(char *Pin,char *Pout,int Poutlen,char *Pdelmtbl,char Pquate)//~v080
     memcpy(pco,pci,(UINT)len);                                     //~v080I~
     *(pco+=len)=Pquate;                                            //~v080I~
     *++pco=0;                                                      //~v080I~
+    UTRACEP("%s:rc=2 out=%s\n",UTT,Pout);                          //~v7ixR~
     return 2;           //enclosed and expanded                    //~v080I~
 }//uparsein                                                        //~v080I~
+#ifdef AAA //no user                                               //~v7j0I~
+//**************************************************************************//~v7iwI~
+//*if contains \" and " " or "," enclose by 0x1e and 0x1f          //~v7iwI~
+//*else if same as uparsein                                        //~v7iwI~
+//* return:rc 0:no need to enclabe,copyed                          //~v7iwI~
+//*           1:enclabed no doubled quatation                      //~v7iwI~
+//*           2:enclabed doubled quatation                         //~v7iwI~
+//*           3:by 0x1e/0x1f                                       //~v7iwI~
+//*			  4:buff shortage                                      //~v7iwI~
+//**************************************************************************//~v7iwI~
+int uparseinQ(int Popt,char *Pin,char *Pout,int Pbuffsz,char *Pdelmtbl/*may be null*/)//~v7iwI~
+{                                                                  //~v7iwI~
+    char *pci,*pco,*pc,*pc2=0,*pdelmt=" ,";                        //~v7iwI~
+    int ilen,rc,reslen,len;                                        //~v7iwI~
+//*********************************                                //~v7iwI~
+	UTRACEP("%s:opt=%02x,in=%s\n",UTT,Popt,Pin);                   //~v7iwI~
+	pc=strchr(Pin,'\"');                                           //~v7iwI~
+    if (pc)                                                        //~v7iwI~
+    	pc2=strpbrk(Pin," ,");                                     //~v7iwI~
+    if (!pc && !pc2)                                               //~v7iwI~
+    {                                                              //~v7iwI~
+    	if (Pdelmtbl)                                              //~v7iwI~
+        	pdelmt=Pdelmtbl;                                       //~v7iwI~
+		rc=uparsein(Pin,Pout,Pbuffsz,pdelmt,'\"'/*encloser*/);     //~v7iwI~
+		UTRACEP("%s:after uparsein rc=%d,out=%s\n",UTT,rc,Pout);   //~v7ixR~
+        return rc;                                                 //~v7iwI~
+    }                                                              //~v7iwI~
+//*       ___"_ _,_     pattern                                    //~v7iwI~
+	ilen=(int)strlen(Pin);                                         //~v7iwI~
+    pci=Pin;                                                       //~v7iwI~
+    pco=Pout;                                                      //~v7iwI~
+    *pco=0;                                                        //~v7iwI~
+    reslen=Pbuffsz-1;   //keep last null                           //~v7iwI~
+    if (reslen<=0)      //UPQENC1 and UPQENC2                      //~v7iwI~
+    	return 4;                                                  //~v7iwI~
+    *pco++=UPQENC1;                                                //~v7iwI~
+    reslen--;                                                      //~v7iwI~
+    int swDQ=(*pci=='\"' && *(pci+ilen-1)=='\"');                  //~v7iwI~
+    if (swDQ && (Popt & UPQO_KEEPDQ)) //  0x01   //keep enclosing " of both side//~v7iwI~
+    {                                                              //~v7iwI~
+        len=min(reslen,ilen);                                      //~v7iwI~
+        UmemcpyZ(pco,pci,(size_t)len);                             //~v7iwI~
+        pco+=len;                                                  //~v7iwI~
+        reslen-=len;                                               //~v7iwI~
+    }                                                              //~v7iwI~
+    else                                                           //~v7iwI~
+    if (!swDQ && (Popt & UPQO_ADDDQ)) //  0x01   //keep enclosing " of both side//~v7iwI~
+    {                                                              //~v7iwI~
+	    if (reslen<=0)      //2 \" and UPQENC2                     //~v7iwI~
+    		return 4;                                              //~v7iwI~
+    	*pco++='\"';                                               //~v7iwI~
+        reslen--;                                                  //~v7iwI~
+        len=min(reslen,ilen);                                      //~v7iwI~
+        UmemcpyZ(pco,pci,(size_t)len);                             //~v7iwI~
+        pco+=len;                                                  //~v7iwI~
+        reslen-=len;                                               //~v7iwI~
+	    if (reslen<=0)      //2 \" and UPQENC2                     //~v7iwI~
+    		return 4;                                              //~v7iwI~
+    	*pco++='\"';                                               //~v7iwI~
+        reslen--;                                                  //~v7iwI~
+    }                                                              //~v7iwI~
+    else                                                           //~v7iwI~
+    {                                                              //~v7iwI~
+        len=min(reslen,ilen);                                      //~v7iwI~
+        UmemcpyZ(pco,pci,(size_t)len);                             //~v7iwI~
+        pco+=len;                                                  //~v7iwI~
+        reslen-=len;                                               //~v7iwI~
+    }                                                              //~v7iwI~
+	if (reslen<=0)      //2 \" and UPQENC2                         //~v7iwI~
+    	return 4;                                                  //~v7iwI~
+    *pco++=UPQENC2;                                                //~v7iwI~
+    *pco++=0;                                                      //~v7iwI~
+	UTRACEP("%s:exit out=\'%s\'\n",UTT,Pout);                      //~v7iwI~
+    return 3;                                                      //~v7iwI~
+}//uparseinQ                                                       //~v7iwI~
+#endif //AAA                                                       //~v7j0I~
 //*******************************************************          //~v5h5I~
 //!uparseindir                                                     //~v5h5I~
 //* enclose space containing dir by quatation                      //~v5h5I~
@@ -255,8 +417,10 @@ int uparse2(UCHAR *Pin,PUPODELMTBL *Ppupodelmtbl,UCHAR **Ppupotbl, //~v046R~
     int   rc;                                                      //~v022R~
     int   useopt;                                                  //~v046R~
 //******************                                            //~6324I~
+    UTRACER("input=%s\n",Pin);                              //~v7ixI~//~v7j0R~
 //  len=strlen(Pin);        //inp len                           //~6324R~//~v6BxR~
     len=(UINT)strlen(Pin);        //inp len                        //~v6BxI~
+    UTRACED("input",Pin,(int)len);                                 //~v7j0R~
     if (useopt=(Popt & UPARSE2USEAREAPARM),useopt)                 //~6B23R~
     {                                                              //~v046M~
         Popt &=~UPARSE2USEAREAPARM; //drop it for parm to uparse   //~6B23R~
@@ -311,10 +475,12 @@ int uparse(UCHAR *Pin,UCHAR *Pout,int *Ppwordno,int Popt,UCHAR *Pdelmtbl)//~5430
     int swquotedelm;                                               //~v5f1I~
     int swretry=0;                                                 //~v5f2I~
     UCHAR *skipchr;                                                //~v235I~
-#define MAXWKSZ     128                                            //~v046R~
+//#define MAXWKSZ     128                                            //~v046R~//+v7j8R~
+#define MAXWKSZ     _MAX_PATH                                      //+v7j8I~
     UCHAR wkbuff[MAXWKSZ+1];                                       //~v046I~
     UCHAR quote1,quote2;                                           //~v5j4R~
 //******************
+	UTRACER("Pin=%s,delmt=%s",Pin,Pdelmtbl);                       //~v7j4R~
     pcout=Pout;                                                 //~5307I~
     *Ppwordno=0;                                                //~5307I~
 //  len=strlen(Pin);                                            //~5307R~//~v6BxR~
@@ -373,12 +539,14 @@ int uparse(UCHAR *Pin,UCHAR *Pout,int *Ppwordno,int Popt,UCHAR *Pdelmtbl)//~5430
                 len-=offs;                                         //~v5f2I~
                 pc+=offs;                                          //~v5f2I~
             }                                                      //~v5f2I~
+	    	UTRACER("swretry=%d *pc=%c",swretry,*pc);              //~v7j6I~
             swretry=0;                                             //~v5f2I~
             if (!len)                                              //~v5f2I~
             	break;                                             //~v5f2I~
 //          if (*pc==',')                                         //~5430R~
             if (Pdelmtbl && strchr(Pdelmtbl,*pc))                 //~5430I~
             {                                                   //~5307R~
+            	UTRACER("%c is on delmtbl",*pc);                   //~v7j4I~
                 pc++;                                           //~5307R~
                 len--;                                          //~5307R~
 //              if (spacedelm)                                     //~v046R~
@@ -412,6 +580,7 @@ int uparse(UCHAR *Pin,UCHAR *Pout,int *Ppwordno,int Popt,UCHAR *Pdelmtbl)//~5430
                 continue;                                       //~5307R~
             }                                                   //~5307R~
             swflagstring=0;     // d"hh" fmt sw                    //~v595I~
+	    	UTRACER("*pc=%p=%c,umallocsv=%p",pc,*pc,umallocsv);    //~v7j6I~
 //          if (  (*pc=='\"' || *pc=='\'')                         //~v5j4R~
             if (  (*pc==quote2 || *pc==quote1)                     //~v5j4R~
                && (  pc==umallocsv          //offset 0          //~6324R~
@@ -425,6 +594,7 @@ int uparse(UCHAR *Pin,UCHAR *Pout,int *Ppwordno,int Popt,UCHAR *Pdelmtbl)//~5430
                 quatestarti=pc;         // :                    //~5430R~
                 quatestartl=len;        // :                    //~5430R~
                 quatestartc=*Ppwordno;  // :                    //~5430R~
+		    	UTRACER("quote=%c,quatestarti=%p,quatestartc=%d,quatestartl=%d",quate,quatestarti,quatestartc,quatestartl);//~v7j6R~
                 pc++;                                           //~5307R~
                 len--;                                          //~5307R~
 //              rc=1;                                              //~v081R~
@@ -512,6 +682,36 @@ int uparse(UCHAR *Pin,UCHAR *Pout,int *Ppwordno,int Popt,UCHAR *Pdelmtbl)//~5430
                     }//"xxx"y format                            //~5430R~
                 }                   //same quatation            //~5430R~
                 else                //not same quate            //~5430R~
+                if (*pc=='\\' && len>1 && *(pc+1)==CHDQ) //same as quatation//~v7j0I~
+                {                                                  //~v7j0I~
+                	UTRACER("\\\" to \",len=%d",len);              //~v7j0R~
+                	pc++;       //skip "\"                         //~v7j0I~
+                    len--;      //set DQ to pout later             //~v7j0I~
+                }                   //same quatation               //~v7j0I~
+                else                //not same quate               //~v7j0I~
+#ifdef LNX	//On Windows '\'' is availabe and not need to enclose  //~v7j4I~
+                if (*pc=='\\' && len>1 && *(pc+1)=='\'') //trate \' also//~v7j0I~
+                {                                                  //~v7j0I~
+                	UTRACER("\\\' to \',len=%d",len);              //~v7j0R~
+                	pc++;       //skip "\"                         //~v7j0I~
+                    len--;      //set DQ to pout later             //~v7j0I~
+                }                   //same quatation               //+v7j0I~  B//~v7j0R~
+                else                //not same quate               //~v7j0I~
+                if (*pc=='\\' && len>1 && *(pc+1)=='\\') //trate \' also//~v7j4R~
+                {                                                  //~v7j4I~
+                    UTRACER("\\\\ to \\",0);                       //~v7j4I~
+                    pc++;                                          //~v7j4R~
+                    len--;                                         //~v7j4R~
+                }                   //same quatation               //+v7j0I~  B//~v7j4I~
+                else                //not same quate               //~v7j4I~
+                if (*pc=='\\' && len>1 && *(pc+1)=='`') //trate \' also//~v7j4I~
+                {                                                  //~v7j4I~
+                    UTRACER("\\` to `",0);                         //~v7j4I~
+                    pc++;                                          //~v7j4I~
+                    len--;                                         //~v7j4I~
+                }                   //same quatation               //+v7j0I~  B//~v7j4I~
+                else                //not same quate               //~v7j4I~
+#endif                                                             //~v7j4I~
                     if (!quate  //not in quatation              //~5307R~
                     &&  (*pc==' '                               //~5430R~
                          || (Pdelmtbl && strchr(Pdelmtbl,*pc))))    //delimeter//~v053R~
@@ -592,6 +792,7 @@ int uparse(UCHAR *Pin,UCHAR *Pout,int *Ppwordno,int Popt,UCHAR *Pdelmtbl)//~5430
         spacedelm=0;                                               //~v5f2I~
      if (!swquotedelm)  //skip space if quate is trated as delm    //~v5f1I~
         swretry=1;                                                 //~v5f2I~
+    	UTRACER("swquotdelm=%d,swretry=%d",swquotedelm,swretry);   //~v7j6I~
         rc=1;                                                   //~5307I~
     }//quate not enclose retry loop                             //~5307R~
 //last delm pos                                                 //~6324I~
@@ -604,42 +805,112 @@ int uparse(UCHAR *Pin,UCHAR *Pout,int *Ppwordno,int Popt,UCHAR *Pdelmtbl)//~5430
     if (umallocsv!=wkbuff)  //not stack                            //~v046I~
     ufree(umallocsv);                                           //~5307I~
 //  Sparseoutlen=(UINT)((ULONG)pcout-(ULONG)Pout);  //parm to uparse2//~v046R~
+    UTRACEPOT("exit",Pout,Spupodelmtbl,*Ppwordno);                 //~v7j0R~
     return rc;                                                  //~5307R~
 }//uparse
 
 //*******************************************************          //~v117I~
 //*parse out filename                                              //~v117I~
 //*  drop quatation,atop at ' ' or ','                             //~v117I~
-//*parm 1:option; 0:no opearnd,1:operand(cut by filename)          //~v117R~
+//*parm 1:option; 0:no opearnd,1:operand(cut by filename) from filefnquate//~v7ixR~
 //*parm 2:input string                                             //~v117I~
 //*parm 3:output string                                            //~v117R~
 //*parm 4:optional output, delm pos on input string                //~v117R~
 //*parm 5:optional output, output string len                       //~v117R~
 //*return:rc:0:no quatation,4:quatation detected,8 input too long  //~v117R~
 //*******************************************************          //~v117I~
-//int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int *Poutlen)//+v6H2R~
-int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int Pbuffsz,int *Poutlen)//+v6H2I~
+//int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int *Poutlen)//~v6H2R~
+int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int Pbuffsz,int *Poutlen)//~v6H2I~
 {                                                                  //~v117I~
     int ii,qsw,rc=0;                                               //~v117R~
     char *pci,*pco;                                                //~v117I~
 //*********************************                                //~v117I~
+    UTRACEP("%s:opt=%02x,ifname=%s,buffsz=%d\n",UTT,Popt,Pifname,Pbuffsz);//~v7ivI~
+    UTRACED("ifname",Pifname,(int)strlen(Pifname));                //~v7ixR~
     pci=Pifname;                                                   //~v117I~
     while (*pci==' ')                                              //~v117I~
         pci++;                                                     //~v117I~
     for (pco=Pofname,ii=0,qsw=0;*pci;pci++)                        //~v117I~
     {                                                              //~v117I~
+        UTRACEP("%s:pc=%c,qsw=%d\n",UTT,*pci,qsw);                 //~v7iwR~
         if (*pci=='"')                                             //~v117I~
         {                                                          //~v117I~
-            rc=4;                                                  //~v117I~
-            qsw=!qsw;                                              //~v117I~
+			if (SoptQuote)	//updated logic                        //~v7ixI~
+            {                                                      //~v7ixI~
+                if (*Pifname!='"')  //not enclosed pattern         //~v7ixR~
+                {                                                  //~v7ixR~
+                    if (++ii>=Pbuffsz)                             //~v7ixR~
+                    {                                              //~v7ixR~
+                        rc=8;                                      //~v7ixR~
+                        break;                                     //~v7ixR~
+                    }                                              //~v7ixR~
+                    *pco++=*pci;                                   //~v7ixR~
+                }                                                  //~v7ixR~
+                else  //enclosed                                   //~v7ixR~
+                {                                                  //~v7ixR~
+                    rc=4;                                          //~v7ixR~
+                    qsw=!qsw;                                      //~v7ixR~
+                    if (ii==0)  //top                              //~v7ixR~
+                    {                                              //~v7ixR~
+                        continue;  //drop top "                    //~v7ixR~
+                    }                                              //~v7ixR~
+                    if (*(pci+1)=='"')  //double "  ; caller enclose fully//~v7ixR~
+                    {                                              //~v7ixR~
+                        *pco++='"';                                //~v7ixR~
+                        *pco++='"';                                //~v7ixR~
+                        ii+=2;                                     //~v7ixR~
+                        qsw=!qsw;                                  //~v7ixR~
+                        pci++;                                     //~v7ixR~
+                    }                                              //~v7ixR~
+                }                                                  //~v7ixR~
+            }                                                      //~v7ixI~
+            else	//old logic                                    //~v7ixR~
+            {                                                      //~v7ixR~
+            rc=4;                                                  //~v7ixI~
+            qsw=!qsw;                                              //~v7ixI~
+            }                                                      //~v7ixR~
         }                                                          //~v117I~
+        else                                                       //~v7j0I~
+        if (*pci=='\\' && *(pci+1)==CHDQ) //same as quatation      //~v7j0I~
+        {                                                          //~v7j0I~
+            UTRACER("\\\" to \"",0);                               //~v7j0R~
+            *pco++='\"';                                           //~v7j0I~
+            pci++;       //skip "\"                                //~v7j0R~
+            ii++;                                                  //~v7j0I~
+        }                   //same quatation                       //~v7j0I~
+#ifdef LNX                                                         //~v7j4I~
+        else                //not same quate                       //~v7j0I~
+        if (*pci=='\\' && *(pci+1)=='\'') //trate \' also          //~v7j0I~
+        {                                                          //~v7j0I~
+            UTRACER("\\\' to \'",0);                               //~v7j0I~
+            *pco++='\\';                                           //~v7j0I~//~v7j4R~
+            pci++;       //skip "\"                                //~v7j0R~
+            ii++;                                                  //~v7j0I~
+        }                   //same quatation               //+v7j0I~  B//~v7j0I~
+        else                //not same quate                       //~v7j4I~
+        if (*pci=='\\' && *(pci+1)=='\\') //trate \' also          //~v7j4I~
+        {                                                          //~v7j4I~
+            UTRACER("\\\\ to \\",0);                               //~v7j4R~
+            *pco++='\\';                                           //~v7j4R~
+            pci++;       //skip "\"                                //~v7j4I~
+            ii++;                                                  //~v7j4I~
+        }                   //same quatation               //+v7j0I~  B//~v7j4I~
+        else                //not same quate                       //~v7j4I~
+        if (*pci=='\\' && *(pci+1)=='`') //trate \' also           //~v7j4I~
+        {                                                          //~v7j4I~
+            UTRACER("\\`  to `",0);                                //~v7j4I~
+            *pco++='\\';                                           //~v7j4I~
+            pci++;       //skip "\"                                //~v7j4I~
+            ii++;                                                  //~v7j4I~
+        }                   //same quatation               //+v7j0I~  B//~v7j4I~
+#endif                                                             //~v7j4I~
         else                                                       //~v117I~
             if (Popt && (!qsw) && (*pci==' ' || *pci==','))        //~v117R~
                 break;                                             //~v117I~
             else                                                   //~v117I~
             {                                                      //~v117I~
 //              if (++ii>=_MAX_PATH-1)                             //~v6H2R~
-                if (++ii>=Pbuffsz)     //comp after ii             //+v6H2R~
+                if (++ii>=Pbuffsz)     //comp after ii             //~v6H2R~
                 {                                                  //~v117I~
                     rc=8;                                          //~v117I~
                     break;                                         //~v117I~
@@ -647,12 +918,16 @@ int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int Pbuffsz,i
                 *pco++=*pci;                                       //~v117I~
             }                                                      //~v117I~
     }                                                              //~v117I~
+  if (ii+1>=Pbuffsz)                                               //~v7ivI~
+    rc=8;                                                          //~v7ivI~
+  else                                                             //~v7ivI~
     *pco=0;                                                        //~v117I~
     if (Poutlen)                                                   //~v117I~
         *Poutlen=ii;                                               //~v117R~
     if (Pdelmpos)                                                  //~v117I~
 //      *Pdelmpos=(int)((ULONG)pci-(ULONG)Pifname);                //~v117R~//~v6hhR~
         *Pdelmpos=(int)((ULPTR)pci-(ULPTR)Pifname);                //~v6hhI~
+    UTRACEP("%s:rc=%d,outflen=%d,out=%s\n",UTT,rc,ii,Pofname);     //~v7ivR~
     return rc;                                                     //~v117I~
 }//uparsefname                                                     //~v117I~
                                                                    //~v127I~
@@ -680,6 +955,8 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
     char **popdv;                                                  //~v128I~
     int  termch;                                                   //~v5ezI~
 //*********************************                                //~v127M~
+    UTRACER("Pcmd=%s",Pcmd);                                       //~v7j0I~
+    UTRACER("Ppout=%p,Ppopdv=%p,Ppdelmt=%p",Ppout,Ppopdv,Ppdelmt); //~v7j0R~
 //    dropsw=!(Popt & UPCMD_ENCLOSEQ);                             //~v128R~
 	termch=(int)((UINT)(Popt & UPCMD_TERMCHMASK)>>8);              //~v5f1R~
     asissw=(Popt & UPCMD_ASIS);                                    //~v127R~
@@ -748,18 +1025,21 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
     {                                                              //~v5ezI~
 //      *Popdno=(int)((ULONG)pci-(ULONG)Pcmd);                     //~v5ezR~//~v6hhR~
         *Popdno=(int)((ULPTR)pci-(ULPTR)Pcmd);                     //~v6hhI~
+	    UTRACER("GETENDOFFS *Popdno=%d",*Popdno);                  //~v7j0I~
     	if (*pci)                                                  //~v5ezR~
         	return 0;                                              //~v5ezI~
         else                                                       //~v5ezI~
         	return 4;	//not found                                //~v5ezR~
     }                                                              //~v5ezI~
+    UTRACER("len=%d,wordlen=%d,datalen=%d",len,wordlen,datalen);   //~v7j0I~
 //malloc                                                           //~v127M~
 //printf("datalen=%d\n",len);                                      //~v127I~
     len+=opdno;     //null delm for each opd                       //~v127M~
 //    if (!asissw)                                                 //~v128R~
 //        if (!dropsw)                                             //~v128R~
 //            len+=(opdno<<1);    //encloser                       //~v128R~
-    len=(int)(((UINT)(len+3)>>2)<<2);  //word boundary                  //~v5caR~
+//  len=(int)(((UINT)(len+3)>>2)<<2);  //word boundary                  //~v5caR~//~v7j6R~
+    len=(int)(((UINT)(len+7)>>3)<<3);//dword boundary              //~v7j6I~
     if (Ppopdv)                                                    //~v127M~
     {                                                              //~v127M~
         opdvoffs=len;                                              //~v127M~
@@ -782,6 +1062,7 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
         pco=umalloc((UINT)len);                                    //~v127R~
         *Ppout=pco;                                                //~v127I~
         UALLOCCHK(pco,UALLOC_FAILED);                              //~v127M~
+        UTRACER("malloc len=%d,ptr=%p",len,pco);                   //~v7j6I~
     }                                                              //~v127M~
 //printf("wordno=%d,totlen=%d,opdvoff=%d,delmtoff=%d\n",opdno,len,opdvoffs,delmtoffs);//~v127I~
     pco0=pco;   //save top                                         //~v127M~
@@ -789,11 +1070,13 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
     pdelmt0=(PUPODELMTBL)(ULPTR)(pco0+delmtoffs);                  //~v6hhI~
 //  popdv=(char **)(ULONG)(pco0+opdvoffs);                         //~v127M~//~v6hhR~
     popdv=(char **)(ULPTR)(pco0+opdvoffs);                         //~v6hhI~
+    UTRACER("opdno=%d,pco0=%p,pdelmt0=%p,popdv=%p",opdno,pco0,pdelmt0,popdv);//~v7j0R~
     wordlenprev=0;                                                 //~v127M~
 //paese out                                                        //~v127M~
     pci=pci0;           //saved top                                //~v127M~
 //    pcs=0;                                                       //~v128R~
     datalen=0;                                                     //~v127M~
+    bsctr=0;            //continuous \ count                       //~v7i1I~
     for (opdno=qsw=qdatasw=wordlen=0;;pci++)                       //~v127M~
     {                                                              //~v127M~
         switch(ch=*pci,ch)                                         //~v127M~
@@ -846,6 +1129,7 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
                             pdelmt->upoquate=DQUATE;               //~v128R~
                         else                                       //~v127M~
                             pdelmt->upoquate=DELMSP;               //~v128R~
+					    UTRACER("opdno=%d,pdelmt=%p,offs=%d,delm=%c",opdno,pdelmt,pdelmt->upodelmoffs,pdelmt->upodelm);//~v7j0R~
                     }                                              //~v128I~
 //                    if (!asissw)                                 //~v128R~
 //                        if (!dropsw)        //start by quate     //~v128R~
@@ -891,7 +1175,10 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
         {                                                          //~v127M~
 //            pcs=pco;                                             //~v128R~
             if (opdvoffs)                                          //~v127M~
+            {                                                      //~v7j0I~
                 popdv[opdno]=pco;                                  //~v127M~
+				UTRACER("opdno=%d,popdv=%p,pco=%p",opdno,popdv,pco);//~v7j0I~
+            }                                                      //~v7j0I~
 //            if (!asissw)                                         //~v128R~
 //                if (!dropsw)                                     //~v128R~
 //                    *pco++=DQUATE;  //once assume                //~v128R~
@@ -900,6 +1187,7 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
         }                                                          //~v127M~
         if (wordlen && (wordlen!=wordlenprev))  //changed          //~v127R~
         {                                                          //~v127M~
+            UTRACER("pco=%p,ch=%c",pco,ch);                        //~v7j0I~
             *pco++=ch;                                             //~v127M~
             if (qsw)                                               //~v127M~
                 qdatasw=1;                                         //~v127M~
@@ -911,10 +1199,17 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
     {                                                              //~v127M~
         popdv[opdno]=0; //last null ptr                            //~v127M~
         *Ppopdv=popdv;                                             //~v127M~
+		UTRACER("opdno=%d,popdv=%p",opdno,popdv);                  //~v7j0I~
     }                                                              //~v127M~
     if (delmtoffs)                                                 //~v127M~
-        *Ppdelmt=pdelmt;                                           //~v127M~
+//      *Ppdelmt=pdelmt;                                           //~v127M~//~v7j3R~
+        *Ppdelmt=pdelmt0;                                          //~v7j3I~
     *Popdno=opdno;                                                 //~v127M~
+    UTRACER("exit end addr ppout=%p",*Ppout);                      //~v7j6R~
+    UTRACER("exit end addr len=%d,end ppout=%p",len,*Ppout+len);   //~v7j6I~
+    UTRACER("delmoffs=%d,pdelmt=%p,pdelmt0=%p",delmtoffs,pdelmt,pdelmt0);                //~v7j0I~//~v7j3R~//~v7j6R~
+    UTRACER("opdvoffs=%d,end addr opdv=%p",opdvoffs,popdv+opdno+1);//~v7j6R~
+    UTRACEPOT("exit",pco0,(delmtoffs? pdelmt0 : 0),*Popdno);       //~v7j0R~
     return 0;                                                      //~v127M~
 }//uparsecmd                                                       //~v127M~
                                                                    //~v130I~

@@ -1,8 +1,9 @@
-//*CID://+v7f7R~:                             update#=  897;       //+v7f7R~
+//*CID://+vbG2R~:                             update#=  898;       //+vbG2R~
 //*********************************************************************//~7712I~
 //utf3.c                                                           //~7817R~
 //* utf8 data manipulation:os library                              //~7712R~
 //*********************************************************************//~7712I~
+//vbG2:261013 githubPatch#6:                                       //+vbG2I~
 //v7f7:251105 (wincon)u200d(glyphw=0 Format) is show by not "+" but space when comb=unp/split//~vbf3I~
 //vbE7:250923 (LNX)add gliph chk option "w"(/G{Y|N|W}[0|1|2|y|w] to use wcwidth() and default is /GWw.//~vbE7I~
 //v7bb:240326 It should not use mblen it depends locale, for unicode file it have to depend font.//~v7bbI~
@@ -253,6 +254,7 @@ int utfmb2wc(int Popt,UCHAR *Pdata,int Plen,ULONG *Ppucs,int *Ppreadlen,int *Ppw
 	UCHAR mbstr[MAX_MBCSLEN];                                      //~v5ncI~//~v62UR~
 #endif                                                             //~v5ncI~//~v62UR~
 //******************                                               //~7712M~
+  if (Ppreadlen)                                                   //+vbG2I~
     if (*Ppreadlen)                                                //~7712M~
         *Ppreadlen=0;                                              //~7712M~
 	if (!Plen)                                                     //~7712M~
@@ -4055,9 +4057,9 @@ int chkAmbiguous(int *Pprc,ULONG Pucs)                             //~v7apI~
     		UTRACEP("%s:LNX Format ucs=%04x,prc=%08x,wcw=%d TEST AMBIG ON\n",UTT,Pucs,prc,wcwidth((wchar_t)Pucs));//~vbE7R~
 #endif                                                             //~vbE7R~
 #else                                                              //~vbE7I~
-#ifdef TEST                                                        //+v7f7R~
+#ifdef TEST                                                        //~v7f7R~
             prc&=~UTFWWO_MK_AMBIGUOUS; //0x2000  //apply /G option by bzzR~//~v7apI~
-#endif                                                             //+v7f7R~
+#endif                                                             //~v7f7R~
             prc|=UTFWWF_RC_FORMAT; //0x04000000                    //~v7apI~
     		UTRACEP("%s:reset to GambigWidth=0 by ambiguous lang is Format ucs=0x%04x(%s),GambigWidth=%d\n",UTT,Pucs,UCV_U2F1(Pucs),GambigWidth);//~v7apI~
             GambigWidth=0;                                         //~v7apI~

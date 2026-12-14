@@ -1,8 +1,11 @@
-//*CID://+vbD9R~:                             update#=  409;       //+vbD9R~
+//*CID://+vbGMR~:                             update#=  450;       //~vbGMR~
 //************************************************************
 //* xekbd.c                                                     //~5501R~
 //************************************************************  //~5423I~
-//vbD9:250703 (LNX)compiler warning                                //+vbD9I~
+//vbGM:261209 support \uxxxx format for shortcut string            //~vbGMI~
+//vbGK:261206 sortcut key utf8 input support                       //~vbGcI~
+//vbGc:261023 add option --t to trace to utrace.out while ukbd initializing-->aboundan -d01 cover it//~vbGcI~
+//vbD9:250703 (LNX)compiler warning                                //~vbD9I~
 //vbD2:250624 save funkkey/shortcut cmd to another file for save operation in multiple sessions//~vbD2I~
 //vbw0:221203 (Bug)Shift+ was ignored with Ctrl+/Alt               //~vbw0I~
 //vbvz:221203 (Bug)=0.1;missing set string terminater null         //~vbvzI~
@@ -177,6 +180,7 @@
 #include "xekbd.h"                                                 //~v0ihM~
                                                                    //~V48fI~
 #include "xefunct.h"                                            //~5424I~
+#include "xefunct2.h"                                              //~vbGKI~
 #include "xefile.h"                                                //~v0ijR~
 #include "xefile7.h"                                               //~v0ijI~
 #include "xepan.h"                                                 //~v0ixI~
@@ -190,6 +194,8 @@
 #endif                                                             //~v78ZI~
 #include "xesub.h"                                                 //~vbD2I~
 #include "xeini3.h"                                                //~vbD2I~
+#include "xeerr.h"                                                 //~vbGKI~
+#include "xeutf.h"                                                 //~vbGKI~
 //************************************************
 //** define available key conbination for function key
 //************************************************
@@ -416,6 +422,7 @@ FILE *openShortcutCmdFile(int Popt,char* Ppopt);                   //~vbD2R~
 #define SCOPEN_FIND     0x02                                       //~vbD2I~
 int kbdwsckt2cmdfile(int Popt,PSCKT Ppsckt);                       //~vbD2R~
 int kbdrsckt2cmdfile(int Popt,char **Pppcmd,int *Ppcmdlen);        //~vbD2I~
+int showSCQuery(char Pkey,char *Ptext);                            //~vbGKR~
 //**************************************************
 //*keyboard init
 //*set typamaticrate and functable call
@@ -731,6 +738,7 @@ int kbdproc(void)
     int idx3270key,internalright=0,rctlsw=0;                       //~v78ZR~
 #endif                                                             //~v78ZI~
 //*********************
+    UTRACER("entry",0);                                            //~vbGcI~
 //#ifdef UTf8SUPPH                                                   //~vva1cI~//~vaf8R~
 #ifdef UTF8SUPPH                                                   //~vva1cI~//~vaf8I~
 //  inputc[MAX_MBCSLENLC]=0;                                       //~vva1cI~//~va1cR~//~vbr5R~
@@ -790,6 +798,13 @@ int kbdproc(void)
             UTRACEP("%s:after funct2getnextinputgc UCWflag2=x%x,UCWkeydata_utf8str=%s\n",UTT,pcw->UCWflag2,pcw->UCWkeydata_utf8str);//~vbt4R~
          }//not string input                                       //~V705I~
          else                                                      //~V705I~
+         if (Gkeystrlclen)	//remains KEY cmd utf8 input           //~vbGKR~
+         {                                                         //~vbGKI~
+//         	keytype=func2getnextinputgc(pcw,inputc,&keyinf);	//get nls status for GB18030//~vbGKI~
+		    keytype=func_key_utf8_getnext(0,pcw,inputc,&keyinf);   //~vbGKI~
+            UTRACER("after funct2getnextinputgc keytype=%d,UCWflag2=x%x,UCWkeydata_utf8str=%s,inputc[0]=%02x,inputc[1]=%02x",keytype,pcw->UCWflag2,pcw->UCWkeydata_utf8str,inputc[0],inputc[1]);//~vbGKI~
+         }//not string input                                       //~vbGKI~
+         else                                                      //~vbGKI~
          {                                                         //~V705I~
             for (;;)                                            //~5423R~
             {                                                   //~5423R~
@@ -1271,9 +1286,12 @@ int kbdscedit(PUCLIENTWE Ppcw,char Psckey)                         //~V48fI~
 //  UCHAR wkparm[MAXCOLUMN+1],wkpedit[MAXCOLUMN+1],*peditcmd=0;    //~V53GR~
     UCHAR wkparm[MAXCOLUMN+1],wkpedit[MAXCOLUMN+1];                //~V53GI~
     UCHAR wkedit2[MAXCOLUMN+1];                                    //~vbvoR~
+    UCHAR wku8cv[MAXCOLUMN+1];                                     //~vbGMI~
     char *peditcmd=0;                                              //~V53GI~
     char parmfnm[_MAX_PATH*2+2];                                   //~vanfI~
     int opt;                                                       //~vanfI~
+    int cvoutlen;                                                  //~vbGMI~
+    int rc3;                                                       //~vbGMI~
 //********************                                             //~V48fI~
     UTRACEP("%s:Psckey=%c\n",UTT,Psckey);                          //~vbD2R~
     if (querymodesw=(Sshortcutstatus & KBD_SC_QUERY),querymodesw)  //~V48fR~
@@ -1329,6 +1347,7 @@ int kbdscedit(PUCLIENTWE Ppcw,char Psckey)                         //~V48fI~
     	*(wkbuff+len++)=' ';                                       //~V48fR~
 //      len2=sizeof(wkbuff)-len;    //out area len                 //~V48iR~//~vb30R~
         len2=(int)sizeof(wkbuff)-len;    //out area len            //~vb30I~
+    	UTRACER("pcmd=%s",pcmd);                                   //~vbGcI~
         rc=uparsein(pcmd,wkbuff+len,len2,",;",'\'');//set lastnull //~V48iR~
         switch(rc)                                                 //~V48iR~
         {                                                          //~V48iR~
@@ -1351,16 +1370,31 @@ int kbdscedit(PUCLIENTWE Ppcw,char Psckey)                         //~V48fI~
     }                                                              //~V48fI~
     else                                                           //~V48fI~
     {                                                              //~V48iI~
+//	  if (cvUxxxxToUtf8(0,pcmd,strlen(pcmd),wku8cv,sizeof(wku8cv),&cvoutlen))//~vbGMR~
+  	  if (rc3=cvUxxxxToUtf8(0,pcmd,(int)strlen(pcmd),wku8cv,sizeof(wku8cv),&cvoutlen),rc3)//+vbGMR~
+      {                                                            //~vbGMI~
+        if (rc3==-1)                                               //~vbGMI~
+        	return 4;                                              //~vbGMI~
+		UmemcpyZ(wkbuff,wku8cv,(size_t)cvoutlen);                  //~vbGMR~
+        len=cvoutlen;                                              //~vbGMI~
+  	  }                                                            //~vbGMI~
+      else                                                         //~vbGMI~
+      {                                                            //~vbGMI~
 		strcpy(wkbuff,pcmd);                                       //~V48iR~
 		len=cmdlen;                                                //~V48iI~
+      }                                                            //~vbGMI~
     }                                                              //~V48iI~
     if (querymodesw)     //querymode                               //~V48fR~
     {                                                              //~V48fI~
     	prevsc=Sshortcutstatus&KBD_SC_SCMASK; 		//previously displayed shortcut key//~V48fI~
         if (!prevsc||prevsc!=Psckey)	//1st time                 //~V48fI~
         {                                                          //~V48fI~
+#ifdef AAA                                                         //~vbGKI~
         	uerrmsg("sc,%c :%s",0,                                 //~V48fI~
             		Psckey,pcmd);                                  //~V48iR~
+#else                                                              //~vbGKI~
+        	showSCQuery(Psckey,pcmd);                              //~vbGKR~
+#endif                                                             //~vbGKI~
 		    Sshortcutstatus=(KBD_SC_PEND|KBD_SC_QUERY|Psckey);	//accept retry//~V48fI~
 	        if (peditcmd)                                          //~V53GI~
             	ufree(peditcmd);                                   //~V53GI~
@@ -1369,6 +1403,7 @@ int kbdscedit(PUCLIENTWE Ppcw,char Psckey)                         //~V48fI~
     }                                                              //~V48fI~
     uerrmsg("sc,%c :",0,                                           //~V48iI~
             		Psckey);                                       //~V48iI~
+    UTRACED("wkbuff",wkbuff,len);                                  //~vbGcI~
     funcsetlongcmd(Ppcw,execopt,wkbuff,len,&datalen);//set to cmd buff//~V48fR~
     if (execopt)                                                   //~V48fI~
 //  	funccmdstack(Gcmdbuff,len);  //save for retrieve           //~V670R~
@@ -2319,7 +2354,15 @@ void kbdukbdlintf(int Popt)                                        //~v20bI~
             	usekey[ii][jj]=1;	//used                         //~v20bI~
 #endif                                                             //~vb50I~
 //*keyboard string assign                                          //~v20bI~
+//#ifndef NOTRACE                                                  //~vbGcR~
+//    if (Popt & UKBDL_UTRACE)                                     //~vbGcR~
+//        utrace_init("utrace.kbdinit",UTRACEO_ON);                //~vbGcR~
+//#endif                                                           //~vbGcR~
     ukbdl_init(Popt,(UCHAR*)usekey);                               //~v20bR~
+//#ifndef NOTRACE                                                  //~vbGcR~
+//    if (Popt & UKBDL_UTRACE)                                     //~vbGcR~
+//        utrace_term(0);  //close utrace file and stop utrace     //~vbGcR~
+//#endif                                                           //~vbGcR~
     return;                                                        //~v20bI~
 }//kbdukbdlintf                                                    //~v20bR~
   #endif                                                           //~V64aI~
@@ -2535,8 +2578,8 @@ int kbdrsckt2cmdfile(int Popt,char **Pppcmd,int *Ppcmdlen)         //~vbD2R~
         rc=iniacronymchk(Scmdfile,pfh);  //top acronym             //~vbD2R~
         if (rc)                                                    //~vbD2I~
             break;                                                 //~vbD2I~
-//      reclen=fread(&cmdlen,sizeof(cmdlen),1,pfh);                //~vbD2R~//+vbD9R~
-        reclen=(int)fread(&cmdlen,sizeof(cmdlen),1,pfh);           //+vbD9I~
+//      reclen=fread(&cmdlen,sizeof(cmdlen),1,pfh);                //~vbD2R~//~vbD9R~
+        reclen=(int)fread(&cmdlen,sizeof(cmdlen),1,pfh);           //~vbD9I~
         rc=reclen==0;                                              //~vbD2R~
         if (rc)                                                    //~vbD2I~
         	break;                                                 //~vbD2I~
@@ -2550,8 +2593,8 @@ int kbdrsckt2cmdfile(int Popt,char **Pppcmd,int *Ppcmdlen)         //~vbD2R~
         {                                                          //~vbD2I~
             pc=UALLOCC(1,(UINT)cmdlen);   //including last null    //~vbD2R~
             UALLOCCHK(pc,UALLOC_FAILED);                           //~vbD2R~
-//          reclen=fread(pc,1,(UINT)cmdlen,pfh);                   //~vbD2R~//+vbD9R~
-            reclen=(int)fread(pc,1,(UINT)cmdlen,pfh);              //+vbD9I~
+//          reclen=fread(pc,1,(UINT)cmdlen,pfh);                   //~vbD2R~//~vbD9R~
+            reclen=(int)fread(pc,1,(UINT)cmdlen,pfh);              //~vbD9I~
             UTRACEP("%s:cmdlen=%d,readlen=%d\n",UTT,cmdlen,reclen);//~vbD2R~
             rc=(reclen!=cmdlen);                                   //~vbD2R~
             if (rc)                                                //~vbD2R~
@@ -2581,3 +2624,41 @@ int kbdupdatesckt(int Popt)                                        //~vbD2I~
 	UTRACEP("%s:opt=%02x,Sswcmdfile=0x%02x\n",UTT,Popt,Sswcmdfile);//~vbD2I~
     return 0;                                                      //~vbD2I~
 }                                                                  //~vbD2I~
+//**************************************************************** //~vbGKI~
+int showSCQuery(char Pkey,char *Pstr)                              //~vbGKR~
+{                                                                  //~vbGKI~
+	char wkdata[MAXCOLUMN];                                        //~vbGKI~
+	char wkdbcs[MAXCOLUMN];                                        //~vbGKI~
+	char wkct[MAXCOLUMN];                                          //~vbGKI~
+	char wku8cv[MAXCOLUMN];                                        //~vbGMI~
+    int lclen,datalen;                                             //~vbGKI~
+    int cvoutlen;                                                  //~vbGMI~
+//****************************                                     //~vbGKI~
+    UTRACER("entry key=%c,str=%s",Pkey,Pstr);                      //~vbGKI~
+    int opt=XEUTFGLSMO_UTF8;	//if both ok, select as utf8       //~vbGKI~
+    opt|=XEUTFGLSMO_SELECTU8;   // 0x4000	//no chk in the range of utfgetutf8strlen(ASCIIRET)//~vbGKI~
+    datalen=(int)strlen(Pstr);                                     //~vbGKI~
+//	if (cvUxxxxToUtf8(0,Pstr,datalen,wku8cv,sizeof(wku8cv),&cvoutlen))//~vbGMR~
+  	if (cvUxxxxToUtf8(0,Pstr,datalen,wku8cv,sizeof(wku8cv),&cvoutlen)==1)    //-1:fmt err//~vbGMI~
+    {                                                              //~vbGMI~
+    	Pstr=wku8cv;                                               //~vbGMR~
+        datalen=cvoutlen;                                          //~vbGMI~
+  	}                                                              //~vbGMI~
+//  int rc=xeutf_getmixedstrDDFMT(opt,Pstr,datalen,wkdata,wkdbcs,wkct,sizeof(wkdata),&lclen);//~vbGKR~
+	int rc=xeutf_seterrmsgct(opt,Pstr,datalen,wkdata,wkdbcs,wkct,sizeof(wkdata),&lclen);//~vbGKI~
+    UTRACER("seterrmsgct rc=%d,lclen=%d",rc,lclen);                //~vbGKR~
+    UTRACED("data",wkdata,lclen);                                  //~vbGKR~
+    UTRACED("dbcs",wkdbcs,lclen);                                  //~vbGKI~
+    UTRACED("ct",wkct,lclen);                                      //~vbGKI~
+    if (!rc)	   //2 contains lc/u8                              //~vbGKR~
+        uerrmsg("sc,%c :%s",0,                                     //~vbGKI~
+            		Pkey,Pstr);                                    //~vbGKR~
+    else                                                           //~vbGKI~
+//  	xeerrmsg(0,4/*parmctr*/,XEERMPTS_LC XEERMPTS_DDFMT,        //~vbGKR~
+//  			"sc,%c :%s",0,                                     //~vbGKR~
+//  				Pkey,wkdata,wkdbcs,lclen);                     //~vbGKR~
+    	xeerrmsg(0,5/*parmctr*/,XEERMPTS_NOTSTR XEERMPTS_WITHCT,   //~vbGKR~
+    			"sc,%c :%s",0,                                     //~vbGKR~
+    				Pkey,Pstr,wkct,wkdbcs,lclen);                  //~vbGKR~
+    return 0;                                                      //~vbGKI~
+}                                                                  //~vbGKI~

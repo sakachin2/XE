@@ -12,9 +12,14 @@ a:hover{font-weight:bold;}-->
 </HEAD>
 <BODY bgcolor="#FFFFE2">
 <PRE>
-<SPAN STYLE="color:#000000;font-size:12pt;">      % (appcmd):apply command entered in the field of rename field.
-                In the cmd string,% is used to specify position of filename
-                parm. Without %,filename is appended to the string.
+<SPAN STYLE="color:#000000;font-size:12pt;">      % (appcmd) /Å@$(appcmdAsync)
+                :Execute command entered in the field of rename field with the file/dir name of the line as parameter.
+                 In the cmd string, &quot;%&quot; is used to specify position of filename parm.
+                 Without %,filename is appended to last of the string.
+                 To pass '%' as data parameter, use \%.
+                 e.g.)
+                   linecmd:% on somefile, rename field:test.sh % parm2
+                   ==&gt; execute &quot;test.sh somefile parm2&quot; thru temporally bat/shell script.
                 Set delimiter &quot;;&quot; between multiple cmd.
                 If &quot;;&quot; is part of parameter specify like as &quot;\;&quot;.
                 $(Async execution) will be required for Linux not to wait xe's processing.

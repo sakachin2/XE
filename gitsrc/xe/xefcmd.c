@@ -1,8 +1,9 @@
-//*CID://+vbEqR~:                             update#=  354;       //~vbEqR~
+//*CID://+vbGdR~:                             update#=  356;       //~vbGdR~
 //*************************************************************
 //*xefcmd.c*
 //**file cmd Save/Replace/Create/Tab/Copy/Move/Locate/Append       //~v0iaR~
 //*************************************************************
+//vbGd:261024 copy cmd failed by utf8 conv err when non specific to LC file.//~vbGdI~
 //vbEq:251205 locate cmd setall xxx; change to repall and insall   //~vbEqI~
 //vbEk:251119 locate cmd of "l .all xxx"; change to "l set xxx"    //~vbEkI~
 //vbEb:251013 locate cmd;  add "l setall" to insert line of the linelabel.//~vbEbI~
@@ -1221,16 +1222,27 @@ int fcmdcopyoptchk(PUCLIENTWE Ppcw,int *Ppcopyopt)                 //~va00I~
     }                                                              //~va6hI~
     else                                                           //~va6hI~
     {                                                              //~vbydI~
+      if (FILEUTF8MODE(pfh))                                       //~vbGdI~
+      {                                                            //~vbGdI~
+      	copyopt|=FSOC_CPU8;                                        //~vbGdI~
+      }                                                            //~vbGdI~
+      else                                                         //~vbGdI~
+      {                                                            //~vbGdI~
         copyopt|=FSOC_CPLC;                                        //~va6hI~
     	if (UCBITCHK(Goptopt2,GOPT2_ALLFILEUTF8)                       //~v917R~//~va00I~//~vbydI~
     	||  (Gutfmode2 & GUM2_ALLFILEUTF8CLP)                          //~v917I~//~va00I~//~vbydI~
+#ifdef ARM                                                         //+vbGdI~
     	||   XEUTF8MODE_ENV_FORCE()) //env=utf8 required for =6 file   //~va0mR~//~vbydI~
+#else                                                              //+vbGdI~
+		)	//ignore environment utf8,follow scopy target          //+vbGdI~
+#endif                                                             //+vbGdI~
     		if (!(Gutfmode2 & GUM2_ALLFILELCCLP))                          //~va1aI~//~vbydI~
     			if (!UCBITCHK(Goptopt2,GOPT2_ALLFILELOCALE))                   //~va1pI~//~vbydI~
                 {                                                  //~vbydI~
 			        copyopt&=~FSOC_CPLC;                           //~vbydI~
         			copyopt|=FSOC_CPU8;                            //~vbydI~
                 }                                                  //~vbydI~
+      }                                                            //~vbGdI~
     }                                                              //~vbydI~
 //  for (ii=1;pc+=strlen(pc)+1,ii<opdno;ii++)                      //~va00I~//~va6gI~
     copysrclrecl=0;                                                //~va6QI~
@@ -1831,7 +1843,7 @@ int func_locate_file(PUCLIENTWE Ppcw)                           //~4C29I~
                 pc2=pc+strlen(pc)+1;                               //~vbEbR~
 //              return lcmdLocateSetall(0,Ppcw,pfh,STRID_LOCATEINS,pc2);//~vbEqR~
 				int optsetall=0;                                   //~vbEqI~
-		        if (!stricmp(pc,STRID_LOCATEREP))                  //+vbEqR~
+		        if (!stricmp(pc,STRID_LOCATEREP))                  //~vbEqR~
 					optsetall|=LLSO_REP;                           //~vbEqI~
                 return lcmdLocateSetall(optsetall,Ppcw,pfh,STRID_LOCATEINS,pc2);//~vbEqI~
             }                                                      //~vbEbR~

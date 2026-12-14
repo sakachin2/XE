@@ -1,8 +1,9 @@
-//*CID://+vc71R~:                             update#=  144;       //+vc71R~
+//*CID://+vbGuR~:                             update#=  146;       //~vbGuR~
 //*********************************************************************
 //* common routine hdr                                             //~v07uR~
 //*********************************************************************
-//vc71 2023/08/20 clear *.lock of =6 when destroyed by Home+swipe  //+vc71I~
+//vbGu:261118 utf8 filename;optionally show green the path or utf8 char only//~vbGuI~
+//vc71 2023/08/20 clear *.lock of =6 when destroyed by Home+swipe  //~vc71I~
 //vby5:230411 opt DELZ; change default to off                      //~vby5I~
 //vbvf:221129 drop japanese comment for =0.2/0.3 when english mode //~vbvfI~
 //vbi3:180211 supprt command history list                          //~vbi3I~
@@ -280,6 +281,8 @@ EXT ULONG   Gotheropt;          //other option effective in this session//~v716I
 //#endif                                                             //~vau0I~//~vauER~
 //#ifdef LNX                                                         //~vb2jI~//~vb2nR~
 #define     GOTHERO_NOFNTRANSOPT 0x00000080    //no LC<-->U8 filename translation by Edit/Browse/Select cmd FN{LC|U8} option//~vb2jR~
+#define     GOTHERO_UTF8_PATH_PARTIAL 0x00000100    //display green not the path but utf8 char only//~vbGuI~
+#define     IS_PARTIAL_U8() (Gotheropt & GOTHERO_UTF8_PATH_PARTIAL)//+vbGuR~
 //#endif                                                             //~vb2jI~//~vb2nR~
 
 EXT UCHAR   Gprocstatus;        //process status                //~5228I~
@@ -594,6 +597,6 @@ EXT int GWinInfoVersion;                                           //~vbf0R~
 #ifdef WXEXXE                                                      //~v641I~
 	int xemain(int Preqtype,int parmc,char *parmp[]);              //~v500I~
 #endif    // WXE                                                   //~v500I~
-#ifdef ARMXXE                                                      //+vc71I~
-	int xemainOnDestroy();                                         //+vc71I~
-#endif                                                             //+vc71I~
+#ifdef ARMXXE                                                      //~vc71I~
+	int xemainOnDestroy();                                         //~vc71I~
+#endif                                                             //~vc71I~

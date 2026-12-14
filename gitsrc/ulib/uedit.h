@@ -1,8 +1,10 @@
-//CID://+v7etR~:        update#=17                                 //+v7etR~
+//CID://+vaviR~:        update#=18                                 //+vaviR~
 //*******************************************************
 //*uedit.h                                                         //~v57WR~
 //*******************************************************
-//v7et:250805 TC calc suuports DOWRD hex data                      //+v7etI~
+//vavi:261101 xfs;(BUG) chksum is changed to 8 byte by ULONG. It resulted chksum unmatch chksum unmatch at restore.//+vaviI~
+//            windows chksum is 4 byte. back to it also LNX.       //+vaviI~
+//v7et:250805 TC calc suuports DOWRD hex data                      //~v7etI~
 //v79p:240203 add ux2is(get int[] from hex string 0x__,X___,u___ fmt with any spliter//~v79pI~
 //v6Z0:200516 uwordrep option alternative parm sign                //~v6Z0I~
 //v6T1:180210 add ueditKMG(edit Kiro,mega,Giga value)              //~v6T1I~
@@ -121,7 +123,9 @@ char *ueditLONGHANDLE(int Popt,char *Pout,int Pbuffsz,char *Pfmt,LONGHANDLE Phan
 char *ueditKMG(int Popt,size_t Psz);                               //~v6T1I~
 //*******************************************************          //~v79pI~
 int ux2is(int Popt,char *Phex,int Plen,int *Pout,int Pmaxctr,int *Ppchklen);//~v79pI~
-//*******************************************************          //+v7etI~
-int ugethexll(int Popt,char *Pstr,int Plen,long long *Pll);        //+v7etI~
-//*******************************************************          //+v7etI~
-int ugethex2l(int Popt,char *Pstr,int Plen,long *P2l);             //+v7etI~
+//*******************************************************          //~v7etI~
+int ugethexll(int Popt,char *Pstr,int Plen,long long *Pll);        //~v7etI~
+//*******************************************************          //~v7etI~
+int ugethex2l(int Popt,char *Pstr,int Plen,long *P2l);             //~v7etI~
+//*******************************************************          //+vaviI~
+int ux2ui(char *Phex,UINT *Ppuint);                                //+vaviI~

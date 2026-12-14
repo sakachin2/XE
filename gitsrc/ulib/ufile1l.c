@@ -1,7 +1,10 @@
-//*CID://+v786R~:                             update#=  610;
+//*CID://+vbG2R~:                             update#=  621;       //~vbG2R~
 //*************************************************************
 //*ufile1l.c                                                       //~v59nR~
 //*************************************************************
+//vbG7:261016 githubPatch#5:localtime                              //~vbG7R~
+//vbG2:261013 githubPatch#6:                                       //~vbG2I~
+//v7h3:260429 Axe:compile warning                                  //~v7h3I~
 //v786:230724 ARM:try to set env:PWD by cd for file parameter of tools//~v786I~
 //v785:230722 ARM:xopy loop when src is wildcard                   //~v785I~
 //v784:230721 ARM:xdelete; no entry msg and successefull when 0 member//~v784I~
@@ -509,7 +512,14 @@ int ufilechkwildmultiple(int Popt,char *Pfnm,PDIRENT Ppde,FILEFINDBUF3 *Ppffb3)/
         }                                                          //~v6b1M~
     }                                                              //~v6b1I~
     closedir(hdir);        //relese  handle                        //~v6b1I~
+  if (filectr)                                                     //~v7h3I~
+  {                                                                //~v7h3I~
+    UTRACEP("chkwildmultiple filectr=%d,rc=%d,file=%s\n",filectr,rc,Pfnm);//~v7h3I~
+  }                                                                //~v7h3I~
+  else                                                             //~v7h3I~
+  {                                                                //~v7h3I~
     UTRACEP("chkwildmultiple filectr=%d,rc=%d,file=%s\n",filectr,rc,Pfnm);//~v6b1I~
+  }                                                                //~v7h3I~
     if (rc==1)                                                     //~v6b1R~
     {                                                              //~v6b1I~
 		if (Ppffb3)                                                //~v6b1I~
@@ -595,10 +605,12 @@ int ufilegetfsid(char *Pfile)                                      //~v364I~
 void ufilegetftime(FTIME* Pft,FDATE *Pfd,time_t Ptime_t)           //~v364I~
 {                                                                  //~v364I~
     struct tm *ptm; //yy,mm,dd,hh,mm,ss,...                        //~v364I~
+    struct tm wktm;                                                //~vbG7R~
     int hh,mm,ss,yy,dd;                                            //~v6D2I~
 //*******************                                              //~v364I~
   if (Ptime_t)                                                     //~v6kaI~
-    ptm=localtime(&Ptime_t);                                       //~0827R~
+//  ptm=localtime(&Ptime_t);                                       //~0827R~//~vbG7R~
+    ptm=localtime_r(&Ptime_t,&wktm);                               //~vbG7R~
   else                                                             //~v6kaI~
     ptm=0;                                                         //~v6kaI~
     if (!ptm)                                                      //~v50tR~
@@ -884,7 +896,7 @@ char *ufullpathARMsub(char *Pfullpath,char *Pfilename,size_t Plen) //~v70bI~
     strcpy(Pfullpath,wk);                                          //~0827R~
     UTRACEP("%s:rc=%s,pfnm=%s\n",UTT,Pfullpath,Pfilename);         //~v70bR~
     return Pfullpath;                                              //~0827R~
-}//ufullpathARMsub                                                 //+v786R~
+}//ufullpathARMsub                                                 //~v786R~
 //*******************************************************
 //*get file path name length(length containing last '/' from top)
 //*parm 1:filename
@@ -2196,7 +2208,10 @@ int filegetdevicename(int Popt,dev_t Pdevt,char *Ppdevname,int Poutbuffsz)//~v6B
 //  int rc=0,major,minor,mj,mn,len;                                //~v6B8R~//~v6C9R~
     int rc,major,minor,mj,mn,len;                                  //~v6C9I~
     char buff[1024];                                               //~v6B8I~
-    char devname[1024];                                            //~v6B8I~
+//  char devname[1024];                                            //~v6B8I~//~vbG2R~
+#define DVNSZ 1023                                                 //~vbG2I~
+#define DVNSZS "1023"                                              //~vbG2I~
+    char devname[DVNSZ+1];                                         //~vbG2I~
 //*****************************************                        //~v6B8I~
     *Ppdevname=0;                                                  //~v6B8I~
 	major=(int)MAJOR(Pdevt);                                       //~v6B8R~
@@ -2211,9 +2226,13 @@ int filegetdevicename(int Popt,dev_t Pdevt,char *Ppdevname,int Poutbuffsz)//~v6B
     else                                                           //~v6B8I~
     while (fgets(buff,sizeof(buff)-1,fp))                          //~v6B8I~
     {                                                              //~v6B8I~
-    	UTRACEP("%s:buff=%s\n",UTT,buff);                          //~v6B8I~
-        sscanf(buff," %d %d %s ",&mj,&mn,devname);                 //~v6B8I~
-    	UTRACEP("%s:maj=%d,min=%d vs %d-%d,name=%s\n",UTT,major,minor,mj,mn,devname);//~v6B8R~
+//  	UTRACEP("%s:buff=%s\n",UTT,buff);                          //+vbG2R~
+      int rc2=                                                     //~vbG2I~
+//      sscanf(buff," %d %d %s ",&mj,&mn,devname);                 //~v6B8I~//~vbG2R~
+        sscanf(buff," %d %d %" DVNSZS "s ",&mj,&mn,devname);       //~vbG2R~
+      if (rc2<3)                                                   //~vbG2I~
+      	continue;                                                  //~vbG2I~
+//  	UTRACEP("%s:rc2=%d,maj=%d,min=%d vs %d-%d,name=%s\n",UTT,rc2,major,minor,mj,mn,devname);//~v6B8R~//+vbG2R~
         if (mj==major && mn==minor)                                //~v6B8R~
         {                                                          //~v6B8I~
         	len=(int)strlen(devname);                              //~v6B8I~

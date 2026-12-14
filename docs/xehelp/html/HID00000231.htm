@@ -41,13 +41,35 @@ a:hover{font-weight:bold;}
         default values are S+C+F1/F2/F3
 
       Shortcut-Key:
-        &quot;Alt+q&quot; shows assigned string on header line for confirmation.
-        And next hit the same key(e.g. &quot;A+q&quot;,&quot;0&quot;,&quot;0&quot;) will put string at the cursor position.
-        &quot;Alt+a&quot; on command input line, put string on command input line
-        for execution by next Enter-key.
-        It is also possible to receive parameters from the command input line using %1 %2 ....
-        End-of-line comments follow &quot;#&quot;.
-      Alias-cmd:
+        "Alt+a" put the string to the cursor position.
+          e.g) Alt+a then type '0', the string of "sc,0" are put on the cursor position.
+        %1,%2,... parameter are replace by the words on command input line.
+        If cursor in on the command input line, next Enter-key execute the string.
+        "Alt+q" shows assigned string on header line for confirmation.
+        And next hit the same key(e.g. "A+q","0","0") will put the string at the cursor position.
+        Comment string are allowed after '#' at end of the line.
+        As for executing commands, the "Alias-cmd" the next can also be used for similar purposes.
+        But since you can also enter input directly into the file-editing panel,
+        this feature can be used to put characters that cannot be typed via an IME.
+        Such characters are specified using UTF-8 codes (e.g., `e38182`).
+        You can enter them by switching to hexadecimal display mode via the `Hex` command,
+        or alternatively, create a `CPU8` file, display it using `CPLC`, and copy the relevant lines.
+
+          0096|sc,t :縺ゅ＞2 ﾃ▪_
+              |76272223e88e88322c8_
+              |33c4000a31231420032_
+
+        The =A panel cannot display UTF-8 characters, please press Alt+q to check the content shown on the top line.
+        When UTF-8 characters and regional-language characters are adjacent.
+        it is safer to insert an ASCII character between them.
+
+        You can also enter Unicode characters using \uxxxx format.
+
+          0091|sc,o :\u3042 \u00a1\u00b2
+
+        Use Alt+q to check it.
+      </SPAN></PRE>
+<PRE class="auto-style1"><font size="3">      </font><SPAN STYLE="color:#000000;font-size:12pt;">Alias-cmd:
         3byte command verb and command string defines user command.
         e.g) ac1 e %1;c word1 word2 all;end
             &quot;ac1 fnm1&quot; will execute 3 commands.
@@ -92,7 +114,7 @@ a:hover{font-weight:bold;}
       <A href="HID00000602.htm">ENT</A> command is to be followed after KEY command.
         ex) pos 3,1;key d3;ent;
             pos 10,hsp;=6;grep %1 *.c;
-      
+            i word1 last;pos -0 -1; i word1 -
  
       In addition to these, <a href="HID00000280.htm">EXE cmd</a> supports commands execution, on xe,
       scripted in the file currently opened or on the disk.

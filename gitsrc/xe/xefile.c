@@ -1,8 +1,11 @@
-//*CID://+vby6R~:                             update#=  364;       //~vby6R~
+//*CID://+vbGqR~:                             update#=  371;       //~vbGqR~
 //*************************************************************
 //*xefile.c*                                                       //~v06zR~
 //**load/save/edit/browse/end/cancel                            //~v020R~
 //*************************************************************
+//vbGq:261115 (LNX)filename encodeing for DBCS; lc/utf depend cmd option or mount device type(FAT:LC, etc4:UTF8).//~vbGqI~
+//            But open from filenamelist use displayed codetype from Gcmdbuffct//~vbGqI~
+//v7iv:261105 fine not dound when filename contains \" like as e "abc\"efg"//~v7ivI~
 //vby6:230402 (ARM)adjust by4; go around by shortname and change to uri at ulib(ufile1l)//~vby6I~
 //vby4:230402 (ARM)shared resource support by //shareName defined by SP(ShortPath) cmd.//~vby4I~
 //vbi3:180211 supprt command history list                          //~vbi3I~
@@ -317,6 +320,7 @@ static 	UFILEH  Scmdparmufh;	//cmd parm result for reopen chk   //~v60sI~
 //int filegetadirmember(PUFILEH Ppfh,char *Pfullpath);             //~v40uR~
 int fileerrmixmode(char *Pfnm);                                    //~v440R~
 int filemixmodechk(int Pbesw,PUFILEH Ppfh);                        //~v440I~
+int isNochkPanel(PUCLIENTWE Ppcw);                                 //~vbGqR~
 //**********************************
 //static int Ssplitsw=0;          //fileget line overflow          //~v54dR~
 //static int Ssplitswb;           //for OPTBIN case,1st line overflowed sw//~v54dR~
@@ -644,7 +648,11 @@ int func_edit_file2(PUCLIENTWE Ppcw,int Poptopd)                   //~v08lI~
     PUPODELMTBL pupod;                                             //~v08lI~
 	int rc;                                                        //~v08lI~
 //*********************************                                //~v08lI~
-    filefnquate(Ppcw->UCWparm);     //quatation change             //~v0fsR~
+//  filefnquate(Ppcw->UCWparm);     //quatation change             //~v7ivR~
+    int opt=0;                                                     //~v7ivI~
+	if (Poptopd & FEBFIO_OPD)//          0x01	//operand exist other than filename//~v7ivI~
+    	opt|=FNQCOO_OPTION;	//   0x01	//option follows           //~v7ivI~
+    filefnquateChkOption(opt,Ppcw->UCWparm);     //quatation change//~v7ivI~
 //  if (Poptopd)                                                   //~v76mR~
     if (Poptopd & FEBFIO_OPD)   //exist parm other than filename   //~v76mI~
     {                                                              //~v08lI~
@@ -994,7 +1002,11 @@ int func_browse_file2(PUCLIENTWE Ppcw,int Poptopd)                 //~v08lI~
     PUPODELMTBL pupod;                                             //~v08lI~
 	int rc;                                                        //~v08lI~
 //*********************************                                //~v08lI~
-    filefnquate(Ppcw->UCWparm);     //quatation change             //~v0fsI~
+//  filefnquate(Ppcw->UCWparm);     //quatation change             //~v7ivR~
+	int opt=0;                                                     //~v7ivR~
+	if (Poptopd & FEBFIO_OPD)//          0x01	//operand exist other than filename//~v7ivR~
+    	opt|=FNQCOO_OPTION;	//   0x01	//option follows           //~v7ivR~
+    filefnquateChkOption(opt,Ppcw->UCWparm);     //quatation change//~v7ivR~
 	if (Poptopd)                                                   //~v08lI~
     {                                                              //~v08lI~
 	    pupod=Ppcw->UCWopddelmt=Gpodelmt;                          //~v08lR~
@@ -1480,6 +1492,7 @@ int filesrchpfh2(PUCLIENTWE Ppcw,UCHAR *Ppfile,UCHAR *Pfullpath,PUFILEH *Pppfh,U
 #ifdef LNX                                                         //~vb2nI~
         if (UCBITCHK(ufh.UFHflag12,UFHF12FNCMD)              //specified FNLC or FNU8 cmd option//~vb2eR~
 	    ||  UCBITCHK(ufh.UFHflag13,UFHF13SELECTFNU8|UFHF13SELECTFNLC)	//for select dlcmd//~vb2eR~
+	    ||  isNochkPanel(Ppcw)                                     //~vbGqI~
 	    ||  (Ssrchcpopt & FSPFHCPO_NOCHKMOUNT))                    //~vb2eI~
         {                                                          //~vb2eI~
             Gsubgblopt |= XESUB_GBLOPT_RQ_NOCHKMOUNT_FFP;     //no mountchk at filefullpath//~vb2eI~
@@ -1559,7 +1572,7 @@ int filesrchpfhCP(int Poptopt,PUCLIENTWE Ppcw,UCHAR *Ppfile,UCHAR *Pfullpath,PUF
 #endif                                                             //~vb2nI~
 //*****************                                                //~vb2eI~
     UTRACEP("%s:opt=%x,fnm=%s\n",UTT,Poptopt,Ppfile);              //~vb2eR~
-    *Pfullpath=0;                                                  //+vby6I~
+    *Pfullpath=0;                                                  //~vby6I~
 //#ifdef ARMXXE                                                      //~vby4I~//~vby6R~
 //    if (IS_DOCPATH(Ppfile))                                        //~vby4I~//~vby6R~
 //        return filesrchpfhCPDoc(Poptopt,Ppcw,Ppfile,Pfullpath,Pppfh,Popt,Ppcprc);//~vby4I~//~vby6R~
@@ -2010,3 +2023,11 @@ int func_cmdhistu8(PUCLIENTWE Ppcw)                                //~vbi3M~
 {                                                                  //~vbi3M~
 	return filebrowsechl(CHLO_UTF8,Ppcw);                          //~vbi3M~
 }//func_cmdhistu8                                                  //~vbi3M~
+//**************************************************************** //~vbGqI~
+int isNochkPanel(PUCLIENTWE Ppcw)                                  //~vbGqR~
+{                                                                  //~vbGqI~
+	PUPANELC ppc=(PUPANELC)Ppcw->UCWppc;                           //~vbGqR~
+    int rc=ppc->UPCid==PANFNAME;                                   //~vbGqI~
+	UTRACEP("%s:rc=%d\n",UTT,rc);                                  //+vbGqR~
+	return rc;                                                     //~vbGqI~
+}//isNochkPane                                                     //~vbGqI~

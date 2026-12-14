@@ -1,4 +1,4 @@
-//*CID://+vaw1R~:                             update#=   88;       //~vaw1R~
+//*CID://+vaw1R~:                             update#=   91;       //~vaw1R~
 //************************************************************* //~5225I~
 // xecsr.c ***                                                  //~v05TR~
 //*************************************************************
@@ -262,8 +262,9 @@ void csrsetdbcstbl(int Px,int Py,UCHAR *Pdata,UCHAR *Pdbcs,int Plen,int Pcellopt
 	UCHAR *pdbcs;                                                  //~va3pI~
 #endif                                                             //~va1cR~
 //****************************
-//  UTRACED("csrsetdbcstbl data",Pdata,Plen);                      //~va3xI~//~vafuR~
-//  UTRACED("csrsetdbcstbl dbcs",Pdbcs,Plen);                      //~va3xI~//~vafuR~
+    UTRACEP("%s:x=%d,y=%d,Pcellopt=%02x,len=%d\n",UTT,Px,Py,Pcellopt,Plen);//~vaw1I~
+    UTRACED("csrsetdbcstbl data",Pdata,Plen);                      //~va3xI~//~vaw1R~
+    UTRACED("csrsetdbcstbl dbcs",Pdbcs,Plen);                      //~va3xI~//~vaw1R~
 	len=csrsetdbcstbl2(Px,Py,Pdbcs,Plen);
 #ifdef UTF8SUPPH                                                   //~va1cR~
 //*effective when screen vsplit                                    //~va1cR~
@@ -998,7 +999,7 @@ int func_right(PUCLIENTWE Ppcw)
 void csrcharright(PUCLIENTWE Ppcw)                              //~5423I~
 {                                                               //~5423I~
 //***************                                               //~5423I~
-	UTRACEP("%s",UTT);                                             //~vaw1I~
+	UTRACER("Entry",0);                                            //+vaw1R~
 	UCBITON(Gprocstatus,GPROCSCSRRIGHT);                        //~5423I~
 	return ;                                                    //~5423I~
 }//csrcharright                                                 //~5423I~
@@ -1433,7 +1434,7 @@ int func_csrstep(PUCLIENTWE Ppcw)                               //~5225I~
             else                                                //~5225I~
             {                                                   //~5225I~
 				uerrmsg("Specify On/Off operand,toggle if no operand",//~5225I~
-						"オペランドに ON/OFF を指定して下さい,無指定は反転");//+vaw1I~
+						"オペランドに ON/OFF を指定して下さい,無指定は反転");//~vaw1I~
 				return 4;                                       //~5225I~
         	}                                                   //~5225I~
     }                                                           //~5225I~
@@ -1445,10 +1446,10 @@ int func_csrstep(PUCLIENTWE Ppcw)                               //~5225I~
                                                                 //~5423I~
 	if (UCBITCHK(Gscrstatus,GSCRSCSRDOWN))                      //~5225R~
     	uerrmsg("Now,Cursor mode is step-to-down",              //~5225I~
-    			"縦書きモードに設定");                             //+vaw1I~
+    			"縦書きモードに設定");                             //~vaw1I~
 	else                                                        //~5225I~
     	uerrmsg("Now,Cursor mode is step-to-right",             //~5225I~
-    			"横書きモードに設定");                             //+vaw1I~
+    			"横書きモードに設定");                             //~vaw1I~
 	return 0;                                                   //~5225I~
 }//func_csrstep                                                 //~5225I~
                                                                 //~5225I~

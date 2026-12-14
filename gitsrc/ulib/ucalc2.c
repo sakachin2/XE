@@ -1,8 +1,12 @@
-//CID://+v7ewR~:              update#=    20                       //~v7ewR~
+//CID://+vbG7R~:              update#=    41                       //~vbG7R~
 //*************************************************************
 //*xecalc2.c                                                       //~v50gR~
 //* basic calc:double word calc                                    //~v50gR~
 //*************************************************************
+//vbG7:261016 githubPatch#5:                                       //~vbG7I~
+//vbG4:261013 githubPatch#2:                                       //~vbG4I~
+//v7i0:260920 ARM warning: label followed by a declaration is a C23(variable definition after switch-case label)//~v7i0I~
+//vbF2:260720 support android currentTimeMills(unit miliseconds)   //~vbF2I~
 //v7ew:250806 Not v7eu, use display format option 'W'              //~v7ewI~
 //vbDu:250805 tc calc support long long by hex notation            //~vbDuI~
 //v7es:250804 ucalc bug; DWORD-WORD if WORD<0                      //~v7esI~
@@ -619,12 +623,13 @@ int bc_dweditnum(int Pfunctype,int Pconvtype,long *Pvalue,UCHAR *Pout)
 //  ULONG ulwk[2];                                                 //~v6xiR~
     LONG  ulwk[2];                                                 //~v6xiI~
     int len;                                                       //~v56wI~
+    long wk3[3];                                                   //~v7i0I~
 //*****************
     if (*(Pvalue+1)>UCALC_DWORDID)	//dword+underpoint             //~v5djR~
     	return bc_dwupeditnum(Pfunctype,Pconvtype,Pvalue,Pout);    //~v5djI~
 //  switch(Pconvtype)                                              //~v7ewR~
 //  switch(Pconvtype)                                              //~v7ewI~
-    int convt=Pconvtype;                                           //+v7ewR~
+    int convt=Pconvtype;                                           //~v7ewR~
     if (convt=='W')                                                //~v7ewI~
         if (!(Pvalue[1] & UCALC_DWORDID))                          //~v7ewI~
             convt='X';                                             //~v7ewI~
@@ -684,6 +689,24 @@ int bc_dweditnum(int Pfunctype,int Pconvtype,long *Pvalue,UCHAR *Pout)
     case 'L':     //convert TOD                                    //~v50gR~
 		bc_edittod(Pout,Pvalue);
     	break;
+    case DATATYPE_MILISEC:   //M  //convert TOD(milisec)           //~vbF2R~
+//      long wk3[3];                                               //~vbF2M~//~v7i0R~
+        wk3[0]=Pvalue[0];   //high  before bc_dwbinop              //~vbF2I~
+        wk3[1]=Pvalue[2];   //low                                  //~vbF2M~
+        wk3[2]=0;           //for residual                         //~vbF2M~
+        long milisec[4]={1000,0/*not 64bit*/,0,0};                 //~vbF2R~
+		bc_dwbinop(0,'/',Pvalue,milisec);                          //~vbF2R~
+        if (!Pvalue[0]) 	//not double                           //~vbF2I~
+        {                                                          //~vbF2I~
+        	Pvalue[1]=0;            //not LTIME_HOST, from 1970/1/1//~vbF2I~
+        	Pvalue[0]=Pvalue[2];    //for edittod , single word    //~vbF2I~
+        }	                                                       //~vbF2I~
+		bc_edittod(Pout,Pvalue);                                   //~vbF2I~
+		ucalc_dwdiv(wk3,(long)1000);   //get milisec               //~vbF2R~
+        char ms[12];                                               //~vbF2I~
+        sprintf(ms,".%03d",(int)(wk3[2]));                         //~vbF2R~
+        strcat(Pout,ms);                                           //~vbF2I~
+    	break;                                                     //~vbF2I~
     default:
     	uerrmsg("Type \"%c\" is not supported for double word output.",//~v50gR~
                 "\"%c\" はダブルワード出力ではサポートされてません。",//~v50gR~
@@ -718,6 +741,7 @@ int bc_dwupeditnum(int Pfunctype,int Pconvtype,long *Pvalue,UCHAR *Pout)//~v5djI
     case 'X':     //convert to HEX value                           //~v5dyI~
     case 'O':     //convert to HEX value                           //~v5dyI~
     case 'L':     //convert to HEX value                           //~v5dyI~
+    case DATATYPE_MILISEC:     //M: milisec                        //~vbF2R~
 		return bc_dweditnum(Pfunctype,Pconvtype,lwk,Pout);         //~v5dyI~
     default:                                                       //~v5djI~
     	uerrmsg("Output type \"%c\" is not supported for double with decimal point.",//~v5dyR~
@@ -839,7 +863,9 @@ int ucalc_twmult(int Popt,int Popd1id,LONG *Pdw1,LONG *Pup1,int Popd2id,LONG *Pd
     if (rc=ucalc_dwmult(dwans,dw2[1]),rc) // ab*x                  //~v5drR~
 //      return rc;                                                 //~v5dyR~
         return ucalcerrdwordovf();                                 //~v5dyI~
-    memcpy(upans,up1,sizeof(upans));//opd1 up   .c                 //~v5drM~
+//  memcpy(upans,up1,sizeof(upans));//opd1 up   .c                 //~v5drM~//~vbG4R~
+    memcpy(upans,up1,sizeof(up1));//opd1 up   .c                   //~vbG4I~
+    upans[3]=0;                                                    //~vbG4I~
     dwup[0]=dw2[1];  //2nd opd word        x                       //~v5drR~
     dwup[1]=0;		//word id                                      //~v5drR~
 //  if (rc=ucalc_binop(CALC_SIGNED|CALC_DWORDUP,'*',upans,dwup),rc)//0.c*x//~v5dtR~
@@ -1164,6 +1190,9 @@ int ucalc_ltime(int Ptmtype,ULONG *Ptime,PUCALC_TIME Ppuct)
 static ULONG Stod0[2]={0xb361183f,0x48000000};		//Host TOD at 2000/01/01//~v50kR~
     struct timeb tmb;
     struct tm   *ptm;
+#ifdef UNX                                                         //+vbG7I~
+    struct tm   wktm;                                              //~vbG7R~
+#endif                                                             //+vbG7I~
 //  ULONG  todh,todl,todwk[3],inminute,days;                       //~v6xiR~
     LONG  todh,todl,todwk[3],inminute,days;                        //~v6xiI~
     int ii,date[3],intvlsw;                                        //~v50kR~
@@ -1185,7 +1214,11 @@ static ULONG Stod0[2]={0xb361183f,0x48000000};		//Host TOD at 2000/01/01//~v50kR
         	Ppuct->milsec=(int)tmb.millitm;
         }
 //printf("cur time=%08x milsec=%03d\n",(ULONG)tmb.time,tmb.millitm);//~v50gR~
+    #ifdef UNX                                                     //~vbG7I~
+        ptm=localtime_r(&tmb.time,&wktm);                          //~vbG7M~
+    #else   //localtime_r not found on W32, but microsoft localtime is thread safe//~vbG7I~
         ptm=localtime(&tmb.time);                                  //~v50kI~
+    #endif                                                         //~vbG7R~
         if (!ptm)	//before 1980                                  //~v50gI~
         {                                                          //~v50gI~
         	uerrmsg("Invalid time value",                          //~v50gI~

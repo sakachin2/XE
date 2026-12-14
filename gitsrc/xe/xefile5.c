@@ -1,4 +1,4 @@
-//*CID://+vbBuR~:                             update#=  727;       //~vbBuR~
+//*CID://+vbBuR~:                             update#=  729;       //~vbBuR~
 //*************************************************************    //~v08qI~
 //*xefile5.c*                                                      //~v08qI~
 //* miscellenious function                                         //~v08qI~
@@ -1049,6 +1049,7 @@ int filesaveoptionchk(PUCLIENTWE Ppcw,PUFILEH Ppfh,int *Pretopt,UCHAR **Ppfnm,//
     	return 0;                                                  //~v47TI~
     }                                                              //~v47TI~
     opdno=Ppcw->UCWopdno;                                          //~v47TI~
+    UTRACEP("%s:opdno=%d\n",UTT,opdno);                            //~vbBuI~
   if (pft->FTfuncid==FUNCID_CUT)                                   //~v783I~
   {                                                                //~v783I~
         filectr=1;                 //no file filename parm,assumed specified.//~v783M~
@@ -1063,6 +1064,7 @@ int filesaveoptionchk(PUCLIENTWE Ppcw,PUFILEH Ppfh,int *Pretopt,UCHAR **Ppfnm,//
     pc=Ppcw->UCWopdpot;                                            //~v47TI~
     for (ii=0;ii<opdno;ii++,pc+=strlen(pc)+1)                      //~v47TI~
     {                                                              //~v47TI~
+    	UTRACEP("%s:ii=%d,option=%s\n",UTT,ii,pc);                 //~vbBuI~
         optchkcp=FSOCCO_GETLRECL;                                  //~va6QI~
     	if (filectr>0)                                             //~v559I~
         {                                                          //~v559I~
@@ -1645,11 +1647,13 @@ int fileoptionchk(PUCLIENTWE Ppcw,PUFILEH Ppfh,UCHAR Popt,int Pbinsw)//~v75HI~
 	Ppfh->UFHwidth=(USHORT)width;                                  //~v10DI~
 //  if ((ii=Ppcw->UCWopdno-1)<=0)                                  //~v41hR~
 //  	return 0;                                                  //~v41hR~
+    UTRACEP("%s:opdno=%d\n",UTT,Ppcw->UCWopdno);                   //+vbBuI~
   if ((ii=Ppcw->UCWopdno-1)>0)                                     //~v41hI~
   {                                                                //~v41hI~
     pc=Ppcw->UCWopdpot;                                            //~v08lI~
     for (;pc+=strlen(pc)+1,ii;ii--)                                //~v08qR~
     {                                                              //~v08lI~
+    	UTRACEP("%s:ii=%d,option=%s\n",UTT,ii,pc);                 //+vbBuI~
     	pc0=pc;			//save start addr                          //~v08lI~
     	if (*pc=='/')                                              //~v08lI~
         	pc++;                                                  //~v08lI~
@@ -3236,12 +3240,12 @@ int fileedithelp(int Pcmdid)                                       //~v11iR~
 //  uerrmsg("%c[B|C|H|I|J|K|L|N] {file|dir} %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//~v78rR~//~va5eR~
 //  uerrmsg("%c[B|C|H|I|J|K|L|N] {file|dir} %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|r]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//~vaj0R~
   if (Pcmdid=='S')	//select                                       //~vbp1I~
-//  uerrmsg("%c[B|C|H|I|J|K|L|N] [name|-n|--[n]] %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|e|r|v]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//~vbp1R~//+vbBuR~
-    uerrmsg("%c[B|C|H|I|J|K|L|N] [name|-n|--[n]] %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|e|z|r|v]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//+vbBuI~
+//  uerrmsg("%c[B|C|H|I|J|K|L|N] [name|-n|--[n]] %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|e|r|v]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//~vbp1R~//~vbBuR~
+    uerrmsg("%c[B|C|H|I|J|K|L|N] [name|-n|--[n]] %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|e|z|r|v]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//~vbBuI~
     		Pcmdid,wopt2,wopt);                                    //~vbp1I~
   else                                                             //~vbp1I~
-//    uerrmsg("%c[B|C|H|I|J|K|L|N] {file|dir} %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|e|r|v]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//~vaj0I~//+vbBuR~
-      uerrmsg("%c[B|C|H|I|J|K|L|N] {file|dir} %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|e|z|r|v]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//+vbBuI~
+//    uerrmsg("%c[B|C|H|I|J|K|L|N] {file|dir} %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|e|r|v]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//~vaj0I~//~vbBuR~
+      uerrmsg("%c[B|C|H|I|J|K|L|N] {file|dir} %s [L] [Ln] [[o][n[t]]-[m[t]]] [/M[m|p|u|t|e|z|r|v]%s[b|c|h|k][n][o|L][x][width[s]]]",0,//~vbBuI~
     		Pcmdid,wopt2,wopt);                                    //~vbp1I~
 #endif                                                             //~v91QI~//~va00I~
 //  		Pcmdid,wopt);                                          //~v616R~

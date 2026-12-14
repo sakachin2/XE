@@ -1,10 +1,10 @@
-//*CID://+v7c5R~: updat#    110;                                   //~v7c5R~
+//*CID://+v7h7R~: updat#    110;                                   //~v7h7R~
 //*************************************************************
 //*ustring.c 
 //*  ustrncpyz                                                     //~v111I~
 //*  ustrnpbrk/ustrnstr/ustrnspn                                //~4C21I~
-//*  ustrstri                                                      //+v7c5R~
-//*  ustrrspn /ustrrspni /ustrstr  /ustrrstri                      //+v7c5I~
+//*  ustrstri                                                      //~v7c5R~
+//*  ustrrspn /ustrrspni /ustrstr  /ustrrstri                      //~v7c5I~
 //*  ustrnrspn/ustrnrspni/ustrnstri/ustrnrstri				    //~4C21R~
 //*  ustrchr2/ustrnchr2/ustrrchr2/ustrnrchr2                       //~v017I~
 //*  ustrnlen                                                      //~v094R~
@@ -18,6 +18,8 @@
 //*  uispunct/uispunctdbcs                                         //~v5m6I~//~v62pR~
 //*  umemtrim                                                      //~v5mpI~
 //*************************************************************
+//v7h7:260511 umemicmpdbcs fail(rc<0) for 1B0 and 1a2              //~v7h7I~
+//v7h2:260427 Win(Bug):crash when uid string is cut by len(case of xdc:compare case insensitive compare)//~v7c5I~
 //v7c5:240620 add ustrnspnc, it use strspn and suppors null char length//~v6H3I~
 //v6H3:170105 (BUG)crash when too long name;it should chk strlen   //~v6H3I~
 //v6Bx:160212 (LNX)compiler warning at suse64                      //~v6BxI~
@@ -1483,8 +1485,19 @@ int umemicmpdbcs(int Popt,char *Pdata,char *Pdbcs,char* Pcmp,int Plen)//~v65hI~
         	continue;                                              //~v65hI~
         if (!*pcd && toupper(*pc)==toupper(*pcmp))//not dbcs, icase match//~v65hI~
         	continue;                                              //~v65hI~
+	  if (Popt & UMICDO_HIGHLOW)  //return high(>) low(<)          //~v7h2R~
+      {                                                            //~v7h7I~
+        if (!*pcd)                                                 //~v7h7I~
+        //* for non-dbcs vs dbcs, return at dbcs 1st byte of pcmp ***//~v7h7I~
+	        return tolower(*pc)-tolower(*pcmp);                    //+v7h7R~
+       	return *pc-*pcmp;                                          //~v7h2R~
+      }                                                            //~v7h7I~
+      else                                                         //~v7h2R~
         return 0;                                                  //~v65hI~
     }                                                              //~v65hI~
+  if (Popt & UMICDO_HIGHLOW)  //return high(>) low(<)              //~v7h2R~
+    return 0;                                                      //~v7h2R~
+  else                                                             //~v7h2R~
     return 1;                                                      //~v65hI~
 }//umemicmpdbcs                                                    //~v65hI~
 //***************************************************************  //~v65hI~

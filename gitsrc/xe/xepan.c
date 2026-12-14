@@ -1,4 +1,4 @@
-//*CID://+vbmiR~: update#=  345;                                   //~vbmiR~
+//*CID://+vbmiR~: update#=  348;                                   //~vbmiR~
 //*************************************************************
 //*xepan.c *
 //************************************************************* //~5610I~
@@ -1347,6 +1347,8 @@ int panwakeup(PUCLIENTWE Ppcw)
 			memcpy(psd->USDdata,ppd->UPDdata,(UINT)width);
 
 		memcpy(psd->USDdbcs,ppd->UPDdbcs,(UINT)width);//not changable
+        UTRACED("psd->USDdata",psd->USDdata,width);                //~vbmiI~
+        UTRACED("psd->USDdbcs",psd->USDdbcs,width);                //~vbmiI~
 		if (i==CMDLINENO)
 		{
 			psd->USDnattr=Gattrtbl[COLOR_FRAME];
@@ -1472,6 +1474,7 @@ int func_draw_pan(PUCLIENTWE Ppcw)
     swxkbd=0;                                                      //~va3KI~
 	for (i=0;i<line;i++,psd++)
 	{
+        UTRACEP("%s:lineno=%d\n",UTT,i);                           //~vbmiI~
 		if (i==maxline)		//screen width
 			break;
         if (!i                                                     //~va3KI~
@@ -1509,6 +1512,8 @@ int func_draw_pan(PUCLIENTWE Ppcw)
 		{
 			memcpy(psd->USDdata,psd->USDbuffc,(UINT)len);
 			memcpy(psd->USDdbcs,ppc->UPCline[i].UPLdbcs,(UINT)len);//updatable
+    	    UTRACED("psd->USDdata",psd->USDdata,len);              //~vbmiI~
+    	    UTRACED("psd->USDdbcs",psd->USDdbcs,len);              //+vbmiI~
 		}
 		psd->USDlen=len;
 		psd->USDoff=0;
@@ -1562,6 +1567,7 @@ int func_draw_pan(PUCLIENTWE Ppcw)
                         kk=getfldpos(Ppcw,i,jj,&pc2,0);         //~v039R~
 //                      kk=min(kk,(int)strlen(pc2));//real data len//~vb4hR~
                         kk=min(kk,getfldstrlen(0,pc2,psd->USDdbcs+pfle->UFLstart,kk));//~vb4hR~
+                        UTRACED("USDdbcs",psd->USDdbcs,kk);        //+vbmiI~
 						pc2=psd->USDcell+pfle->UFLstart*2+1;    //~v020R~
 						for (;kk;kk--,pc2++)                    //~v020R~
 							*pc2++=Gattrtbl[COLOR_FRAME_R];	//browse fg//~v020I~
@@ -1992,8 +1998,8 @@ int pan000draw(int Popt,PUCLIENTWE Ppcw,PUSCRD Ppsd,int Prow)      //~vb2LI~
 //  	Ppsd->USDuvioo|=UVIOO_LIGATURE2;  //draw by NoLigature(viom OutputW all at once append space attr=0x00)//~vb4fR~//~vb4hR~
     	Ppsd->USDuvioo|=UVIOO_LIGATURE2|UVIOO_MENULC;  //LC line,use OutputCharacterW//~vbmiR~
         UTRACEP("%s:USDuvioo=%x\n",UTT,Ppsd->USDuvioo);            //~vb4hR~
-    	UTRACED("dddata",pdddata,ddlen);                           //~vb2LI~
-    	UTRACED("dddbcs",pdddbcs,ddlen);                           //~vb2LI~
+    	UTRACED("USDdata",pdddata,ddlen);                           //~vb2LI~//~vbmiR~
+    	UTRACED("USDdbcs",pdddbcs,ddlen);                           //~vb2LI~//~vbmiR~
     }                                                              //~vb2LI~
     UTRACEP("%s:rc=%d\n",UTT,rc);                                  //~vb2LM~
     return rc;                                                     //~vb2LI~

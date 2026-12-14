@@ -1,7 +1,10 @@
-//*CID://+vbBcR~:                             update#=  156;       //~vbBcR~
+//*CID://+vbGbR~:                             update#=  166;       //+vbGbR~
 //*************************************************************
 //* xeini2.c                                                    //~v04dR~
 //************************************************************* //~v018I~
+//vbGb:261022 vbGa is not meaning(cmd result is not shown rc only) //+vbGbI~
+//vbGa:261022 ini file,Win_Shell_wxe is missing to read/write      //~vbGaI~
+//vbG4:261013 githubPatch#2:                                       //~vbG4I~
 //vbBc:240910 support ebcidic cfg file cmdline parameter           //~vbBcI~
 //vbv9:221124 add cid type apl for extension=.apl                  //~vbv9I~
 //vb5b:160913 additional to vb54/vb56, DBCS space altch is changable by TAB cmd//~vb5bI~
@@ -261,6 +264,8 @@ static  char *Sutftbcons=0; //unicodetbl for console version       //~va20I~
 #ifdef UTF8EBCD	  //raw ebcdic file support                        //~va50I~
 static  char *Sebccfg=0; //unicodetbl for console version          //~va50I~
 #endif //UTF8EBCS raw ebcdic file support                          //~va50I~
+#define MAX_CMDSTR 240                                             //~vbG4I~
+int errtoolongparm(UCHAR *Pinputcmd,int Pmax);                     //~vbG4R~
 //*******************************************************          //~v0fzM~
 void iniwcid(FILE *Pfh);                                        //~5528R~
 int inircid(int Pindex,int Pcolumn,int Popdno,UCHAR *Ppopd);    //~5528I~
@@ -656,6 +661,14 @@ static UCHAR Shexedit2[]="\n %-18s=%04X #(%04X)#%s";               //~v09UI~
 			pc1,                                                   //~v76gI~
 			GREPTOOL,      //no default                            //~v76gI~
             " String search cmd.\n");                              //~v76gI~
+#ifdef AAA                                                         //+vbGbI~
+    pc1=(Gdcmd2wxeshellcmd?Gdcmd2wxeshellcmd:"");                  //~vbGaR~
+	fprintf(Pfh,Scharedit2,                                        //~vbGaI~
+			Soptionid[60],                                         //~vbGaI~
+			pc1,                                                   //~vbGaI~
+			"",      //no default                                  //~vbGaR~
+            " Wxe cmd for cmd.\n");                                //~vbGaI~
+#endif                                                             //+vbGbI~
 //*bounds                                                          //~v74ER~
     iniwbnds(Pfh);                                                 //~v74EM~
 	fprintf(Pfh,Snum3edit,Soptionid[65],(int)(Glargefilesz/(1024*1024)),(int)(LARGEFILESZ/(1024*1024)),//~vazdI~
@@ -673,6 +686,7 @@ void iniwcid(FILE *Pfh)                                         //~5528R~
 {                                                               //~5528I~
 	CIDTBL *pcidtbl;	                                        //~5528I~
     int ii;                                                     //~5528I~
+    int len,reslen;                                                //~vbG4I~
     UCHAR exttbl[CIDEXTTBLSZ],*pc;                                 //~v09FR~
     UCHAR postfixw[1+LINEPOSTFIXLEN+1];                            //~v09FR~
 static UCHAR *Swcidfmt=" %-18s=%3d = \"%c%c%s\" = %s\n";           //~v09FR~
@@ -684,6 +698,7 @@ static UCHAR *Swfixcidfmt="\n %-18s= \"%s\"     # prefix ID of fixed CID(max 15b
 
 	fprintf(Pfh,"#####   To delete pre-defined entry,Set start column to 0\n");//~5528I~
 	pcidtbl=filegetcidtbl();                                    //~5528I~
+    reslen=(int)sizeof(exttbl);                                    //~vbG4R~
 	for (ii=0;ii<MAXCIDTBL;pcidtbl++,ii++)                      //~5528R~
     {                                                           //~5528I~
     	*exttbl=0;                                              //~5528I~
@@ -692,10 +707,17 @@ static UCHAR *Swfixcidfmt="\n %-18s= \"%s\"     # prefix ID of fixed CID(max 15b
 			pc=pcidtbl->CIDTexttbl;                             //~5528R~
         	while(*pc)                                          //~5528R~
         	{                                                   //~5528R~
+            	len=(int)strlen(pc);                               //~vbG4I~
+            	if (len+1>=reslen)                                 //~vbG4I~
+                	break;                                         //~vbG4I~
         		strcat(exttbl,pc);                              //~5528R~
+                reslen-=len;                                       //~vbG4I~
             	pc+=strlen(pc)+1;	                            //~5528R~
             	if (*pc)                                        //~5528R~
+                {                                                  //~vbG4I~
  		       		strcat(exttbl,",");                         //~5528R~
+                    reslen--;                                      //~vbG4I~
+                }                                                  //~vbG4R~
         	}                                                   //~5528R~
 //          if (pcidtbl->CIDTcidfmt+2)                             //~v139R~
             if (*(pcidtbl->CIDTcidfmt+2))                          //~v139I~
@@ -1000,6 +1022,8 @@ static UCHAR Stranssw[4];   //trans table first time sw            //~v500I~
         pc+=strspn(pc," ");                                        //~v07uI~
         if (ii=(int)strlen(pc),ii)              //cmd string len//~v051R~
         {                                                       //~v051I~
+        	if (ii>=MAX_CMDSTR)                                    //~vbG4I~
+            	return errtoolongparm(pc,MAX_CMDSTR);              //~vbG4I~
             Spcmd[saveindex]=umalloc((UINT)(ii+1));                //~v0fzI~
             strcpy(Spcmd[saveindex],pc);	//save for write       //~v0fzI~
           if ((defossw && !Gprintcmd)             	//first time   //~v0fzR~
@@ -1062,6 +1086,8 @@ static UCHAR Stranssw[4];   //trans table first time sw            //~v500I~
         pc+=strspn(pc," ");     //skip space                       //~v07uI~
         if (ii=(int)strlen(pc),ii)              //cmd string len//~v05aI~
         {                                                       //~v05aI~
+        	if (ii>=MAX_CMDSTR)                                    //~vbG4I~
+            	return errtoolongparm(pc,MAX_CMDSTR);              //~vbG4I~
             Sxpcmd[saveindex]=umalloc((UINT)(ii+1));               //~v0fzI~
             strcpy(Sxpcmd[saveindex],pc);	//save for write       //~v0fzI~
           if ((defossw && Gxprintcmd==Gxprintcmd0)	//first time   //~v0fzR~
@@ -1113,6 +1139,8 @@ static UCHAR Stranssw[4];   //trans table first time sw            //~v500I~
 #ifdef LNX                                                         //~v765I~
         if (*pc)                                                   //~v765I~
         {                                                          //~v765I~
+        	if (strlen(pc)>=MAX_CMDSTR)                            //~vbG4I~
+            	return errtoolongparm(pc,MAX_CMDSTR);              //~vbG4R~
             Slnxlshellpgmopt=umalloc(strlen(pc)+1);                //~v765R~
             strcpy(Slnxlshellpgmopt,pc);                           //~v765R~
             ulnxlgetshellpgm(XGSP_SETDEFAULT,Slnxlshellpgmopt);    //~v765R~
@@ -1123,6 +1151,8 @@ static UCHAR Stranssw[4];   //trans table first time sw            //~v500I~
 #ifdef LNX                                                         //~v765I~
         if (*pc)                                                   //~v765I~
         {                                                          //~v765I~
+        	if (strlen(pc)>=MAX_CMDSTR)                            //~vbG4I~
+            	return errtoolongparm(pc,MAX_CMDSTR);              //~vbG4R~
             Slnxxtermshell=umalloc(strlen(pc)+1);                  //~v765R~
             strcpy(Slnxxtermshell,pc);                             //~v765R~
             ulnxxgettermpgmopt(XGTP_SETDEFAULT,0,Slnxxtermshell);  //~v765R~
@@ -1133,6 +1163,8 @@ static UCHAR Stranssw[4];   //trans table first time sw            //~v500I~
 #ifdef LNX                                                         //~v765I~
         if (*pc)                                                   //~v765I~
         {                                                          //~v765I~
+        	if (strlen(pc)>=MAX_CMDSTR)                            //~vbG4I~
+            	return errtoolongparm(pc,MAX_CMDSTR);              //~vbG4R~
             Slnxxtermcmd=umalloc(strlen(pc)+1);                    //~v765R~
             strcpy(Slnxxtermcmd,pc);                               //~v765R~
             ulnxxgettermpgmopt(XGTP_SETDEFAULT,"",Slnxxtermcmd);   //~v765R~
@@ -1179,6 +1211,8 @@ static UCHAR Stranssw[4];   //trans table first time sw            //~v500I~
 #ifdef WXE                                                         //~v76tI~
         if (*pc)                                                   //~v76tI~
         {                                                          //~v76tI~
+        	if (strlen(pc)>=MAX_CMDSTR)                            //~vbG4I~
+            	return errtoolongparm(pc,MAX_CMDSTR);              //~vbG4I~
             Gdcmd2wxeshellcmd=umalloc(strlen(pc)+1);               //~v76tI~
             strcpy(Gdcmd2wxeshellcmd,pc);                          //~v76tI~
         }                                                          //~v76tI~
@@ -1221,9 +1255,9 @@ static UCHAR Stranssw[4];   //trans table first time sw            //~v500I~
 #endif                                                             //~va20I~
 #ifdef UTF8EBCD	  //raw ebcdic file support                        //~va50I~
     case 64:    //ebc cfg                                          //~va50I~
-    	if (Gebcstat & GES_CLPCFG) //cmdline parm /ebccfg= was specified//+vbBcR~
+    	if (Gebcstat & GES_CLPCFG) //cmdline parm /ebccfg= was specified//~vbBcR~
         {                                                          //~vbBcI~
-    		UTRACEP("%s:cmdline parm specified\n",UTT);            //+vbBcR~
+    		UTRACEP("%s:cmdline parm specified\n",UTT);            //~vbBcR~
         }                                                          //~vbBcI~
         else                                                       //~vbBcI~
         if (*pc)                                                   //~va50I~
@@ -1574,6 +1608,8 @@ int inirctlstring(FILE *Pfh,char *Pstring)                         //~v78NI~
 #else                                                              //~v78NI~
 		if (*Pstring)                                              //~v78NR~
         {                                                          //~v78NI~
+			if (strlen(Pstring)>=_MAX_PATH)                        //~vbG4I~
+            	return errtoolongparm(Pstring,_MAX_PATH);          //~vbG4R~
             strcpy(Skeymapfile,Pstring);                           //~v78NI~
 	        filefullpath(fpath,Skeymapfile,_MAX_PATH);             //~v78NR~
 	        ukbdlnxc_chngttkey(UKBDLNXC_CTKINIT,fpath);            //~v78NR~
@@ -1603,3 +1639,10 @@ int inirctlstring(FILE *Pfh,char *Pstring)                         //~v78NI~
     }                                                              //~v78NI~
     return rc;                                                     //~v78NI~
 }//inirctlstring                                                   //~v78NI~
+//**************************************************               //~vbG4I~
+int errtoolongparm(UCHAR *Pinputcmd,int Pmax)                      //~vbG4R~
+{                                                                  //~vbG4I~
+ 	uerrmsg("%s too long(max %d)",0,                               //~vbG4I~
+            	Pinputcmd,Pmax);                                   //~vbG4R~
+    return 4;                                                      //~vbG4I~
+}                                                                  //~vbG4I~

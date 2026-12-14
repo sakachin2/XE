@@ -1,5 +1,8 @@
-//*CID://+vbzuR~:                             update#=   73;       //~v778R~//~vbzuR~
+//*CID://+v7j2R~:                             update#=   91;       //~v7j2R~
 //**********************************************************************
+//v7j2:261128 add UTRACE_POT(trace parseout tbl)                   //~v7j2I~
+//vbGy:261126 wxe link err; needs extern "C"                       //~vbGyI~
+//v7iy:261117 UTRACE, display file name (__FILE__)                 //~v7iyI~
 //vbzu:240302 add test option to notrace while mapinit for performance. (del prev option /Yn/Nn to winNT option)//~vbzuI~
 //v778:230405 add flush function to utrace for arm                 //~v778I~
 //v750:221120 warning ftime deprecated for UTSSTART/UTSEND when TRACE=YES//~v750I~
@@ -76,6 +79,9 @@ extern  "C"                                                        //~v6ViR~
                                                                    //~v6ViI~
 #ifdef NOTRACE
 	#define UTRACEP_(printfparm)                                   //~v60gM~
+	#define UTRACEQ(...)                                           //~v7iyI~
+	#define UTRACER(...)                                           //~v7iyI~
+    #define UTRACEPOT(_cmt,_pot,_podt,_opdno)                      //+v7j2I~
   #ifdef LNX                                                       //~v5mqI~
 	#define UTRACEP(p1,p2...)                                      //~v5mqR~
 	#define UTRACEPF(p1,p2...)                                     //~v6a0I~
@@ -122,13 +128,23 @@ extern  "C"                                                        //~v6ViR~
 	    #define PRINTUWCH(prefix,pwucs,postfix)                    //~v6u9I~
     #endif                                                         //~v6u9R~
                                                                    //~v6u9I~
+#ifdef __cplusplus                                                 //~vbGyI~
+extern  "C"                                                        //~vbGyI~
+{                                                                  //~vbGyI~
+#endif                                                             //~vbGyI~
 //  #define UTT UTRACETIT   //abridgement                          //~v6u0R~//~v6u9M~//~v6ViR~
 #if defined(_MSC_VER) && _MSC_VER <1900                            //~v6V9I~
     #define UTT UTRACETIT   //abridgement                          //~v6V9I~
 #else                                                              //~v6V9I~
-    #define UTT (snprintf(Gtracehdr,GTRACEHDRSZ,"%s-%d",UTRACETIT,__LINE__),Gtracehdr)   //abridgement//~v6ViI~
+//  #define UTT (snprintf(Gtracehdr,GTRACEHDRSZ,"%s-%d",UTRACETIT,__LINE__),Gtracehdr)   //abridgement//~v7iyR~
+    char* utrace_UTT(char *Pfunc,int Pline,char *Pfile);           //~v7iyR~
+    #define UTT utrace_UTT(UTRACETIT,__LINE__,__FILE__)            //~v7iyR~
 #endif                                                             //~v6V9I~
 	#define UTRACEP      utracepop                                 //~v041I~
+    #define UTRACEQ(fmt,...) utracepop("%s:" fmt,UTT,__VA_ARGS__)  //~v7iyI~
+    #define UTRACER(fmt,...) utracepop("%s:" fmt "\n",UTT,__VA_ARGS__)//~v7iyI~
+    void utrace_pot(char *Pcmt,char *Putt,char *Ppot,void /*PUPODELMTBL*/*Ppodt,int Popdno);//~v7j2R~
+    #define UTRACEPOT(_cmt,_pot,_podt,_opdno)   utrace_pot(UTT,_cmt,_pot,_podt,_opdno)//~v7j2R~
 	#define UTRACEPF     utracepopf  //write regardless trace option//~v6a0I~
 	#define UTRACEPF2(fmt,...) (UTRACEP(fmt,__VA_ARGS__),UTRACEPF(fmt,__VA_ARGS__))//~v6VuI~
 	#define UTRACEP_FLUSH(fmt,...) UTRACEP(fmt,__VA_ARGS__),UTRACE_FLUSH("")//~v778I~
@@ -139,11 +155,16 @@ extern  "C"                                                        //~v6ViR~
 	#endif                                                         //~v60gI~
 	#define UTRACEI(comment,int)        utrace(UTRACETIT,__LINE__,'i',(comment),0,(int))
 	#define UTRACES(comment,string,len) utrace(UTRACETIT,__LINE__,'s',(comment),(void*)(string),(len))
-	#define UTRACED(comment,addr,len)   utrace(UTRACETIT,__LINE__,'d',(comment),(void*)(addr),(len))
+//  #define UTRACED(comment,addr,len)   utrace(UTRACETIT,__LINE__,'d',(comment),(void*)(addr),(len))//~v7iyR~
+	void utraceD(char * Pfunc,int Pline,char *Pfile,int Ptype,char *Pcomment,void *Paddr,int Plen);//~v7iyI~
+    #define UTRACED(comment,addr,len)   utraceD(UTRACETIT,__LINE__,__FILE__,'d',(comment),(void*)(addr),(len))//~v7iyR~
 	#define UTRACEDCOND(cond,comment,addr,len)   do { if ((cond)) utrace(UTRACETIT,__LINE__,'d',(comment),(void*)(addr),(len));}while(0)//~v6uSR~
 	#define UTRACEDIFNZ(comment,addr,len)   if ((addr)) utrace(UTRACETIT,__LINE__,'d',(comment),(void*)(addr),(len))//~v619I~
 	#define UTRACED_EBC(comment,addr,len)   utrace_ebc(UTRACETIT,__LINE__,'d',(comment),(void*)(addr),(len))//~v322R~
 	#define UTRACE_INIT(filename,opt)   utrace_init((filename),(opt))
+#ifdef __cplusplus                                                 //~vbGyI~
+}                                                                  //~vbGyI~
+#endif                                                             //~vbGyI~
 #ifdef UNX                                                         //~v5ikI~
   #ifdef ARM                                                       //~v6wqR~
     #define UTSSTART(currtime)                                     //~v6wqM~
@@ -198,7 +219,7 @@ int  utrace_init(char *Putracefile,int Popt);                   //~5829R~
 #define UTRACEO_MT              0x04     //multi thread            //~v5j0I~
 #ifdef ARM                                                         //~v6a0I~
 	#define UTRACEO_LOGCAT      0x08     //additionaly write to logcat//~v6a0I~
-#endif //ARM                                                       //+vbzuM~
+#endif //ARM                                                       //~vbzuM~
 	#define UTRACEO_REOPEN      0x10                               //~v6a0I~
 	#define UTRACEO_TEMPCLOSE   0x20                               //~v6a0I~
 //#endif //ARM                                                       //~v6a0I~//~vbzuR~
@@ -225,7 +246,8 @@ void utrace_flush(char *Pcmt);                                     //~v778R~
 void utracepnop(char *Pfmt,...);                                   //~v041I~
                                                                    //~v041I~
 //****************************************************************//~5807I~
-void utrace (char * Pfile,int Pline,int Ptype,char *Pcomment,void *Paddr,int Plen);//~5807I~
+void utrace (char * Pfile,int Pline,int Ptype,char *Pcomment,void *Paddr,int Plen);//~v7iyR~
+//void utrace (char * Pfunc,int Pline,char *Pfile,int Ptype,char *Pcomment,void *Paddr,int Plen);//~v7iyR~
 //***************************************************************  //~v322R~
 void utrace_ebc(char * Pfile,int Pline,int Ptype,char *Pcomment,void *Paddr,int Plen);//~v322R~
 //**************************************************************** //~v6B1M~

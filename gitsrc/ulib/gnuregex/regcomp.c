@@ -1,5 +1,6 @@
-//*CID://+v6hhR~:                             update#=   10;       //~v6hhR~
+//*CID://+v7h3R~:                             update#=   11;       //+v7h3R~
 //*****************************************************************************//~v5mMI~
+//v7h3:260429 Axe:compile warning                                  //+v7h3I~
 //v6hh:120623 Compile on VC10x64 (__LP64 is not defined but _M_X64 and _M_AMD64 and long is 4 byte).  defines ULPTR(unsigned long long)//~v6hhI~
 //v6hc:120613 (FC12)avoid uninitialized variable warning by gcc 4.4.4 on FC12(copile optio -Ox is required also)//~v6hcI~
 //v5mM:080723 (VC8)compile err,because errcode is typedef name     //~v5mMI~
@@ -217,10 +218,11 @@ const size_t __re_error_msgid_idx[] attribute_hidden =
    are set in BUFP on entry.  */
 
 const char *
-re_compile_pattern (pattern, length, bufp)
-    const char *pattern;
-    size_t length;
-    struct re_pattern_buffer *bufp;
+//re_compile_pattern (pattern, length, bufp)                       //+v7h3R~
+//    const char *pattern;                                         //+v7h3R~
+//    size_t length;                                               //+v7h3R~
+//    struct re_pattern_buffer *bufp;                              //+v7h3R~
+re_compile_pattern (const char *pattern,size_t length,struct re_pattern_buffer *bufp)//+v7h3I~
 {
   reg_errcode_t ret;
 
@@ -258,8 +260,9 @@ reg_syntax_t re_syntax_options;
    defined in regex.h.  We return the old syntax.  */
 
 reg_syntax_t
-re_set_syntax (syntax)
-    reg_syntax_t syntax;
+//re_set_syntax (syntax)                                           //+v7h3R~
+//    reg_syntax_t syntax;                                         //+v7h3R~
+re_set_syntax (reg_syntax_t syntax)                                //+v7h3I~
 {
   reg_syntax_t ret = re_syntax_options;
 
@@ -271,8 +274,9 @@ weak_alias (__re_set_syntax, re_set_syntax)
 #endif
 
 int
-re_compile_fastmap (bufp)
-    struct re_pattern_buffer *bufp;
+//re_compile_fastmap (bufp)                                        //+v7h3R~
+//    struct re_pattern_buffer *bufp;                              //+v7h3R~
+re_compile_fastmap (struct re_pattern_buffer *bufp)                //+v7h3I~
 {
   re_dfa_t *dfa = (re_dfa_t *) bufp->buffer;
   char *fastmap = bufp->fastmap;
@@ -450,10 +454,11 @@ re_compile_fastmap_iter (regex_t *bufp, const re_dfastate_t *init_state,
    the return codes and their meanings.)  */
 
 int
-regcomp (preg, pattern, cflags)
-    regex_t *__restrict preg;
-    const char *__restrict pattern;
-    int cflags;
+//regcomp (preg, pattern, cflags)                                  //+v7h3R~
+//    regex_t *__restrict preg;                                    //+v7h3R~
+//    const char *__restrict pattern;                              //+v7h3R~
+//    int cflags;                                                  //+v7h3R~
+regcomp (regex_t *__restrict preg,const char *__restrict pattern,int cflags)//+v7h3I~
 {
   reg_errcode_t ret;
   reg_syntax_t syntax = ((cflags & REG_EXTENDED) ? RE_SYNTAX_POSIX_EXTENDED
@@ -624,8 +629,9 @@ free_dfa_content (re_dfa_t *dfa)
 /* Free dynamically allocated space used by PREG.  */
 
 void
-regfree (preg)
-    regex_t *preg;
+//regfree (preg)                                                   //+v7h3R~
+//    regex_t *preg;                                               //+v7h3R~
+regfree (regex_t *preg)                                            //+v7h3I~
 {
   re_dfa_t *dfa = (re_dfa_t *) preg->buffer;
   if (BE (dfa != NULL, 1))

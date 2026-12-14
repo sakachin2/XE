@@ -1,8 +1,17 @@
-//*CID://+v77BR~:                             update#=  487;       //~v77BR~
+//*CID://+v7iuR~:                             update#=  542;       //~v7iuR~
 //*************************************************************
 //*ukbdlnxc.c                                                      //~v5mvR~
 //*kbd get for linux console screen
 //*************************************************************
+//v71u:261031 add main function for test                           //~v7iuI~
+//v7it:261031 githubPatch#1: not applyed butfix bug(string write is writing ptrs)//~v7isR~
+//v7is:261031 fill str tbl by term.h(cur_term)                     //~v7isI~
+//v7ir:261031 sort strtbl and binary search                        //~v7irI~
+//v7iq:261031 updatettkey bug,updated by dup err map               //~v7ipI~
+//v7ip:261031 setrctlstr has nouser,delete it.                     //~v7ipR~
+//v7in:261031 updatettkey termname compare bug,xerm-256color match to xterm.//~v7inI~
+//v7im:261026 KDSKBSENT(change Function key escape sequense) needs root permission. no change and no save/restore.//~v7imI~
+//v7h3:260429 Axe:compile warning                                  //~v7h3I~
 //v77B:230612 ARM;warning by audroidstudio compiler                //~v77BI~
 //v712:201023 Manjaro;mouse esc seq 0x1b[<b;x;yM  M:down/m:up      //~v712I~
 //v6Fd:160918 (BUG)curses key tbl overflow                         //~v6FdI~
@@ -148,6 +157,7 @@
 #endif                                                             //~v629I~
 #include <uviol.h>                                                 //~v6a0I~
 //*********************************************************************
+static char Scase;	//when included main                           //~v7iuI~
 //*********************************************************************
 #define MODX_PLAIN     0
 #define MODX_SHIFT     1
@@ -195,8 +205,16 @@
 #define TERMNAME_K     "kterm"                                     //~v57LI~
 #define TERMNAME_X     "xterm"                                     //~v57LI~
 #define TERMNAME_COMM  "common"                                    //~v57LI~
+//*********************************************************************//~v7irI~
+void setupcktsub(int Popt,char *Pkeyname,char *Pterminfostr,FUNCKEYTBL *Ppfkt,int Pmodx);//~v7isI~
+void ukbdlnxc_setupcktsub(int Popt,char *Pterminfostr,FUNCKEYTBL *Ppfkt,int Pmodx);//~v7isI~
+int dupstrchk(char *Pstring,int Pmodx,int Plen);                   //~v7isI~
+void sortckt(void);                                                //~v7isI~
+static int searckt(char *Pstr,int Preadlen);                       //~v7isI~
+char *getTermInfoString(char *Pkeyname);                           //~v7isI~
 //*********************************************************************
 static int Skbdinitsw;                                             //~v324I~
+#ifdef QQQ                                                         //~v7imI~
 static char *Slockfile="/tmp/lockfile_ukbdlnxc";                   //~v386R~
 static char *Slockfile2="/tmp/xe_lockfile";                        //~v524I~
 static int  Sfdlockfile;                                           //~v386I~
@@ -208,6 +226,7 @@ static int  Slockstatus;	//pidlock file allocated sw            //~v524I~
 #define  LS_EX      0x02    //EXCLUSIVE lock gotten                //~v524I~
 #define  LS_FIRST   0x10    //created  save file                   //~v524I~
 #define  LS_LAST    0x20    //last xe,reset kbd                    //~v524I~
+#endif  //QQQ                                                      //~v7imI~
 static char Skfstrlineid[]=KFSTRLINEID; //string=                  //~v57NR~
 static  char *Sshiftidstr[]={"","S+","C+","A+"};                   //~v57yI~
 static void *Spurr;		//uehl_setsh return eh registration record //~v324I~
@@ -482,6 +501,8 @@ static struct  kbdiacr Skatakanalist[]={                           //~v386R~
 static struct  kbdiacrs Scompose={sizeof(Skatakanalist)/sizeof(Skatakanalist[0])};//~v386R~
 
 //*Fxx and doskey code assingn to Funckey with modifier
+//K_F1 : see /usr/include/linux/keyboatd.h                         //~v7h3I~
+//FUNCKEYTBL{keyname,symid,{fkassign},{doskey},{fksaveold},{flag},{pfst},{ttstring},{terminfo},keycode}//~v7h3I~
 static  FUNCKEYTBL Sfkt_F1    ={"F1" ,K_F1 ,{K_F1 ,K_F13,K_F25,K_F37},{0x3b00,0x5400,0x5e00,0x6800}};//~v3a1R~
 static  FUNCKEYTBL Sfkt_F2    ={"F2" ,K_F2 ,{K_F2 ,K_F14,K_F26,K_F38},{0x3c00,0x5500,0x5f00,0x6900}};//~v3a1R~
 static  FUNCKEYTBL Sfkt_F3    ={"F3" ,K_F3 ,{K_F3 ,K_F15,K_F27,K_F39},{0x3d00,0x5600,0x6000,0x6a00}};//~v3a1R~
@@ -732,11 +753,16 @@ static int Skeycode_symid[NR_KEYS];     //symid for all keycode
 static CURSESKEYTBL Scurseskeytbl[CKTNO];                          //~v57NI~
 static int          Scktno;             //count of to use terminfo string//~v324I~
 static int          Seventctr=0;        //kbd or mouse event ctr   //~v592I~
-#ifndef NOCURSES                                                   //+v77BI~
+#ifndef NOCURSES                                                   //~v77BI~
 static int          Smouseeventctr=-2;        //kbd or mouse event ctr//~v592I~
-#endif                                                             //+v77BI~
+#endif                                                             //~v77BI~
 static int          Skbdopt;                                       //~v6qhI~
 //*********************************************************************
+void listString();                                                 //~v7itI~
+void listKey();                                                    //~v7itI~
+char *ukbdlnxc_uttyname(int fd);                                   //~v7isI~
+int ukbdlnxc_getptty(void);                                        //~v7itI~
+int ukbdlnxc_setrctl(int Popt);                                    //~v7isI~
 void ukbdlnxc_optproc(int Popt,unsigned char *);                   //~v384R~
 void ukbdlnxc_termexit(int Psigno);                                 //~v324R~
 int ukbdlnxc_readkbd(char *Pout,int *Pmodifier,int Ppeeksw);       //~v50zR~
@@ -751,6 +777,7 @@ void ukbdlnxc_setcompose(int Prestoresw);
 void ukbdlnxc_setfunckey(int Prestoresw);
 void ukbdlnxc_setfuncstr(int Prestoresw);
 //int  ukbdlnxc_getkeysym(int Pkeycode,int Pkeymap);               //~v57NR~
+int  ukbdlnxc_getkeysym(int Pmsgopt,int Pkeycode,int Pkeymap);     //~v7isI~
 void ukbdlnxc_setkeysym(int Pkeycode,int Pkeymap,int Psymid);
 char *ukbdlnxc_getstring(int Psymid);
 void ukbdlnxc_setstring(int Psymid,char *Pstr);
@@ -773,6 +800,7 @@ int ukbdlnxc_lockfread(void *Paddr,int Plen);                      //~v386I~
 int ukbdlnxc_pidsetlock(void);                                     //~v386I~
 int ukbdlnxc_pidresetlock(void);                                   //~v386I~
 int ukbdlnxc_pidchklock(void);                                     //~v386I~
+void listScurseskeytbl();                                          //~v7isI~
 //*********************************************************************//~v324I~
 //*********************************************************************//~v3a1I~
 //* return pfktbl addr                                             //~v3a1I~
@@ -800,20 +828,25 @@ int ukbdlnxc_gettbl(PFUNCKEYTBL **Pppfkt,int *Ppfktno,             //~v3a1R~
 int ukbdlnxc_init(int Popt,unsigned char *Passignkey)              //~v384R~
 {
 //*******************************
+	UTRACEP("%s:Popt=%08x,Skbdinitsw=%d\n",UTT,Popt,Skbdinitsw);   //~v7h3I~
     if (Skbdinitsw)	//second time                                  //~v324R~
     	return Sfd;                                                //~v39bR~
     Skbdopt=Popt;                                                  //~v6qhI~
     Skbdinitsw=1;                                                  //~v324I~
     Stermid=ukbdl_gettermid();                                     //~v501I~
   	Stermnameid=Stermid & TERM_IDMASK;                             //~v57NI~
+	UTRACEP("%s:Stermid=%08x,Stermnameid=%08x\n",UTT,Stermid,Stermnameid);//~v7h3I~
 	Scursessw=Popt & UKBDL_CURSES;                                 //~v589R~
     ukbdlnxc_optproc(Popt,Passignkey);                             //~v384R~
     Sfd=ukbdlnxc_getconsole(&Sfdioctl);                            //~v39ZR~
+	UTRACEP("%s:Sfd=%d,Sfdioctl=%d\n",UTT,Sfd,Sfdioctl);           //~v7isI~
     if (!Sfdioctl)   		//not under pty                        //~v39ZI~
     	Sfdioctl=Sfd;       //fd for ioctl of tty                  //~v39ZI~
     Spurr=uehl_setsh((void*)ukbdlnxc_termexit);                    //~v324R~
+	UTRACEP("%s:Stermsimid=%04x,Scursessw=%d\n",UTT,Stermnameid,Scursessw);//~v7isI~
   if (Stermnameid==TERM_TTYLCONS)	//console                      //~v57NI~
   {                                                                //~v57NI~
+	UTRACEP("%s:TERM_TTYLCONS Scursessw=%d\n",UTT,Scursessw);      //~v7h3I~
 //  ukbdlnxc_getplainsym();     //get symbol of plain keymap       //~v57YR~
     ukbdlnxc_getplainsym(Popt);     //get symbol of plain keymap   //~v57YI~
 	ukbdlnxc_chkothersym();     //chk other sym assignment         //~v57RI~
@@ -827,18 +860,24 @@ int ukbdlnxc_init(int Popt,unsigned char *Passignkey)              //~v384R~
     ukbdlnxc_setmetamode(0);
     if (!Scursessw)  //uviol already set metamode                  //~v39bI~
     	ukbdl_setkbmode(0);      //set raw mode                    //~v39bR~
+#ifdef QQQ                                                         //~v7imI~
     ukbdlnxc_save1st();         //save old status if 1st time      //~v386I~
+#endif                                                             //~v7imI~
   }//console only                                                  //~v57NI~
   else                                                             //~v57NI~
   {                                                                //~v57NI~
+	UTRACEP("%s:Not TERM_TTYLCONS\n",UTT);                         //~v7h3I~
 #ifndef XSUB                                                       //~v6j0I~
   	ukbdlnxm_mouseinit();  //mouse init                            //~v592I~
 #endif                                                             //~v6j0I~
 //  ukbdlnxc_xbsdel();     //chk bs and del for 7f under X         //~v57YR~
     ukbdlnxc_xbsdel(Popt);     //chk bs and del for 7f under X     //~v57YI~
+    if (Scursessw)                                                 //~v7isI~
+    	ukbdlnxc_setupckt();                                       //~v7isI~
     ukbdlnxc_setupcktx(); 	//add default to curases key table for all X terminal//~v57NI~
   }//X terminal                                                    //~v57NI~
     Sreslen=0;                                                     //~v324I~
+    sortckt();                                                     //~v7irI~
     return Sfd;                                                    //~v39bR~
 }//ukbdlnxc_init
 //*********************************************************************
@@ -847,6 +886,7 @@ int ukbdlnxc_init(int Popt,unsigned char *Passignkey)              //~v384R~
 int ukbdlnxc_term(int Prestoresw)
 {
 //*******************************
+	UTRACEP("%s:restoresw=%d,Skbdinitsw=%d\n",UTT,Prestoresw,Skbdinitsw);//~v7h3I~
     if (!Skbdinitsw)                                               //~v324I~
     	return 0;                                                  //~v324I~
 #ifndef XSUB                                                       //~v6j0I~
@@ -1180,12 +1220,21 @@ UTRACEP("ukbdlnxc_readkbd residual data shortage reslen=%d",Sreslen);//~v62TI~
 //      	if (*(Snextpos+1)==TERMINFOSTRID)   //'['              //~v3a1R~
 //          {                                                      //~v3a1R~
 //* search terminfo key string tbl                                 //~v324I~
+#ifdef AAA			                                               //~v7isI~
     			for (pckt=Scurseskeytbl,pckte=Scurseskeytbl+Scktno;pckt<pckte;pckt++)//~v324I~
     			{                                                  //~v324I~
         			len=pckt->CKTlen;                              //~v324I~
 //      			if (Sreslen>=len && !memcmp(Snextpos,pckt->CKTstring,len))//~v324R~//~v6D0R~
         			if (Sreslen>=len && !memcmp(Snextpos,pckt->CKTstring,(size_t)len))//~v6D0I~
                     {                                              //~v324I~
+#else                                                              //~v7isI~
+                {                                                  //~v7isI~
+					int idx=searckt(Snextpos,Sreslen);
+                    if (idx>=0)
+                    {                                              //~v7isI~
+                    	pckt=Scurseskeytbl+idx;
+        				len=pckt->CKTlen;
+#endif                                                             //~v7isI~
                         Sreslen-=len;                              //~v324I~
                         Snextpos+=len;                             //~v324I~
                         modx=pckt->CKTmodx;                        //~v324I~
@@ -1364,6 +1413,7 @@ void ukbdlnxc_optproc(int Popt,unsigned char *Passignkey)          //~v384R~
     unsigned char *pakt;                                           //~v384R~
 //**********************************
 //*pfk assign chk                                                  //~v384R~
+  if (Passignkey)                                                  //~v7iuI~
 	for (ii=0,pakt=Passignkey;ii<MAXPFKNO;ii++)                    //~v384R~
     	for (jj=0;jj<4;jj++,pakt++)                                //~v384I~
         	if (!*pakt)	//no xe assigned                           //~v384I~
@@ -1411,13 +1461,28 @@ void ukbdlnxc_optproc(int Popt,unsigned char *Passignkey)          //~v384R~
 //*   accept string defined on terminfo except Backspace(not Escape(1b+) but only 08 or 7f//~v324R~
 //* (for common key operation with other application)              //~v324R~
 //*********************************************************************//~v324I~
-void ukbdlnxc_setupckt(void)                                       //~v324R~
+void ukbdlnxc_setupckt(void)                                       //~v7isR~
 {                                                                  //~v324I~
+	UTRACEP("%s:entry\n",UTT);
 #ifndef NOCURSES                                                   //~v6a0R~
+//* "key_f1" <-- see /usr/include/term.h                           //~v7h3I~
+#ifdef RRR                                                         //~v7isI~
 #define SETCKT(terminfostr,fktkey,modx)		\
 		ukbdlnxc_setupcktsub(0,key_##terminfostr,&Sfkt_##fktkey,modx);//~v501R~
 //#define SETCKTC(keyname,fktkey,modx)        \ //                 //~v57NR~
 //        ukbdlnxc_setupcktsub(1,XT_##keyname,&Sfkt_##fktkey,modx);//~v57NR~
+#else                                                              //~v7isI~
+#define SETCKT(keyname,keystring,fktkey,modx)   /*strname and  part of trailing fullname*/\
+        setupcktsub(0,#keyname,key_##keystring,&Sfkt_##fktkey,modx);//~v7isI~
+        //* /usr/include/term.h defines macro key_backspace etc, cur_term->Strings[nn]//~v7isI~
+#define SETCKT_CS(keyname,char,fktkey,modx)   /*strname and  one char*/\
+        setupcktsub(0,#keyname,char,&Sfkt_##fktkey,modx);          //~v7isI~
+#define SETCKT_KN(keyname,keystring,fktkey,modx) /*strname and fullname*/ \
+        setupcktsub(0,#keyname,keystring,&Sfkt_##fktkey,modx);     //~v7isI~
+#define SETCKT_FN(keyname,fktkey,modx)    /*function key*/ \
+        setupcktsub(0,"k" #keyname,key_##keyname/*string*/,&Sfkt_##fktkey,modx);//~v7isI~
+#endif                                                             //~v7isI~
+	UTRACEP("%s:entry\n",UTT);                                     //~v7isI~
 ////following is hardcoded in xterm/kterm                          //~v57NR~
 //#define XT_up     "\x1b[A"     //terminfo is \x1bOA              //~v57NR~
 //#define XT_down   "\x1b[B"     //                 B              //~v57NR~
@@ -1444,6 +1509,8 @@ void ukbdlnxc_setupcktsub(int Popt,char *Pterminfostr,FUNCKEYTBL *Ppfkt,int Pmod
 //      if (!(Stermid & TERM_SIMID))  //not other x term sim       //~v57NR~
 //        termid=(Stermid & 0xff);        //by $TERM env var       //~v57NR~
 ////*       term.h ,ncurses.h ,fkt                                 //~v57NR~
+    UTRACEP("%s:cur_term=%p\n",UTT,cur_term);                      //~v7isI~
+#ifdef RRR                                                         //~v7isI~
     SETCKT(backspace,BS   ,0);//no 08 returned                     //~v57NR~
 //  SETCKT(tab      ,TAB  ,0);                                     //~v57NR~
     SETCKT(enter    ,ENTER,0);                                     //~v57NI~
@@ -1539,9 +1606,125 @@ void ukbdlnxc_setupcktsub(int Popt,char *Pterminfostr,FUNCKEYTBL *Ppfkt,int Pmod
         SETCKT(f24    ,F12   ,MODX_SHIFT)                          //~v324R~
 //    }                                                            //~v39MR~
 //#endif              //libc2 TurboLinux                           //~v39MR~
+#else  //!RRR                                                      //~v7isI~
+//  SETCKT_CS(kbs   ,"\"" CH_DELETE "\"",BS   ,0);//key_backspace=0x7f//~v7isI~
+//  SETCKT_CS(kbs   ,"\x7f" ,BS   ,0);//key_backspace=0x7f         //~v7isI~
+//  SETCKT_CS(kbs   ,STR_DELETE ,BS   ,0);//key_backspace=0x7f     //~v7isI~
+//  SETCKT_KN(kbs   ,backspace  ,BS   ,0);//key_backspace=0x7f     //~v7isI~
+    SETCKT(kbs   ,backspace  ,BS   ,0);//key_backspace=0x7f        //~v7isI~
+//  SETCKT(tab   ,TAB  ,0);                                        //~v7isI~
+    SETCKT(kent  ,enter    ,ENTER,0);                              //~v7isI~
+                                                                   //~v7isI~
+    SETCKT(kcuu1  ,up    ,UP    ,0)                                //~v7isI~
+    SETCKT(kcud1  ,down  ,DOWN  ,0)                                //~v7isI~
+    SETCKT(kcub1  ,left  ,LEFT  ,0)                                //~v7isI~
+    SETCKT(kcuf1  ,right ,RIGHT ,0)                                //~v7isI~
+    SETCKT(knp    ,npage ,PGDN  ,0)                                //~v7isI~
+    SETCKT(kpp    ,ppage ,PGUP  ,0)                                //~v7isI~
+                                                                   //~v7isI~
+    SETCKT(khome  ,home  ,FIND  ,0)                                //~v7isI~
+    SETCKT(kend   ,end   ,SELECT,0)                                //~v7isI~
+    SETCKT(kich1  ,ic    ,INSERT,0)                                //~v7isI~
+    SETCKT(kdch1  ,dc    ,REMOVE,0)                                //~v7isI~
+//for shift+                                                       //~v7isI~
+                                                                   //~v7isI~
+    SETCKT_KN(cbt   ,back_tab  ,TAB   ,MODX_SHIFT)//not key_backtab but back_tab//~v7isI~
+    SETCKT(kLFT    ,sleft     ,LEFT  ,MODX_SHIFT)//key_sleft is defined//~v7isI~
+    SETCKT(kRIT    ,sright    ,RIGHT ,MODX_SHIFT)                  //~v7isI~
+    SETCKT(kHOM    ,shome     ,FIND  ,MODX_SHIFT)                  //~v7isI~
+    SETCKT(kEND    ,send      ,SELECT,MODX_SHIFT)                  //~v7isI~
+    SETCKT(kIC     ,sic       ,INSERT,MODX_SHIFT)                  //~v7isI~
+    SETCKT(kDC     ,sdc       ,REMOVE,MODX_SHIFT)                  //~v7isI~
+                                                                   //~v7isI~
+//Fn                                                               //~v7isI~
+    SETCKT_FN(f1    ,F1    ,0)                                     //~v7isI~
+    SETCKT_FN(f2    ,F2    ,0)                                     //~v7isI~
+    SETCKT_FN(f3    ,F3    ,0)                                     //~v7isI~
+    SETCKT_FN(f4    ,F4    ,0)                                     //~v7isI~
+    SETCKT_FN(f5    ,F5    ,0)                                     //~v7isI~
+    SETCKT_FN(f6    ,F6    ,0)                                     //~v7isI~
+    SETCKT_FN(f7    ,F7    ,0)                                     //~v7isI~
+    SETCKT_FN(f8    ,F8    ,0)                                     //~v7isI~
+    SETCKT_FN(f9    ,F9    ,0)                                     //~v7isI~
+    SETCKT_FN(f10   ,F10   ,0)                                     //~v7isI~
+    SETCKT_FN(f11   ,F11   ,0)   //ignore it may be S+F1-->F11     //~v7isI~
+    SETCKT_FN(f12   ,F12   ,0)                                     //~v7isI~
+//Shift                                                            //~v7isI~
+        SETCKT_FN(f13    ,F1    ,MODX_SHIFT)	//key_f13       shift-F1       \E[1;2P//~v7isI~
+        SETCKT_FN(f14    ,F2    ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f15    ,F3    ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f16    ,F4    ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f17    ,F5    ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f18    ,F6    ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f19    ,F7    ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f20    ,F8    ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f21    ,F9    ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f22    ,F10   ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f23    ,F11   ,MODX_SHIFT)                       //~v7isI~
+        SETCKT_FN(f24    ,F12   ,MODX_SHIFT)                       //~v7isI~
+//#ifdef TEST2                                                     //~v7isI~
+//Ctrl+                                                            //~v7isI~
+        SETCKT_FN(f25    ,F1    ,MODX_CONTROL) //key_f25       ctrl-F1        \E[1;5P//~v7isI~
+        SETCKT_FN(f26    ,F2    ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f27    ,F3    ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f28    ,F4    ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f29    ,F5    ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f30    ,F6    ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f31    ,F7    ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f32    ,F8    ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f33    ,F9    ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f34    ,F10   ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f35    ,F11   ,MODX_CONTROL) //                  //~v7isI~
+        SETCKT_FN(f36    ,F12   ,MODX_CONTROL) //                  //~v7isI~
+//Ctrl+Shift+                                                      //~v7isI~
+        SETCKT_FN(f37    ,F1    ,MODX_CONTROL|MODX_SHIFT_REPORT) //key_f37       ctrl-shift-F1  \E[1;6P//~v7isI~
+        SETCKT_FN(f38    ,F2    ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f39    ,F3    ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f40    ,F4    ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f41    ,F5    ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f42    ,F6    ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f43    ,F7    ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f44    ,F8    ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f45    ,F9    ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f46    ,F10   ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f47    ,F11   ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+        SETCKT_FN(f48    ,F12   ,MODX_CONTROL|MODX_SHIFT_REPORT) ////~v7isI~
+//Alt+                                                             //~v7isI~
+        SETCKT_FN(f49    ,F1    ,MODX_ALT) // 3 key_f49       alt-F1         \E[1;3P//~v7isI~
+        SETCKT_FN(f50    ,F2    ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f51    ,F3    ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f52    ,F4    ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f53    ,F5    ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f54    ,F6    ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f55    ,F7    ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f56    ,F8    ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f57    ,F9    ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f58    ,F10   ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f59    ,F11   ,MODX_ALT) // 3                    //~v7isI~
+        SETCKT_FN(f60    ,F12   ,MODX_ALT) // 3                    //~v7isI~
+//Alt+Shift                                                        //~v7isI~
+        SETCKT_FN(f61    ,F1    ,MODX_ALT|MODX_SHIFT_REPORT) //key_f61       alt-shift-F1   \E[1;4P//~v7isI~
+        SETCKT_FN(f62    ,F2    ,MODX_ALT|MODX_SHIFT_REPORT) //    //~v7isI~
+        SETCKT_FN(f63    ,F3    ,MODX_ALT|MODX_SHIFT_REPORT) //    //~v7isI~
+#endif //!RRR                                                      //~v7isI~
+                                                                   //~v7isI~
 #endif // NCURSES                                                  //~v6a0I~
+	UTRACEP("%s:end\n",UTT);                                       //~v7isI~
     return;                                                        //~v324I~
 }//ukbdlnxc_setupckt                                               //~v324I~
+//*********************************************************************//~v7isI~
+//* setup curses key table sub                                     //~v7isI~
+//*********************************************************************//~v7isI~
+void setupcktsub(int Popt,char *Pkeyname,char *Pterminfostr,FUNCKEYTBL *Ppfkt,int Pmodx)//~v7isI~
+{                                                                  //~v7isI~
+//*********************************                                //~v7isI~
+UTRACEP("%s:opt=%02x,keyname=%s,string=%s,symid=%x,mod=%d\n",UTT,Popt,Pkeyname,Pterminfostr,Ppfkt->FKTsymid,Pmodx);//~v7isI~
+    char *str=getTermInfoString(Pkeyname);                         //~v7isI~
+    UTRACEP("%s:chk same=%d\n",UTT,(str!=0 && !strcmp(str,Pterminfostr)));//~v7iuR~
+    if (!str)                                                      //~v7isI~
+        str=Pterminfostr;                                          //~v7isI~
+	ukbdlnxc_setupcktsub(Popt,str,Ppfkt,Pmodx);                    //~v7isR~
+}                                                                  //~v7isI~
 //*********************************************************************//~v39tI~
 //* setup curses key table sub                                     //~v39tI~
 //*********************************************************************//~v39tI~
@@ -1551,7 +1734,7 @@ void ukbdlnxc_setupcktsub(int Popt,char *Pterminfostr,FUNCKEYTBL *Ppfkt,int Pmod
     char *oldstr,*pc;                                              //~v39MR~
     int addopt;                                                    //~v57NI~
 //*********************************                                //~v39MI~
-//UTRACEP("terminfostr:%s,symid=%x,mod=%d\n",Pterminfostr,Ppfkt->FKTsymid,Pmodx);//~v57NR~
+UTRACEP("%s:keyname=%s,terminfostr:%s,symid=%x,mod=%d\n",UTT,Ppfkt->FKTkeyname,Pterminfostr,Ppfkt->FKTsymid,Pmodx);//~v7h3R~
         oldstr=Pterminfostr;                                       //~v39MI~
         Ppfkt->FKTterminfo[Pmodx]=oldstr;   //for xekbchk,print etrminfo string//~v3a1I~
 //     	if (Ppfkt->FKTflag[Pmodx] & FKT_TTREPKEY)//string by parm file//~v57NR~
@@ -1633,10 +1816,12 @@ void ukbdlnxc_setupcktx(void)                                      //~v57NI~
         ukbdlnxc_addstrtbl(ADDSTT_CLEARASSIGN,FKT_XDEFAULT,string,&Sfkt_##fktkey,modx,strlen(string));//~v57NR~
     static int S1stsw=0;                                           //~v57NI~
 //**********************************                               //~v57NI~
+	UTRACEP("%s:entry",UTT);
     if (S1stsw)	//only once set default                            //~v57NI~
     	return;                                                    //~v57NI~
     S1stsw=1;                                                      //~v57NI~
     #include <ukbdl2.h>                                            //~v58eI~
+	UTRACEP("%s:end\n",UTT);
     return;                                                        //~v57NI~
 }//ukbdlnxc_setupcktx                                              //~v57NI~
 //*********************************************************************//~v6FdI~
@@ -1655,7 +1840,7 @@ int cktovferr(char *Pstring)                                       //~v6FdI~
   		Scktovf=1;                                                 //~v6FdI~
         rc=4;                                                      //~v6FdI~
   	}                                                              //~v6FdI~
-    UTRACEP("%s:Scktno=%d max=%d string=%s\n",UTT,Scktno,CKTNO,Pstring);//~v6FdR~
+    UTRACEP("%s:rc=%d Scktno=%d max=%d string=%s\n",UTT,rc,Scktno,CKTNO,Pstring);//~v7h3R~
     return rc;                                                     //~v6FdI~
 }//cktovferr                                                       //~v6FdI~
 //*********************************************************************//~v57NI~
@@ -1667,6 +1852,12 @@ void ukbdlnxc_addstrtbl(int Popt,int Pflag,char *Pstring,FUNCKEYTBL *Ppfkt,int P
     char editwk[32];                                               //~v57NI~
     int swshift;                                                   //~v6FdI~
 //*********************************                                //~v57NI~
+    UTRACEP("%s:opt=%02x,key=%s,modx=%02x,Pstring=%s,len=%d\n",UTT,Popt,Ppfkt->FKTkeyname,Pmodx,Pstring,Plen);//~v7isI~
+    if (Pflag & FKT_XDEFAULT)	//addtional to terminfo            //~v7isI~
+    {                                                              //~v7isI~
+		if (dupstrchk(Pstring,Pmodx,Plen))	//ukbdl2.h definition, chk with terminfo//~v7isI~
+        	return;                                                //~v7isI~
+    }                                                              //~v7isI~
 	swshift=Pmodx & MODX_SHIFT_REPORT;                             //~v6FdI~
 	Pmodx &= ~MODX_SHIFT_REPORT;                                   //~v6FdI~
 	if (Pmodx & MODX_SCO)                                          //~v6qhI~
@@ -1714,11 +1905,32 @@ void ukbdlnxc_addstrtbl(int Popt,int Pflag,char *Pstring,FUNCKEYTBL *Ppfkt,int P
     Scurseskeytbl[Scktno].CKTmodx=Pmodx|swshift;                   //~v6FdI~
     Scurseskeytbl[Scktno].CKTstring=Pstring;                       //~v57NI~
     Scurseskeytbl[Scktno].CKTlen=Plen;                             //~v57NR~
-//UTRACEP("addstring mod=%d,name=%s,str=%s\n",Pmodx,Ppfkt->FKTkeyname,Pstring);//~v57NR~
+	UTRACEP("%s:addstring mod=%02x,name=%s,str=%s,flag=%02x\n",UTT,Pmodx,Ppfkt->FKTkeyname,Pstring,Pflag);//~v7h3R~
     Scktno++;                                                      //~v57NI~
   }                                                                //~v6FdI~
     return;                                                        //~v57NI~
 }//ukbdlnxc_addstrtbl                                              //~v57NR~
+//*********************************************************************//~v7isI~
+//* dup string chk terminfo and additional by ukbdl2.h             //~v7isI~
+//*********************************************************************//~v7isI~
+int dupstrchk(char *Pstring,int Pmodx,int Plen)                    //~v7isI~
+{                                                                  //~v7isI~
+    int rc=0;                                                      //~v7isI~
+    PCURSESKEYTBL pckt=Scurseskeytbl;                              //~v7isI~
+    for (int ii=0;ii<Scktno;pckt++,ii++)                           //~v7isI~
+    {                                                              //~v7isI~
+    	if (Plen==pckt->CKTlen && !memcmp(Pstring,pckt->CKTstring,(size_t)Plen))//~v7isI~
+        {                                                          //~v7isI~
+		    if (Scase)                                             //~v7iuI~
+        		printf("%s:%s-modx=%02x is dup with key:%s-modx=%02x\n",UTT,Pstring,Pmodx,pckt->CKTpfkt->FKTkeyname,pckt->CKTmodx);//~v7iuR~
+        	UTRACEP("%s:%s-modx=%02x is dup with key:%s-modx=%02x\n",UTT,Pstring,Pmodx,pckt->CKTpfkt->FKTkeyname,pckt->CKTmodx);//~v7iuI~
+            rc=1;                                                  //~v7isI~
+            break;                                                 //~v7isI~
+        }                                                          //~v7isI~
+    }                                                              //~v7isI~
+    UTRACEP("%s:rc=%d,string=%s\n",UTT,rc,Pstring);                //~v7isI~
+    return rc;                                                     //~v7isI~
+}                                                                  //~v7isI~
 //*********************************************************************//~v57NI~
 //* setup curses key table sub                                     //~v57NI~
 //*********************************************************************//~v57NI~
@@ -1746,7 +1958,11 @@ int ukbdlnxc_dupstrchk(char *Pstring,FUNCKEYTBL *Ppfkt,int Pmodx,int Plen)//~v57
     {                                                              //~v5muI~
 //  	if (*ppstr && !memcmp(*ppstr,Pstring,len))                 //~v57NI~//~v6D0R~
     	if (*ppstr && !memcmp(*ppstr,Pstring,(size_t)len))         //~v6D0I~
-            break;                                                 //~v57NI~
+        {                                                          //~v7iqR~
+	        printf("%s:@@@@ keymap error, duplicated; %s modx=%02x key=%s.\n",UTT,Pstring,modx,pfkt->FKTkeyname);//~v7iqR~
+//          break;                                                 //~v7iqR~
+            return 4;                                              //~v7iqR~
+        }                                                          //~v7iqR~
         ppstr++;                                                   //~v5muI~
     }                                                              //~v5muI~
     if (ii>=FKT_MAX_STR)                                           //~v57NI~
@@ -1757,7 +1973,11 @@ int ukbdlnxc_dupstrchk(char *Pstring,FUNCKEYTBL *Ppfkt,int Pmodx,int Plen)//~v57
 	    return 4;                                                  //~v57NI~
     }                                                              //~v57NI~
     if (pfkt==Ppfkt && modx==Pmodx)	//for same key                 //~v57NI~
+    {                                                              //~v7isI~
+        UTRACEP("%s:@@@@ same key=%s,modx=%02x\n",UTT,             //~v7isI~
+            	Ppfkt->FKTkeyname,modx);                           //~v7isI~
     	return 0;                                                  //~v57NI~
+    }                                                              //~v7isI~
 //reset old                                                        //~v57NI~
     *ppstr=0;                                                      //~v57NI~
     pfkt->FKTflag[modx][ii]=0;                                     //~v57NR~
@@ -1824,11 +2044,12 @@ int  ukbdlnxc_getplainsym(int Popt)                                //~v57YI~
     int ctlkeyctr=0,symid2;                                        //~v5mvR~
 //************************
 //get all symid on plane keymap and setup symtbl
+UTRACEP("%s:opt=%02x,NR_KEYS=%d\n",UTT,Popt,NR_KEYS);
     for (ii=1;ii<NR_KEYS;ii++)        //keycode
     {
         symid=ukbdlnxc_getkeysym(1,ii,0);     //keysym of plain keymap//~v57NR~
         symid2=ukbdlnxc_getkeysym(1,ii,1);    //for control(play may changed by other xe session)//~v5mvI~
-//UTRACEP("plainsym:ii=%d,symid=%x\n",ii,symid);                   //~v57NR~
+UTRACEP("%s:ii=%d,symid=%02x,symid2=%02x\n",UTT,ii,symid,symid2);  //~v7h3R~
 //to chk Backspace definition change
         if (symid==CH_DELETE)
             kc_delete=ii;
@@ -1907,6 +2128,7 @@ int  ukbdlnxc_getplainsym(int Popt)                                //~v57YI~
 		Saltchartbl[CH_DELETE]=Saltchartbl[CH_BACKSP];	//translate to alt+BS//~v427I~
     }                                                              //~v427I~
  }//no force option                                                //~v57YI~
+UTRACEP("%s:exit\n",UTT);
     return 0;
 }//ukbdlnxc_getplainsym
 //*********************************************************************//~v57RI~
@@ -2006,12 +2228,12 @@ void ukbdlnxc_setfunckey(int Prestoresw)
     PFUNCKEYTBL pfkt;
 //************************
 //assign Fxx to modifier 
-//printf("PFKTNO=%d\n",PFKTNO);
+	UTRACEP("%s:restoresw=%d,PFKTNO=%d\n",UTT,Prestoresw,PFKTNO);  //~v7h3R~
     for (ii=0;ii<PFKTNO;ii++)        //keycode
     {
         pfkt=Spfktbl[ii];
         keycode=pfkt->FKTkeycode;
-//UTRACEP("ii=%d,pfkt=%08x,keyname=%s,keycode=%d\n",ii,pfkt,pfkt->FKTkeyname,keycode);//~v515R~
+UTRACEP("%s:ii=%d,pfkt=%08x,keyname=%s,keycode=%d,terminfo=%s\n",UTT,ii,pfkt,pfkt->FKTkeyname,keycode,pfkt->FKTterminfo[0]);//~v7h3R~
         if (!keycode)
         {
 //printf("no keycode assign for pfkt=%08x,symid=%d\n",pfkt,pfkt->FKTsymid);//~v50zR~
@@ -2020,7 +2242,7 @@ void ukbdlnxc_setfunckey(int Prestoresw)
         for (jj=0;jj<FKT_MAX_SYM;jj++)
         {
             symid=pfkt->FKTfkassign[jj];
-//UTRACEP("ii=%d,jj=%d,sym=%04x,keycode=%d\n",ii,jj,symid,keycode);//~v515R~
+UTRACEP("%s:ii=%d,jj=%d,sym=%04x,keycode=%d,terminfo=%s\n",UTT,ii,jj,symid,keycode,pfkt->FKTterminfo[jj]);//~v7h3R~
             if (!symid)  //change required
                 continue;
             symidold=ukbdlnxc_getkeysym(1,keycode,Smapid[jj]);      //keysym of plain keymap//~v57NR~
@@ -2036,9 +2258,10 @@ void ukbdlnxc_setfunckey(int Prestoresw)
 //                  pfkt->FKTfksaveold[jj]=symidold;               //~v6D0R~
                     pfkt->FKTfksaveold[jj]=(USHORT)symidold;       //~v6D0I~
             }
-//UTRACEP("set keysym jj=%d,sym=%04x,oldsym=%04x,keycode=%d\n",jj,symid,symidold,keycode);//~v57NR~
+UTRACEP("%s:jj=%d,sym=%04x,oldsym=%04x,keycode=%d\n",UTT,jj,symid,symidold,keycode);//~v7h3R~
             if (symid==symidold)
                 continue;
+UTRACEP("%s:sym=%04x,keycode=%d,Smapid[jj]=%d\n",UTT,symid,keycode,Smapid[jj]);
             ukbdlnxc_setkeysym(keycode,Smapid[jj],symid);
         }//jj        6                                             //~v5mvR~
     }
@@ -2072,11 +2295,12 @@ static char Snewstr[8]={0x1b,FUNCSTRID};                           //~v39LI~
     PFUNCKEYTBL pfkt;
     char  *setstr,*oldstr,*savestr;
 //************************
+UTRACEP("%s:Prestoresw=%d\n",UTT,Prestoresw);                      //~v7h3I~
     for (ii=0;ii<FSTNO;ii++)        //keycode
     {
         pfkt=Sstrtbl[ii].FSTpfkt;
         modifier=Sstrtbl[ii].FSTmodx;
-//printf("setfuncstr ii=%d,pfkt=%s,mod=%d\n",ii,pfkt->FKTkeyname,modifier);//~v525R~
+UTRACEP("%s:ii=%d,FKTkeyname=%s,mod=%d\n",UTT,ii,pfkt->FKTkeyname,modifier);//~v7h3R~
         symid=pfkt->FKTfkassign[modifier];
 //printf("ii=%d,symid=%d\n",ii,symid);
 //        if (!symid)                 //add not required           //~v383R~
@@ -2088,7 +2312,7 @@ static char Snewstr[8]={0x1b,FUNCSTRID};                           //~v39LI~
             if (!symid)         //set 0 for xe-non-used key        //~v525I~
                 continue;                                          //~v525I~
             setstr=Sstrtbl[ii].FSTstrold;
-//printf("restore,ii=%d,symid=%d,str=%s\n",ii,symid,setstr);       //~v525R~
+			UTRACEP("%s:ii=%d,symid=%d,setstr=%s\n",UTT,ii,symid,setstr);
             if (!setstr)
                 continue;
         }
@@ -2123,19 +2347,20 @@ static char Snewstr[8]={0x1b,FUNCSTRID};                           //~v39LI~
             strncpy(Sstrtbl[ii].FSTstrnew,setstr,sizeof(Sstrtbl[ii].FSTstrnew));//~v3a1I~
             pfkt->FKTpfst[modifier]=Sstrtbl+ii;                    //~v3a1R~
         }   
-//printf("getstrcall ii=%d,symid=%4x\n",ii,symid);
         oldstr=ukbdlnxc_getstring(symid);
+UTRACEP("%s:after getstring oldstr=%s\n",UTT,oldstr);              //~v7h3R~
         if (!oldstr)                                               //~v39JI~
         	oldstr="";		//id of none                           //~v39JI~
         if (!strcmp(oldstr,setstr))
             continue;
         if (!Prestoresw)
         {
-//printf("setfuncstr ii=%d,symid=%4x,prev=%s,oldstr=%s\n",ii,symid,Sstrtbl[ii].FSTstrold,oldstr);//~v525R~
+UTRACEP("%s:ii=%d,symid=%4x,prev=%s,oldstr=%s\n",UTT,ii,symid,Sstrtbl[ii].FSTstrold,oldstr);
             if (!Sstrtbl[ii].FSTstrold)
             {
                 savestr=(char*)malloc(strlen(oldstr)+1);
                 strcpy(savestr,oldstr);
+	        	UTRACEP("%s:ii=%d,oldstr=%s\n",UTT,ii,savestr);
                 Sstrtbl[ii].FSTstrold=savestr;
             }
         }
@@ -2185,9 +2410,10 @@ static int Smsgsw;                                                 //~v398I~
     ke.kb_index=(UCHAR)Pkeycode;                                   //~v6D0I~
 //  ke.kb_table=Pkeymap;                                           //~v6D0R~
     ke.kb_table=(UCHAR)Pkeymap;                                    //~v6D0I~
+UTRACEP("%s:ioctl Get keycode=%d,map=%d\n",UTT,Pkeycode,Pkeymap);
     if (ioctl(Sfdioctl,KDGKBENT,(unsigned long)&ke))               //~v39ZR~
     {
-UTRACEP("getkeysym err=%d, keycode=%d,map=%d,sym=%04x\n",errno,Pkeycode,Pkeymap,ke.kb_value);//~v5mvR~
+UTRACEP("%s:ioctl Get err=%d, keycode=%d,map=%d,sym=%04x\n",UTT,errno,Pkeycode,Pkeymap,ke.kb_value);//~v7isI~
       if (Pmsgopt)                                                 //~v57NI~
     	if (!Smsgsw)                                               //~v398I~
         {                                                          //~v398I~
@@ -2200,7 +2426,7 @@ UTRACEP("getkeysym err=%d, keycode=%d,map=%d,sym=%04x\n",errno,Pkeycode,Pkeymap,
 //      uabend(3,errno,0,0);                                       //~v398R~
         return 0;                                                  //~v398I~
     }
-UTRACEP("getkeysym keycode=%d,map=%d,sym=%04x\n",Pkeycode,Pkeymap,ke.kb_value);//~v5mvR~
+UTRACEP("%s:ioctl get OK keycode=%d,map=%d,sym=%04x\n",UTT,Pkeycode,Pkeymap,ke.kb_value);
     return ke.kb_value;
 }//ukbdlnxc_getkeysym
 //*********************************************************************
@@ -2208,6 +2434,7 @@ UTRACEP("getkeysym keycode=%d,map=%d,sym=%04x\n",Pkeycode,Pkeymap,ke.kb_value);/
 //*********************************************************************
 void ukbdlnxc_setkeysym(int Pkeycode,int Pkeymap,int Psymid)
 {
+#ifdef QQQ                                                         //~v7imI~
     struct kbentry ke;
 static int Smsgsw;                                                 //~v398I~
 //************************
@@ -2220,7 +2447,7 @@ static int Smsgsw;                                                 //~v398I~
     ke.kb_table=(UCHAR)Pkeymap;                                    //~v6D0I~
 //  ke.kb_value=Psymid;                                            //~v6D0R~
     ke.kb_value=(USHORT)Psymid;                                    //~v6D0I~
-//UTRACEP("setkeysym keycode=%x,map=%d,sym=%04x\n",Pkeycode,Pkeymap,Psymid);//~v57NR~
+	UTRACEP("%s:ioctl SET keycode=%x,map=%d,sym=%04x\n",UTT,Pkeycode,Pkeymap,Psymid);//~v7h3R~
   
     if (ioctl(Sfdioctl,KDSKBENT,(unsigned long)&ke))               //~v39ZR~
     {
@@ -2234,7 +2461,7 @@ static int Smsgsw;                                                 //~v398I~
         }                                                          //~v398I~
 //      uabend(4,errno,0,0);                                       //~v398R~
     }
-  
+#endif //QQQ                                                       //~v7imI~
     return;
 }//ukbdlnxc_setkeysym(void)
 //*********************************************************************
@@ -2262,12 +2489,12 @@ static int Smsgsw;                                                 //~v398I~
 		}                                                          //~v398I~
         return "";                                                 //~v398I~
     }
-//UTRACEP("getstr sym=%04x,str=%02x %02x %02x %02x %02x\n",Psymid, //~v57NR~
-//        *Skbs.kb_string,                                         //~v57NR~
-//        *(Skbs.kb_string+1),                                     //~v57NR~
-//        *(Skbs.kb_string+2),                                     //~v57NR~
-//        *(Skbs.kb_string+3),                                     //~v57NR~
-//        *(Skbs.kb_string+4));                                    //~v57NR~
+UTRACEP("%s:sym=%04x,str=%02x %02x %02x %02x %02x\n",UTT,Psymid,   //~v7h3R~
+        *Skbs.kb_string,                                           //~v7h3R~
+        *(Skbs.kb_string+1),                                       //~v7h3R~
+        *(Skbs.kb_string+2),                                       //~v7h3R~
+        *(Skbs.kb_string+3),                                       //~v7h3R~
+        *(Skbs.kb_string+4));                                      //~v7h3R~
     return Skbs.kb_string;
 }//ukbdlnxc_getstring
 //*********************************************************************
@@ -2279,24 +2506,29 @@ void ukbdlnxc_setstring(int Psymid,char *Pstr)
 static int Smsgsw;                                                 //~v398I~
 //************************
 	if (Gukbdl_flag & GUKBDL_NOSETSTR)	//bypass set string req by xekbchk//~v57MI~
+    {                                                              //~v7h3I~
+		UTRACEP("%s:GUKBDL_NOSETSTR sym=%04x,str=%s\n",UTT,Psymid,Pstr);//~v7h3I~
         return;                                                    //~v57MI~
+    }                                                              //~v7h3I~
 //  if (Stermid & TERM_SIMID)   //X terminal sim                   //~v57NR~
 //      return;                                                    //~v57NR~
 //  kbs.kb_func=KVAL(Psymid);                                      //~v6D0R~
     kbs.kb_func=(UCHAR)KVAL(Psymid);                               //~v6D0I~
     strcpy(kbs.kb_string,Pstr);
-//UTRACEP("setstr sym=%04x,str=%02x %02x %02x %02x %02x\n",Psymid,*Pstr,*(Pstr+1),*(Pstr+2),*(Pstr+3),*(Pstr+4));//~v524R~
+	UTRACEP("%s:sym=%04x,str=%02x %02x %02x %02x %02x\n",UTT,Psymid,*Pstr,*(Pstr+1),*(Pstr+2),*(Pstr+3),*(Pstr+4));//~v7h3R~
 //printf("setstr sym=%04x,str=%02x %02x %02x %02x %02x\n",Psymid,*Pstr,*(Pstr+1),*(Pstr+2),*(Pstr+3),*(Pstr+4));//~v525R~
-  
     if (ioctl(Sfdioctl,KDSKBSENT,(unsigned long)&kbs))             //~v39ZR~
     {
     	if (!Smsgsw)                                               //~v398I~
         {                                                          //~v398I~
         	Smsgsw=1;                                              //~v398I~
-        	fprintf(stderr, "KDSKBSENT failed to bind string '%s' to function %04x :",//~v57BR~
-            	    Pstr,KVAL(Psymid));                            //~v398R~
+	    	int errno2=errno;                                      //~v7iuI~
+        	fprintf(stderr, "KDSKBSENT failed(errno=%d) to bind string '%s' to function %04x :",//+v7iuR~
+            	    errno2,Pstr,KVAL(Psymid));                     //+v7iuR~
         	perror("");                                            //~v398R~
         	fprintf(stderr,"\r");                                  //~v398I~
+        	UTRACEP("%s:KDSKBSENT failed(errno=%d) to bind string '%s' to function %04x :",//~v7iuI~
+            	    UTT,errno2,Pstr,KVAL(Psymid));                 //~v7iuI~
         }                                                          //~v398I~
 //      uabend(6,errno,0,0);                                       //~v398R~
     }
@@ -2312,6 +2544,7 @@ static int Smsgsw;                                                 //~v398I~
 //************************
 //  if (Stermid & TERM_SIMID)   //X terminal sim                   //~v57NR~
 //      return;                                                    //~v57NR~
+	UTRACEP("%s\n",UTT);                                           //~v7h3I~
     if(ioctl(Sfdioctl,KDGKBDIACR,(unsigned long)Pkd))              //~v39ZR~
     {
     	if (!Smsgsw)                                               //~v398I~
@@ -2334,6 +2567,7 @@ static int Smsgsw;                                                 //~v398I~
 //************************
 //  if (Stermid & TERM_SIMID)   //X terminal sim                   //~v57NR~
 //      return;                                                    //~v57NR~
+	UTRACEP("%s\n",UTT);                                           //~v7h3I~
     if(ioctl(Sfdioctl,KDSKBDIACR,(unsigned long)Pkd))              //~v39ZR~
     {
     	if (!Smsgsw)                                               //~v398I~
@@ -2356,6 +2590,7 @@ int ukbdlnxc_setmetamode(int Prestoresw)
 static int Sometamode;
     int cmetamode,nmetamode;
 //*************************************
+	UTRACEP("%s Scursessw=%d\n",UTT,Scursessw);                    //~v7h3I~
     if (Scursessw)  //uviol already set metamode                   //~v324I~
         return 0;                                                  //~v324I~
     if (ioctl(Sfdioctl,KDGKBMETA,&cmetamode))                      //~v39ZR~
@@ -2387,6 +2622,7 @@ printf("before setmetamode curr=%d,new=%d\n",cmetamode,nmetamode); //~v57BR~
     else                                                           //~v50zI~
 		Gukbdl_flag&=~GUKBDL_METAMODE;	//reset metamode           //~v50zI~
 printf("after setmetamode curr=%d,new=%d,Gbl=%x\n",cmetamode,nmetamode,Gukbdl_flag);//~v57BR~
+UTRACEP("%s:after setmetamode curr=%d,new=%d,Gbl=%x\n",UTT,cmetamode,nmetamode,Gukbdl_flag);//~v7h3I~
     if (!Prestoresw)
         if (!Sometamode)           //save only at first
             Sometamode=nmetamode;
@@ -2404,6 +2640,7 @@ int ukbdlnxc_getconsole(int *Ppttyfd)                              //~v39ZR~
 //*************************************
 //  ttyn=ttyname(0);	//ttyname of stdin                         //~v6a0R~
     ttyn=uttyname(0);	//ttyname of stdin                         //~v6a0I~
+	UTRACEP("%s ttyn=%s\n",UTT,ttyn);                              //~v7h3I~
     *Ppttyfd=0;                                                    //~v39ZR~
   if (ttyn)                                                        //~v5m1I~
     if (*(ttyn+8)=='p')  //under pty                               //~v39ZR~
@@ -2436,6 +2673,7 @@ int ukbdlnxc_getconsole(int *Ppttyfd)                              //~v39ZR~
         return fd;
 
     fprintf(stderr,"Couldnt get a file descriptor referring to the console;use stdin\r\n");//~v398R~
+    UTRACEP("%s:Couldnt get a file descriptor referring to the console;use stdin\r\n",UTT);//~v7h3I~
 //  uabend(11,errno,0,0);                                          //~v398R~
     return fileno(stdin);                                          //~v398M~
 }//ukbdlnxc_getconsole                                             //~v398R~
@@ -2462,6 +2700,7 @@ int ukbdlnxc_getptty(void)                                         //~v39ZI~
     Sttynosv=0;                                                    //~v39ZI~
 //  ttyn=ttyname(0);                                               //~v6a0R~
     ttyn=uttyname(0);                                              //~v6a0I~
+	UTRACEP("%s:ttyn=%s\n",UTT,ttyn);                              //~v7h3I~
     if (ttyn)                                                      //~v5m1I~
     	return 0;                                                  //~v5m1I~
     if (*(ttyn+8)!='p')          // /dev/ttypxx                    //~v39ZI~
@@ -2496,7 +2735,7 @@ int ukbdlnxc_open(char *Pname)
     int fd;
 //*************************************
     fd=open(Pname,O_RDONLY);
-//printf("open %s,fd=%d\n",Pname,fd);
+	UTRACEP("%s:open %s,fd=%d\n",UTT,Pname,fd);                    //~v7h3R~
     if (fd < 0 && errno == EACCES)
         fd=open(Pname,O_WRONLY);
     if (fd < 0 || ! ukbdlnxc_chkconsole(fd))
@@ -2525,9 +2764,11 @@ int ukbdlnxc_chkconsole(int Pfd)
 		fprintf(stderr,"keyboard type err;fd=%d,arg=%d\r\n",Pfd,arg);//~v398R~
     return rc;
 #else                                                              //~v39iI~
+	UTRACEP("%s:rc=%d\n",UTT,isatty(Pfd));                         //~v7h3R~
     return isatty(Pfd);                                            //~v39iI~
 #endif                                                             //~v39iI~
 }//ukbdlnxc_chkconsole(int Pfd)
+#ifdef QQQ                                                         //~v7imI~
 //*********************************************************************//~v386I~
 //* save status to be restored if 1st session                      //~v386I~
 //* ret  :1 1st session then saved,0:not 1st session               //~v386I~
@@ -2536,19 +2777,23 @@ int ukbdlnxc_save1st(void)                                         //~v386I~
 {                                                                  //~v386I~
     int ctr,len,ii;                                                //~v386R~
     char *oldstr;                                                  //~v386R~
+    PFUNCKEYTBL pfkt;                                              //~v7isI~
 //******************************                                   //~v386I~
+	UTRACEP("%s:Stermid=%02x\n",UTT,Stermid);                      //~v7h3I~
 	if (Stermid)	//xterm/kterm                                  //~v501I~
     	return 0;                                                  //~v501I~
 	if (ukbdlnxc_pidsetlock())	//create pid lock file             //~v386I~
         return 0;                                                  //~v386I~
+	UTRACEP("%s:pidsetlock OK\n",UTT);                             //~v7h3I~
 //create save file                                                 //~v386I~
 	if ((Sfdlockfile=open(Slockfile,O_WRONLY|O_CREAT|O_EXCL|O_SYNC,0666))<=0)//~v386R~
     {                                                              //~v386I~
     	if (errno!=EEXIST)	//not exist err                        //~v386R~
             printf("%s create-open failed,rc=%d\n",Slockfile,errno);//~v386R~
-        printf("\nukbdlnxc:kbd save file already exist\n");        //~v524R~
+        printf("%s:kbd save file open errno=%d,%s already exist\n",UTT,errno,Slockfile);//~v7isI~
         return 0;                                                  //~v386I~
     }                                                              //~v386I~
+	UTRACEP("%s:lockfile(%s) open ok\n",UTT,Slockfile);            //~v7h3I~
     Slockstatus|=LS_FIRST;  //save file created                    //~v524I~
 //header                                                           //~v386R~
     ukbdlnxc_lockfwrite("KeyInfo:",8);                             //~v386I~
@@ -2558,7 +2803,13 @@ int ukbdlnxc_save1st(void)                                         //~v386I~
     ukbdlnxc_lockfwrite(&ctr,sizeof(ctr));                         //~v386I~
 //  len=sizeof(FUNCKEYTBL)*ctr;                                    //~v386I~//~v6D0R~
     len=(int)sizeof(FUNCKEYTBL)*ctr;                               //~v6D0I~
-    ukbdlnxc_lockfwrite(Spfktbl[0],len);                           //~v386I~
+//  ukbdlnxc_lockfwrite(Spfktbl[0],len);                           //~v7itR~
+    for (ii=0;ii<PFKTNO;ii++)        //keycode                     //~v7itI~
+    {                                                              //~v7itI~
+        pfkt=Spfktbl[ii];                                          //~v7itI~
+		UTRACEP("%s:write spfktbl ii=%d,pfkt=%p\n",UTT,ii,pfkt);   //~v7itI~
+    	ukbdlnxc_lockfwrite(pfkt,sizeof(FUNCKEYTBL));              //~v7itI~
+    }                                                              //~v7itI~
 //compose                                                          //~v386I~
     ukbdlnxc_lockfwrite("Compose:",8);                             //~v386I~
     len=sizeof(Ssavecompose);                                      //~v386I~
@@ -2583,7 +2834,7 @@ int ukbdlnxc_save1st(void)                                         //~v386I~
     for (ii=0;ii<FSTNO;ii++)        //keycode                      //~v386I~
     {                                                              //~v386I~
         oldstr=Sstrtbl[ii].FSTstrold;                              //~v386I~
-//printf("savestr ii=%d,%s\n",ii,oldstr);                          //~v525R~
+        UTRACEP("%s:ii=%d,oldstr=%s\n",UTT,ii,oldstr);
         if (oldstr)                                                //~v386I~
         {                                                          //~v386I~
 //      	len=strlen(oldstr)+1;                                  //~v386I~//~v6D0R~
@@ -2603,12 +2854,14 @@ int ukbdlnxc_save1st(void)                                         //~v386I~
 	Slockfsavedsw=1;	//saved by me                              //~v386R~
     return 1;                                                      //~v386I~
 }//ukbdlnxc_save1st                                                //~v386I~
+#endif  //QQQ                                                      //~v7imI~
 //*********************************************************************//~v386I~
 //* chk last session by ock file,restre saved status if last.      //~v386I~
 //* ret 1:last session,0:not last                                  //~v386I~
 //*********************************************************************//~v386I~
 int ukbdlnxc_restorelast(void)                                     //~v386I~
 {                                                                  //~v386I~
+#ifdef QQQ                                                         //~v7imI~
     int ctr,len,ii,jj;                                             //~v386R~
     char buff[16];                                                 //~v386I~
     char *poldstrsaved0,*poldstrsaved,*poldstr;                    //~v386R~
@@ -2711,6 +2964,7 @@ int ukbdlnxc_restorelast(void)                                     //~v386I~
         for (ii=0,pstrt=Sstrtbl,poldstr=poldstrsaved;ii<FSTNO;ii++,pstrt++,pstrtsaved++)//~v525R~
         {                                                          //~v386R~
 //printf("readstr ii=%d,%p=%s\n",ii,pstrtsaved->FSTstrold,poldstr);//~v525R~
+        	UTRACEP("%s:ii=%d,pstrtsaved->oldstr=%s\n",UTT,ii,pstrtsaved->FSTstrold);
             if ((pstrt->FSTstrold=pstrtsaved->FSTstrold)!=0)       //~v386R~
             {                                                      //~v386R~
 //              len=strlen(poldstr)+1;                             //~v386R~//~v6D0R~
@@ -2719,6 +2973,7 @@ int ukbdlnxc_restorelast(void)                                     //~v386I~
                 pstrt->FSTstrold=malloc((size_t)len);   //for later free//~v6D0I~
 //              memcpy(pstrt->FSTstrold,poldstr,len);              //~v386R~//~v6D0R~
                 memcpy(pstrt->FSTstrold,poldstr,(size_t)len);      //~v6D0I~
+	        	UTRACEP("%s:ii=%d,pstrt->oldstr=%s\n",UTT,ii,pstrt->FSTstrold);
                 poldstr+=len;                                      //~v386R~
             }                                                      //~v386R~
         }                                                          //~v386R~
@@ -2726,17 +2981,23 @@ int ukbdlnxc_restorelast(void)                                     //~v386I~
     free(pfktsaved0);                                              //~v386I~
     free(pstrtsaved0);                                             //~v386I~
     free(poldstrsaved0);                                           //~v386I~
+#endif //QQQ                                                       //~v7imI~
     return 1;			//restore                                  //~v386I~
 }//ukbdlnxc_restorelast                                            //~v386I~
+#ifdef QQQ                                                         //~v7imI~
 //*********************************************************************//~v386I~
 //* write                                                          //~v386I~
 //*********************************************************************//~v386I~
 int ukbdlnxc_lockfwrite(void *Paddr,int Plen)                      //~v386I~
 {                                                                  //~v386I~
 //******************************                                   //~v386I~
+	UTRACED("data",Paddr,Plen);                                    //~v7h3I~
+  if (1)
+    return 0;
     if (write(Sfdlockfile,Paddr,(size_t)Plen)==Plen)               //~v386R~
     	return 0;                                                  //~v386I~
-    printf("%s write err,rc=%d\n",Slockfile,errno);                //~v386R~
+    UTRACEP("%s:write err,errno=%d\n",UTT,errno);                  //~v7h3R~
+    printf("%s write err,rc=%d\n",Slockfile,errno);                //~v7h3I~
     return 4;                                                      //~v386I~
 }//ukbdlnxc_lockfwrite                                             //~v386I~
 //*********************************************************************//~v386I~
@@ -2746,10 +3007,16 @@ int ukbdlnxc_lockfread(void *Paddr,int Plen)                       //~v386I~
 {                                                                  //~v386I~
 //******************************                                   //~v386I~
     if (read(Sfdlockfile,Paddr,(size_t)Plen)==Plen)                //~v386R~
+    {                                                              //~v7h3I~
+		UTRACED("data",Paddr,Plen);                                //~v7h3I~
     	return 0;                                                  //~v386I~
+    }                                                              //~v7h3I~
+    UTRACEP("%s:read err,errno=%d\n",UTT,errno);                   //~v7h3I~
     printf("%s read err,rc=%d\n",Slockfile,errno);                 //~v386I~
     return 4;                                                      //~v386I~
 }//ukbdlnxc_lockfread                                              //~v386I~
+#endif //QQQ                                                       //~v7imI~
+#ifdef QQQ                                                         //~v7imI~
 //*********************************************************************//~v386I~
 //* setlock                                                        //~v386I~
 //* rc:0:lock gotten,4:err                                         //~v386I~
@@ -2760,6 +3027,7 @@ int ukbdlnxc_pidsetlock(void)                                      //~v386I~
 //  pid_t pid;                                                     //~v524R~
 //  int fd;                                                        //~v524R~
 //******************************                                   //~v386I~
+	UTRACEP("%s\n",UTT);                                           //~v7h3I~
 //create lock file                                                 //~v386M~
 //  pid=getpid();                                                  //~v524R~
 //  sprintf(lockpidfile,"%s_%d",Slockfile,pid);                    //~v524R~
@@ -2769,12 +3037,14 @@ int ukbdlnxc_pidsetlock(void)                                      //~v386I~
         printf("%s create-open failed,rc=%d\n",Slockfile2,errno);  //~v524R~
         return 4;                                                  //~v386I~
     }                                                              //~v386M~
+	UTRACEP("%s:Slockfile2(%s) Open OK\n",UTT,Slockfile2);         //~v7h3R~
 //  Spidlocksw=1;	//pidlock file allocated sw                    //~v524R~
     if (flock(Sfdlockfile2,LOCK_SH))                               //~v524I~
     {                                                              //~v524I~
         printf("%s flock(SHARED) failed,rc=%d\n",Slockfile2,errno);//~v524I~
         return 4;                                                  //~v524I~
     }                                                              //~v524I~
+	UTRACEP("%s:Slockfile2(%s) flock share OK\n",UTT,Slockfile2);  //~v7h3R~
     Slockstatus|=LS_SH;	//SHARED gotten                            //~v524I~
 //  if (close(fd))//force write                                    //~v524R~
 //  {                                                              //~v524R~
@@ -2793,6 +3063,7 @@ int ukbdlnxc_pidresetlock(void)                                    //~v386I~
 //  pid_t pid;                                                     //~v524R~
 //******************************                                   //~v386I~
 //  if (!Spidlocksw)                                               //~v524R~
+	UTRACEP("%s:Slockstatus=%02x\n",UTT,Slockstatus);              //~v7h3I~
     if (!(Slockstatus & (LS_SH|LS_EX)))	//SHARED not gotten        //~v524R~
     	return 1;                                                  //~v386R~
 //create lock file                                                 //~v386I~
@@ -2809,6 +3080,7 @@ int ukbdlnxc_pidresetlock(void)                                    //~v386I~
         printf("%s flock(UNLOCK) failed,rc=%d\n",Slockfile2,errno);//~v524I~
         return 4;                                                  //~v524I~
     }                                                              //~v524I~
+	UTRACEP("%s UNLOCK\n",UTT);                                    //~v7h3I~
     Slockstatus&=~(LS_SH|LS_EX);	//reset lock                   //~v524I~
 	return 0;                                                      //~v386I~
 }//ukbdlnxc_pidresetlock(void)                                     //~v386I~
@@ -2827,6 +3099,7 @@ int ukbdlnxc_pidchklock(void)                                      //~v386I~
 //      ufree(pudirlist);                                          //~v524R~
 //      return 1;           //not last                             //~v524R~
 //  }                                                              //~v524R~
+	UTRACEP("%s\n",UTT);                                           //~v7h3I~
     if (flock(Sfdlockfile2,LOCK_EX|LOCK_NB)) 	//EXCLUSIVE by NO BLOCK mode//~v524I~
     {                                                              //~v524I~
     	if (errno==EWOULDBLOCK)	//blocked                          //~v524I~
@@ -2838,9 +3111,11 @@ int ukbdlnxc_pidchklock(void)                                      //~v386I~
         return 4;                                                  //~v524I~
     }                                                              //~v524I~
     Slockstatus|=(LS_EX|LS_LAST);	//EXCLUSIVE lock gotten        //~v524I~
+	UTRACEP("%s:Slockstatus=%02x\n",UTT,Slockstatus);              //~v7h3I~
     printf("\nukbdlnxc:restored kbd status\n");                    //~v524R~
 	return 0;                                                      //~v386I~
 }//ukbdlnxc_pidchklock                                             //~v524R~
+#endif  //QQQ                                                      //~v7imI~
 //**********************************************************************//~v57yI~
 //* process input mapfile                                          //~v57yI~
 //*    record fmt   ;; @key=keyname=^[xxx                          //~v57yI~
@@ -2860,12 +3135,15 @@ int ukbdlnxc_chngttkey(int Popt,char *Ppfile)                      //~v5mvI~
     char fpath[_MAX_PATH];                                         //~v5k8I~
     int  escsw;                                                    //~v5muI~
 	static int Sdupchk;                                            //~v5mvI~
+    int oldscktno;                                                 //~v7irI~
 //************************                                         //~v57yI~
 	if (Sdupchk)                                                   //~v5mvI~
     	return 1;                                                  //~v5mvI~
+    oldscktno=Scktno;                                              //~v7irI~
     Sdupchk=1;                                                     //~v5mvI~
     envterm=getenv("TERM");                                        //~v57LI~
     envxeterm=getenv("XETERM");                                    //~v57NI~
+    UTRACEP("%s:fnm=%s,envterm=%s\n",UTT,Ppfile,envterm);          //~v7inI~
 //  termsimid=ukbdl_gettermid() & TERM_SIMID; 	//terminal simulater//~v57NR~
     termid=ukbdl_gettermid();                                      //~v57NI~
     termsimid=termid  & TERM_SIMID; 	//terminal simulater       //~v57NI~
@@ -2907,17 +3185,27 @@ int ukbdlnxc_chngttkey(int Popt,char *Ppfile)                      //~v5mvI~
         	continue;                                              //~v57yI~
         if (*pc=='[')	//termname section                         //~v57LI~
         {                                                          //~v57LI~
+		    UTRACEP("%s:fgets=%s\n",UTT,buff);                     //~v7inI~
+            char *pc2=strchr(pc,']');                              //~v7inI~
+            char ch3=0;                                            //~v7inI~
+            if (*pc2)                                              //~v7inI~
+            {                                                      //~v7inI~
+                ch3=*pc2;                                          //~v7inI~
+                *pc2=0;                                            //~v7inI~
+            }                                                      //~v7inI~
             pc++;                                                  //~v57LI~
             len=0;                                                 //~v57NI~
         	if (envxeterm && *envxeterm && !memicmp(pc,envxeterm,strlen(envxeterm)))	//by TERM env//~v57NR~
 //              len=strlen(envxeterm);                             //~v57NI~//~v6D0R~
                 len=(int)strlen(envxeterm);                        //~v6D0I~
             else                                                   //~v57NI~
-        	if (!memicmp(pc,TERMNAME_COMM,sizeof(TERMNAME_COMM)-1))	//common//~v57LR~
+//      	if (!memicmp(pc,TERMNAME_COMM,sizeof(TERMNAME_COMM)-1))	//common//~v7inR~
+          	if (!stricmp(pc,TERMNAME_COMM))                        //~v7inI~
 //              applysw=1;                                         //~v57NR~
         		len=sizeof(TERMNAME_COMM)-1;	//common           //~v57NI~
             else                                                   //~v57LI~
-        	if (!memicmp(pc,TERMNAME_G,sizeof(TERMNAME_G)-1))	//gnome-terminal//~v57LR~
+//        	if (!memicmp(pc,TERMNAME_G,sizeof(TERMNAME_G)-1))	//gnome-terminal//~v7inR~
+        	if (!stricmp(pc,TERMNAME_G))	//gnome-terminal       //~v7inI~
             {                                                      //~v57LI~
             	if (termsimid==TERM_GTERMSIM)                      //~v57LI~
 //                  applysw=1;                                     //~v57NR~
@@ -2926,7 +3214,8 @@ int ukbdlnxc_chngttkey(int Popt,char *Ppfile)                      //~v5mvI~
 //                  applysw=0;                                     //~v57NR~
             }                                                      //~v57LI~
             else                                                   //~v57LI~
-        	if (!memicmp(pc,TERMNAME_K,sizeof(TERMNAME_K)-1))	//kterm//~v57LR~
+//        	if (!memicmp(pc,TERMNAME_K,sizeof(TERMNAME_K)-1))	//kterm//~v7inR~
+          	if (!stricmp(pc,TERMNAME_K))	//kterm                //~v7inI~
             {                                                      //~v57LI~
             	if (termsimid==TERM_KTERMSIM)                      //~v57LI~
 //                  applysw=1;                                     //~v57NR~
@@ -2935,7 +3224,8 @@ int ukbdlnxc_chngttkey(int Popt,char *Ppfile)                      //~v5mvI~
 //                  applysw=0;                                     //~v57NR~
             }                                                      //~v57LI~
             else                                                   //~v57LI~
-        	if (!memicmp(pc,TERMNAME_X,sizeof(TERMNAME_X)-1))	//xterm//~v57LR~
+//        	if (!memicmp(pc,TERMNAME_X,sizeof(TERMNAME_X)-1))	//xterm//~v7inR~
+        	if (!stricmp(pc,TERMNAME_X))	//xterm                //~v7inI~
             {                                                      //~v57LI~
             	if (termsimid==TERM_XTERMSIM)                      //~v57LI~
 //                  applysw=1;                                     //~v57NR~
@@ -2944,12 +3234,15 @@ int ukbdlnxc_chngttkey(int Popt,char *Ppfile)                      //~v5mvI~
 //                  applysw=0;                                     //~v57NR~
             }                                                      //~v57LI~
             else                                                   //~v57LI~
-        	if (envterm && *envterm && !memicmp(pc,envterm,strlen(envterm)))	//by TERM env//~v57NR~
+//        	if (envterm && *envterm && !memicmp(pc,envterm,strlen(envterm)))	//by TERM env//~v7inR~
+        	if (envterm && *envterm && !stricmp(pc,envterm))	//by TERM env//~v7inI~
 //              applysw=1;                                         //~v57NR~
 //      	    len=strlen(envterm); 	//by TERM env              //~v57NI~//~v6D0R~
         	    len=(int)strlen(envterm); 	//by TERM env          //~v6D0I~
 //          else                                                   //~v57NR~
 //              applysw=0;                                         //~v57NR~
+            if (pc2)                                               //~v7inI~
+                *pc2=ch3;                                          //~v7inI~
             if (len && *(pc+len)==']')                             //~v57NR~
                 applysw=1;                                         //~v57NI~
             else                                                   //~v57NI~
@@ -3066,6 +3359,7 @@ int ukbdlnxc_chngttkey(int Popt,char *Ppfile)                      //~v5mvI~
                     break;                                         //~v57yR~
                 }                                                  //~v57yR~
             }                                                      //~v57yR~
+		    UTRACEP("%s:foundsw=%d\n",UTT,foundsw);                //~v7inI~
             if (!foundsw)                                          //~v57yR~
             {                                                      //~v57yR~
                 uerrmsg("keyname (%.*s) is invalid: %s",0,         //~v57yR~
@@ -3138,6 +3432,8 @@ int ukbdlnxc_chngttkey(int Popt,char *Ppfile)                      //~v5mvI~
         if (errsw)                                                 //~v57yI~
         	rc++;                                                  //~v57yI~
     }                                                              //~v57yI~
+    if (oldscktno!=Scktno)                                         //~v7irI~
+		sortckt();                                                 //~v7irI~
     if (rc)                                                        //~v57yI~
     {                                                              //~v5mvI~
 	  if ((Popt & UKBDLNXC_CTKINIT))                               //~v5mvI~
@@ -3196,6 +3492,7 @@ int ukbdlnxc_setrctl(int Popt)                                     //~v5mvR~
     }                                                              //~v5mvI~
     return rc;                                                     //~v5mvR~
 }//ukbdlnxc_setrctl                                                //~v5mvI~
+#ifdef AAA                                                         //~v7ipI~
 //**********************************************************************//~v5mvI~
 //* setup rctl string by ini file                                  //~v5mvI~
 //**********************************************************************//~v5mvI~
@@ -3293,8 +3590,13 @@ int ukbdlnxc_setrctlstr(int Popt,char *Pstr)                       //~v5mvI~
     }//err break loop                                              //~v5mvI~
     if (errsw)                                                     //~v5mvI~
     	rc++;                                                      //~v5mvI~
+    if (rc)                                                        //~v7h3I~
+    {                                                              //~v7h3I~
+    	UTRACEP("%s:rc=%d\n",UTT,rc);                              //~v7h3I~
+    }                                                              //~v7h3I~
     return 0;                                                      //~v5mvI~
 }//ukbdlnxc_setrctlstr                                             //~v5mvI~
+#endif //AAA                                                       //~v7ipI~
 //************************************************************************//~v6a0M~
 //************************************************************************//~v6a0M~
 char *uttyname(int fd)                                             //~v6a0M~
@@ -3302,6 +3604,804 @@ char *uttyname(int fd)                                             //~v6a0M~
 #ifdef ARM                                                         //~v6a0M~
 	return "/dev/ttyp01";	//assume not console but pts           //~v6a0M~
 #else                                                              //~v6a0M~
+	UTRACEP("%s:fd=%d,ttyname=%s\n",UTT,fd,ttyname(fd));           //~v7h3I~
 	return ttyname(fd);                                            //~v6a0M~
 #endif                                                             //~v6a0M~
 }//uttyname                                                        //~v6a0M~
+//********************************************************         //~v7isI~
+static int compare_str(const void *Pp1, const void *Pp2)           //~v7isI~
+{                                                                  //~v7isI~
+    const CURSESKEYTBL *p1=(const CURSESKEYTBL*)Pp1;               //~v7isI~
+    const CURSESKEYTBL *p2=(const CURSESKEYTBL*)Pp2;               //~v7isI~
+	int rc=strcmp(p1->CKTstring,p2->CKTstring);                    //~v7isI~
+    return rc;                                                     //~v7isI~
+}                                                                  //~v7isI~
+//************************************************************************//~v7irI~
+void sortckt(void)                                                 //~v7irI~
+{                                                                  //~v7irI~
+	UTRACEP("%s:entno=%d\n",UTT,Scktno);                           //~v7irI~
+    qsort(Scurseskeytbl,(size_t)Scktno, sizeof(Scurseskeytbl[0]),compare_str);//~v7irI~
+    if (Scase)                                                     //~v7iuI~
+	    printf("%s after sort **entno=%d **************************************\n",UTT,Scktno);//~v7iuR~
+}                                                                  //~v7irI~
+//********************************************************         //~v7irI~
+static int bisearch(char *Pstring,CURSESKEYTBL *Ptable,int Pmax,int Preadlen)//~v7irI~
+{                                                                  //~v7irI~
+  	int min=0;                                                     //~v7irI~
+  	int max=Pmax;                                                  //~v7irI~
+  	int mid,rc1,rc2,len1,len2;                                     //~v7irI~
+    CURSESKEYTBL *pckt1,*pckt2;                                    //~v7irI~
+    //************                                                 //~v7irI~
+  	pckt1=Ptable;                                                  //~v7irI~
+  	pckt2=Ptable+Pmax;                                             //~v7irI~
+    len1=min(Preadlen,pckt1->CKTlen);                              //~v7irI~
+    len2=min(Preadlen,pckt2->CKTlen);                              //~v7irI~
+  	rc1=memcmp(Pstring,pckt1->CKTstring,(size_t)len1);             //~v7irI~
+  	rc2=memcmp(Pstring,pckt2->CKTstring,(size_t)len2);             //~v7irI~
+    if (!rc1)                                                      //~v7irI~
+    	rc1=Preadlen-pckt1->CKTlen;                                //~v7irI~
+    if (!rc2)                                                      //~v7irI~
+    	rc2=Preadlen-pckt2->CKTlen;                                //~v7irI~
+    if (!rc1)                                                      //~v7irI~
+    	return 0;                                                  //~v7irI~
+    if (!rc2)                                                      //~v7irI~
+    	return Pmax;                                               //~v7irI~
+  	if (rc1<0 || rc2>0)                                            //~v7irI~
+    	return -1;                                                 //~v7irI~
+  	while (max>=min)                                               //~v7irI~
+	{                                                              //~v7irI~
+    	mid=(min+max)/ 2;                                          //~v7irI~
+	    CURSESKEYTBL *pckt=Ptable+mid;                             //~v7irI~
+	    int len=min(Preadlen,pckt->CKTlen);                        //~v7irI~
+	    int rc=memcmp(Pstring,pckt->CKTstring,(size_t)len);        //~v7irI~
+	    if (!rc)                                                   //~v7irI~
+    		rc=Preadlen-pckt->CKTlen;                              //~v7irI~
+        if (!rc)                                                   //~v7irI~
+      		return mid;                                            //~v7irI~
+	    if (rc>0)                                                  //~v7irI~
+      		min=mid+1;                                             //~v7irI~
+    	else                                                       //~v7irI~
+			max=mid-1;                                             //~v7irI~
+  	}                                                              //~v7irI~
+  	return -1;                                                     //~v7irI~
+}                                                                  //~v7irI~
+//********************************************************         //~v7irI~
+static int searckt(char *Pstr,int Preadlen)                        //~v7irI~
+{                                                                  //~v7irI~
+	int idx=bisearch(Pstr,Scurseskeytbl,Scktno-1,Preadlen);        //~v7irI~
+    UTRACEP("%s:idx=%d,readlen=%d\n",UTT,idx,Preadlen);            //~v7irI~
+    return idx;                                                    //~v7irI~
+}                                                                  //~v7irI~
+//*********************************************************************//~v7isI~
+char *getTermInfoString(char *Pkeyname)                            //~v7isI~
+{                                                                  //~v7isI~
+	char *str=tigetstr(Pkeyname);                                  //~v7isI~
+    if (!str || str==(char*)(-1))                                  //~v7isI~
+    {                                                              //~v7isI~
+        if (Scase)  //ukbdlnxc test main                           //~v7iuI~
+    		printf("%s:@@@@ keyname=%s,tigetstr failed\n",UTT,Pkeyname);//~v7iuR~
+    	UTRACEP("%s:@@@@ keyname=%s,tigetstr failed\n",UTT,Pkeyname);//~v7iuI~
+        str=0;                                                     //~v7isI~
+    }                                                              //~v7isI~
+    else                                                           //~v7isI~
+    {                                                              //~v7isI~
+        char *strcopy=umalloc(strlen(str)+1);                      //~v7isI~
+        strcpy(strcopy,str);                                       //~v7isI~
+        str=strcopy;                                               //~v7isI~
+    }                                                              //~v7isI~
+	UTRACEP("%s:key-%s,string=%s\n",UTT,Pkeyname,str);             //~v7iuR~
+    return str;                                                    //~v7isI~
+}                                                                  //~v7isI~
+//*********************************************************************//~v7isI~
+char *printString(char *Ps)                                        //~v7isI~
+{                                                                  //~v7isI~
+	static char sline[256],*pc,*pco;                               //~v7isI~
+    if (!Ps)                                                       //~v7isI~
+    	return "(NULL)";                                           //~v7isI~
+    for (pc=Ps,pco=sline;*pc;pc++)                                 //~v7isI~
+    	pco+=sprintf(pco,"%02x ",*pc);                             //~v7isI~
+    sprintf(pco,"%s",Ps);                                          //~v7isI~
+    return sline;                                                  //~v7isI~
+}                                                                  //~v7isI~
+//*********************************************************************//~v7isI~
+//* setup curses key table sub                                     //~v7isI~
+//*********************************************************************//~v7isI~
+void listScurseskeytbl()                                           //~v7isI~
+{                                                                  //~v7isI~
+#ifdef AAA                                                         //~v7isI~
+    int ii,jj;                                                     //~v7isI~
+#endif                                                             //~v7isI~
+    PCURSESKEYTBL pckt,pckte;                                      //~v7isI~
+    PFUNCKEYTBL pfkt;                                              //~v7isI~
+//*********************************                                //~v7isI~
+    printf("%s **listScurseskeytbl ***Scktno=%d *******************************\n",UTT,Scktno);//~v7isI~
+    int idx=0;                                                     //~v7isI~
+    for (pckt=Scurseskeytbl,pckte=Scurseskeytbl+Scktno;pckt<pckte;pckt++,idx++)//~v7isI~
+    {                                                              //~v7isI~
+    	pfkt=pckt->CKTpfkt;                                        //~v7isI~
+#ifdef AAA                                                         //~v7isI~
+#ifdef AAA                                                         //~v7isI~
+    	printf("idx=%03d,npfkt=%p,modx=%04x,string=\"%s\",len=%d\n",idx,pfkt,pckt->CKTmodx,pckt->CKTstring,pckt->CKTlen);//~v7isI~
+    	printf("keyname=%s,symid=%04x,keycode=%d\n",pfkt->FKTkeyname,pfkt->FKTsymid,pfkt->FKTkeycode);//~v7isI~
+#endif                                                             //~v7isI~
+        for (ii=0;ii<FKT_MAX_SYM;ii++)                             //~v7isI~
+        {                                                          //~v7isI~
+//       if (!pfkt->FKTfkassign[ii])                               //~v7isI~
+         if (!pfkt->FKTdoskey[ii])                                 //~v7isI~
+         	continue;                                              //~v7isI~
+#ifdef AAA                                                         //~v7isI~
+    		printf("    ii=%d,assign=%04x,doskey=%04x,saveold=%04x,pfst=%p,terminfo=%s\n",ii,//~v7isI~
+                            pfkt->FKTfkassign[ii],                 //~v7isI~
+                            pfkt->FKTdoskey[ii],                   //~v7isI~
+                            pfkt->FKTfksaveold[ii],                //~v7isI~
+                            pfkt->FKTpfst[ii],                     //~v7isI~
+                            pfkt->FKTterminfo[ii]);                //~v7isI~
+#endif                                                             //~v7isI~
+            for (jj=0;jj<FKT_MAX_STR;jj++)                         //~v7isI~
+            {                                                      //~v7isI~
+               if (pfkt->FKTttstring[ii][jj])                      //~v7isI~
+#ifdef AAA                                                         //~v7isI~
+	    		printf("         jj=%d,flag=%04x,ttstr=\"%s\"\n",jj,//~v7isI~
+                		pfkt->FKTflag[ii][jj],                     //~v7isI~
+                        pfkt->FKTttstring[ii][jj]);                //~v7isI~
+#else                                                              //~v7isI~
+    	printf("ii=%d,jj=%d,keyname=%s,doskey=%04x,ttstr=%s\n",    //~v7isI~
+        		ii,jj,                                             //~v7isI~
+				pfkt->FKTkeyname,                                  //~v7isI~
+                            pfkt->FKTdoskey[ii],                   //~v7isI~
+                        pfkt->FKTttstring[ii][jj]);                //~v7isI~
+#endif                                                             //~v7isI~
+            }                                                      //~v7isI~
+        }                                                          //~v7isI~
+#else                                                              //~v7isI~
+        char wkstr[256];                                           //~v7isI~
+    	char *pc=pckt->CKTstring;                                  //~v7isI~
+                if (*pc==0x1b)                                     //~v7isI~
+                    sprintf(wkstr,"^[%s",pc+1);                    //~v7isI~
+                else                                               //~v7isI~
+                if (*pc<' '|| *pc>0x7e)                            //~v7isI~
+                    sprintf(wkstr,"0x%02x",*pc);                   //~v7isI~
+                else                                               //~v7isI~
+                	strcpy(wkstr,pc);                              //~v7isI~
+    	printf("idx=%03d,keyname=%s,modx=%04x,string=%s\n",        //~v7isI~
+    			idx,pfkt->FKTkeyname,                              //~v7isI~
+    				pckt->CKTmodx,wkstr);                          //~v7isI~
+#endif                                                             //~v7isI~
+    }                                                              //~v7isI~
+}//listScurseskeytbl()                                             //~v7isI~
+//*********************************************************************//~v7isI~
+typedef struct _termkey{char *name;char *str;int sym;} termkey,*ptermkey;//~v7isI~
+static termkey Stermkey[STRWRITE];                                 //~v7isI~
+//** #define K_FIND K(KT_FN,20)     is /usr/include/linux/keyboard.h   *************//~v7isI~
+//** #define key_f1  CUR String[66] is /usr/include/term.h             *************//~v7isI~
+//** listkey get  "key_f37       ctrl-shift-F1  \E[1;6P"           //~v7isI~
+//*********************************************************************//~v7isI~
+void listStringInit()                                              //~v7isI~
+{                                                                  //~v7isI~
+   int pos=0;                                                      //~v7isI~
+#define GENCUR(keyname,Psym)	Stermkey[pos].name=#keyname,Stermkey[pos].str=keyname,Stermkey[pos].sym=Psym,pos++//~v7isI~
+   GENCUR( back_tab                   ,0);                         //~v7isI~
+   GENCUR( bell                       ,0);                         //~v7isI~
+   GENCUR( carriage_return            ,0);                         //~v7isI~
+   GENCUR( change_scroll_region       ,0);                         //~v7isI~
+   GENCUR( clear_all_tabs             ,0);                         //~v7isI~
+   GENCUR( clear_screen               ,0);                         //~v7isI~
+   GENCUR( clr_eol                    ,0);                         //~v7isI~
+   GENCUR( clr_eos                    ,0);                         //~v7isI~
+   GENCUR( column_address             ,0);                         //~v7isI~
+   GENCUR( command_character          ,0);                         //~v7isI~
+   GENCUR( cursor_address             ,0);                         //~v7isI~
+   GENCUR( cursor_down                ,0);                         //~v7isI~
+   GENCUR( cursor_home                ,0);                         //~v7isI~
+   GENCUR( cursor_invisible           ,0);                         //~v7isI~
+   GENCUR( cursor_left                ,0);                         //~v7isI~
+   GENCUR( cursor_mem_address         ,0);                         //~v7isI~
+   GENCUR( cursor_normal              ,0);                         //~v7isI~
+   GENCUR( cursor_right               ,0);                         //~v7isI~
+   GENCUR( cursor_to_ll               ,0);                         //~v7isI~
+   GENCUR( cursor_up                  ,0);                         //~v7isI~
+   GENCUR( cursor_visible             ,0);                         //~v7isI~
+   GENCUR( delete_character           ,0);                         //~v7isI~
+   GENCUR( delete_line                ,0);                         //~v7isI~
+   GENCUR( dis_status_line            ,0);                         //~v7isI~
+   GENCUR( down_half_line             ,0);                         //~v7isI~
+   GENCUR( enter_alt_charset_mode     ,0);                         //~v7isI~
+   GENCUR( enter_blink_mode           ,0);                         //~v7isI~
+   GENCUR( enter_bold_mode            ,0);                         //~v7isI~
+   GENCUR( enter_ca_mode              ,0);                         //~v7isI~
+   GENCUR( enter_delete_mode          ,0);                         //~v7isI~
+   GENCUR( enter_dim_mode             ,0);                         //~v7isI~
+   GENCUR( enter_insert_mode          ,0);                         //~v7isI~
+   GENCUR( enter_secure_mode          ,0);                         //~v7isI~
+   GENCUR( enter_protected_mode       ,0);                         //~v7isI~
+   GENCUR( enter_reverse_mode         ,0);                         //~v7isI~
+   GENCUR( enter_standout_mode        ,0);                         //~v7isI~
+   GENCUR( enter_underline_mode       ,0);                         //~v7isI~
+   GENCUR( erase_chars                ,0);                         //~v7isI~
+   GENCUR( exit_alt_charset_mode      ,0);                         //~v7isI~
+   GENCUR( exit_attribute_mode        ,0);                         //~v7isI~
+   GENCUR( exit_ca_mode               ,0);                         //~v7isI~
+   GENCUR( exit_delete_mode           ,0);                         //~v7isI~
+   GENCUR( exit_insert_mode           ,0);                         //~v7isI~
+   GENCUR( exit_standout_mode         ,0);                         //~v7isI~
+   GENCUR( exit_underline_mode        ,0);                         //~v7isI~
+   GENCUR( flash_screen               ,0);                         //~v7isI~
+   GENCUR( form_feed                  ,0);                         //~v7isI~
+   GENCUR( from_status_line           ,0);                         //~v7isI~
+   GENCUR( init_1string               ,0);                         //~v7isI~
+   GENCUR( init_2string               ,0);                         //~v7isI~
+   GENCUR( init_3string               ,0);                         //~v7isI~
+   GENCUR( init_file                  ,0);                         //~v7isI~
+   GENCUR( insert_character           ,0);                         //~v7isI~
+   GENCUR( insert_line                ,0);                         //~v7isI~
+   GENCUR( insert_padding             ,0);                         //~v7isI~
+   GENCUR( key_backspace              ,0);     //?                 //~v7isI~
+   GENCUR( key_catab                  ,0);                         //~v7isI~
+   GENCUR( key_clear                  ,0);                         //~v7isI~
+   GENCUR( key_ctab                   ,0);                         //~v7isI~
+   GENCUR( key_dc                     ,0);                         //~v7isI~
+   GENCUR( key_dl                     ,0);                         //~v7isI~
+   GENCUR( key_down           ,K_DOWN   );                         //~v7isI~
+   GENCUR( key_eic                    ,0);                         //~v7isI~
+   GENCUR( key_eol                    ,0);                         //~v7isI~
+   GENCUR( key_eos                    ,0);                         //~v7isI~
+   GENCUR( key_f0                     ,0);                         //~v7isI~
+   GENCUR( key_f1             ,K_F1     );                         //~v7isI~
+   GENCUR( key_f10            ,K_F10    );                         //~v7isI~
+   GENCUR( key_f2             ,K_F2     );                         //~v7isI~
+   GENCUR( key_f3             ,K_F3     );                         //~v7isI~
+   GENCUR( key_f4            ,K_F4      );                         //~v7isI~
+   GENCUR( key_f5            ,K_F5      );                         //~v7isI~
+   GENCUR( key_f6            ,K_F6      );                         //~v7isI~
+   GENCUR( key_f7           ,K_F7       );                         //~v7isI~
+   GENCUR( key_f8           ,K_F8       );                         //~v7isI~
+   GENCUR( key_f9           ,K_F9       );                         //~v7isI~
+   GENCUR( key_home                   ,0);        //?              //~v7isI~
+   GENCUR( key_ic                     ,0);                         //~v7isI~
+   GENCUR( key_il                     ,0);                         //~v7isI~
+   GENCUR( key_left         ,K_LEFT     );                         //~v7isI~
+   GENCUR( key_ll                     ,0);                         //~v7isI~
+   GENCUR( key_npage        ,K_PGDN     );                         //~v7isI~
+   GENCUR( key_ppage        ,K_PGUP     );                         //~v7isI~
+   GENCUR( key_right        ,K_RIGHT    );                         //~v7isI~
+   GENCUR( key_sf                     ,0);                         //~v7isI~
+   GENCUR( key_sr                     ,0);                         //~v7isI~
+   GENCUR( key_stab                   ,0);                         //~v7isI~
+   GENCUR( key_up            ,K_UP      );                         //~v7isI~
+   GENCUR( keypad_local               ,0);                         //~v7isI~
+   GENCUR( keypad_xmit                ,0);                         //~v7isI~
+   GENCUR( lab_f0                     ,0);                         //~v7isI~
+   GENCUR( lab_f1                     ,0);                         //~v7isI~
+   GENCUR( lab_f10                    ,0);                         //~v7isI~
+   GENCUR( lab_f2                     ,0);                         //~v7isI~
+   GENCUR( lab_f3                     ,0);                         //~v7isI~
+   GENCUR( lab_f4                     ,0);                         //~v7isI~
+   GENCUR( lab_f5                     ,0);                         //~v7isI~
+   GENCUR( lab_f6                     ,0);                         //~v7isI~
+   GENCUR( lab_f7                     ,0);                         //~v7isI~
+   GENCUR( lab_f8                     ,0);                         //~v7isI~
+   GENCUR( lab_f9                     ,0);                         //~v7isI~
+   GENCUR( meta_off                   ,0);                         //~v7isI~
+   GENCUR( meta_on                    ,0);                         //~v7isI~
+   GENCUR( newline                    ,0);                         //~v7isI~
+   GENCUR( pad_char                   ,0);                         //~v7isI~
+   GENCUR( parm_dch                   ,0);                         //~v7isI~
+   GENCUR( parm_delete_line           ,0);                         //~v7isI~
+   GENCUR( parm_down_cursor           ,0);                         //~v7isI~
+   GENCUR( parm_ich                   ,0);                         //~v7isI~
+   GENCUR( parm_index                 ,0);                         //~v7isI~
+   GENCUR( parm_insert_line           ,0);                         //~v7isI~
+   GENCUR( parm_left_cursor           ,0);                         //~v7isI~
+   GENCUR( parm_right_cursor          ,0);                         //~v7isI~
+   GENCUR( parm_rindex                ,0);                         //~v7isI~
+   GENCUR( parm_up_cursor             ,0);                         //~v7isI~
+   GENCUR( pkey_key                   ,0);                         //~v7isI~
+   GENCUR( pkey_local                 ,0);                         //~v7isI~
+   GENCUR( pkey_xmit                  ,0);                         //~v7isI~
+   GENCUR( print_screen               ,0);                         //~v7isI~
+   GENCUR( prtr_off                   ,0);                         //~v7isI~
+   GENCUR( prtr_on                    ,0);                         //~v7isI~
+   GENCUR( repeat_char                ,0);                         //~v7isI~
+   GENCUR( reset_1string              ,0);                         //~v7isI~
+   GENCUR( reset_2string              ,0);                         //~v7isI~
+   GENCUR( reset_3string              ,0);                         //~v7isI~
+   GENCUR( reset_file                 ,0);                         //~v7isI~
+   GENCUR( restore_cursor             ,0);                         //~v7isI~
+   GENCUR( row_address                ,0);                         //~v7isI~
+   GENCUR( save_cursor                ,0);                         //~v7isI~
+   GENCUR( scroll_forward             ,0);                         //~v7isI~
+   GENCUR( scroll_reverse             ,0);                         //~v7isI~
+   GENCUR( set_attributes             ,0);                         //~v7isI~
+   GENCUR( set_tab                    ,0);                         //~v7isI~
+   GENCUR( set_window                 ,0);                         //~v7isI~
+   GENCUR( tab                        ,0);                         //~v7isI~
+   GENCUR( to_status_line             ,0);                         //~v7isI~
+   GENCUR( underline_char             ,0);                         //~v7isI~
+   GENCUR( up_half_line               ,0);                         //~v7isI~
+   GENCUR( init_prog                  ,0);                         //~v7isI~
+   GENCUR( key_a1                     ,0);                         //~v7isI~
+   GENCUR( key_a3                     ,0);                         //~v7isI~
+   GENCUR( key_b2                     ,0);                         //~v7isI~
+   GENCUR( key_c1                     ,0);                         //~v7isI~
+   GENCUR( key_c3                     ,0);                         //~v7isI~
+   GENCUR( prtr_non                   ,0);                         //~v7isI~
+   GENCUR( char_padding               ,0);                         //~v7isI~
+   GENCUR( acs_chars                  ,0);                         //~v7isI~
+   GENCUR( plab_norm                  ,0);                         //~v7isI~
+   GENCUR( key_btab                   ,0);                         //~v7isI~
+   GENCUR( enter_xon_mode             ,0);                         //~v7isI~
+   GENCUR( exit_xon_mode              ,0);                         //~v7isI~
+   GENCUR( enter_am_mode              ,0);                         //~v7isI~
+   GENCUR( exit_am_mode               ,0);                         //~v7isI~
+   GENCUR( xon_character              ,0);                         //~v7isI~
+   GENCUR( xoff_character             ,0);                         //~v7isI~
+   GENCUR( ena_acs                    ,0);                         //~v7isI~
+   GENCUR( label_on                   ,0);                         //~v7isI~
+   GENCUR( label_off                  ,0);                         //~v7isI~
+   GENCUR( key_beg                    ,0);                         //~v7isI~
+   GENCUR( key_cancel                 ,0);                         //~v7isI~
+   GENCUR( key_close                  ,0);                         //~v7isI~
+   GENCUR( key_command                ,0);                         //~v7isI~
+   GENCUR( key_copy                   ,0);                         //~v7isI~
+   GENCUR( key_create                 ,0);                         //~v7isI~
+   GENCUR( key_end                    ,0); //?                     //~v7isI~
+   GENCUR( key_enter      ,K_ENTER      );                         //~v7isI~
+   GENCUR( key_exit                   ,0);                         //~v7isI~
+   GENCUR( key_find                   ,0);                         //~v7isI~
+   GENCUR( key_help                   ,0);                         //~v7isI~
+   GENCUR( key_mark                   ,0);                         //~v7isI~
+   GENCUR( key_message                ,0);                         //~v7isI~
+   GENCUR( key_move                   ,0);                         //~v7isI~
+   GENCUR( key_next                   ,0);                         //~v7isI~
+   GENCUR( key_open                   ,0);                         //~v7isI~
+   GENCUR( key_options                ,0);                         //~v7isI~
+   GENCUR( key_previous               ,0);                         //~v7isI~
+   GENCUR( key_print                  ,0);                         //~v7isI~
+   GENCUR( key_redo                   ,0);                         //~v7isI~
+   GENCUR( key_reference              ,0);                         //~v7isI~
+   GENCUR( key_refresh                ,0);                         //~v7isI~
+   GENCUR( key_replace                ,0);                         //~v7isI~
+   GENCUR( key_restart                ,0);                         //~v7isI~
+   GENCUR( key_resume                 ,0);                         //~v7isI~
+   GENCUR( key_save                   ,0);                         //~v7isI~
+   GENCUR( key_suspend                ,0);                         //~v7isI~
+   GENCUR( key_undo                   ,0);                         //~v7isI~
+   GENCUR( key_sbeg                   ,0);                         //~v7isI~
+   GENCUR( key_scancel                ,0);                         //~v7isI~
+   GENCUR( key_scommand               ,0);                         //~v7isI~
+   GENCUR( key_scopy                  ,0);                         //~v7isI~
+   GENCUR( key_screate                ,0);                         //~v7isI~
+   GENCUR( key_sdc                    ,0);                         //~v7isI~
+   GENCUR( key_sdl                    ,0);                         //~v7isI~
+   GENCUR( key_select                 ,0);                         //~v7isI~
+   GENCUR( key_send                   ,0);                         //~v7isI~
+   GENCUR( key_seol                   ,0);                         //~v7isI~
+   GENCUR( key_sexit                  ,0);                         //~v7isI~
+   GENCUR( key_sfind                  ,0);                         //~v7isI~
+   GENCUR( key_shelp                  ,0);                         //~v7isI~
+   GENCUR( key_shome                  ,0);                         //~v7isI~
+   GENCUR( key_sic                    ,0);                         //~v7isI~
+   GENCUR( key_sleft                  ,0);                         //~v7isI~
+   GENCUR( key_smessage               ,0);                         //~v7isI~
+   GENCUR( key_smove                  ,0);                         //~v7isI~
+   GENCUR( key_snext                  ,0);                         //~v7isI~
+   GENCUR( key_soptions               ,0);                         //~v7isI~
+   GENCUR( key_sprevious              ,0);                         //~v7isI~
+   GENCUR( key_sprint                 ,0);                         //~v7isI~
+   GENCUR( key_sredo                  ,0);                         //~v7isI~
+   GENCUR( key_sreplace               ,0);                         //~v7isI~
+   GENCUR( key_sright                 ,0);                         //~v7isI~
+   GENCUR( key_srsume                 ,0);                         //~v7isI~
+   GENCUR( key_ssave                  ,0);                         //~v7isI~
+   GENCUR( key_ssuspend               ,0);                         //~v7isI~
+   GENCUR( key_sundo                  ,0);                         //~v7isI~
+   GENCUR( req_for_input              ,0);                         //~v7isI~
+   GENCUR( key_f11                    ,0);                         //~v7isI~
+   GENCUR( key_f12                    ,0);                         //~v7isI~
+   GENCUR( key_f13                    ,0);                         //~v7isI~
+   GENCUR( key_f14                    ,0);                         //~v7isI~
+   GENCUR( key_f15                    ,0);                         //~v7isI~
+   GENCUR( key_f16                    ,0);                         //~v7isI~
+   GENCUR( key_f17                    ,0);                         //~v7isI~
+   GENCUR( key_f18                    ,0);                         //~v7isI~
+   GENCUR( key_f19                    ,0);                         //~v7isI~
+   GENCUR( key_f20                    ,0);                         //~v7isI~
+   GENCUR( key_f21                    ,0);                         //~v7isI~
+   GENCUR( key_f22                    ,0);                         //~v7isI~
+   GENCUR( key_f23                    ,0);                         //~v7isI~
+   GENCUR( key_f24                    ,0);                         //~v7isI~
+   GENCUR( key_f25                    ,0);                         //~v7isI~
+   GENCUR( key_f26                    ,0);                         //~v7isI~
+   GENCUR( key_f27                    ,0);                         //~v7isI~
+   GENCUR( key_f28                    ,0);                         //~v7isI~
+   GENCUR( key_f29                    ,0);                         //~v7isI~
+   GENCUR( key_f30                    ,0);                         //~v7isI~
+   GENCUR( key_f31                    ,0);                         //~v7isI~
+   GENCUR( key_f32                    ,0);                         //~v7isI~
+   GENCUR( key_f33                    ,0);                         //~v7isI~
+   GENCUR( key_f34                    ,0);                         //~v7isI~
+   GENCUR( key_f35                    ,0);                         //~v7isI~
+   GENCUR( key_f36                    ,0);                         //~v7isI~
+   GENCUR( key_f37                    ,0);                         //~v7isI~
+   GENCUR( key_f38                    ,0);                         //~v7isI~
+   GENCUR( key_f39                    ,0);                         //~v7isI~
+   GENCUR( key_f40                    ,0);                         //~v7isI~
+   GENCUR( key_f41                    ,0);                         //~v7isI~
+   GENCUR( key_f42                    ,0);                         //~v7isI~
+   GENCUR( key_f43                    ,0);                         //~v7isI~
+   GENCUR( key_f44                    ,0);                         //~v7isI~
+   GENCUR( key_f45                    ,0);                         //~v7isI~
+   GENCUR( key_f46                    ,0);                         //~v7isI~
+   GENCUR( key_f47                    ,0);                         //~v7isI~
+   GENCUR( key_f48                    ,0);                         //~v7isI~
+   GENCUR( key_f49                    ,0);                         //~v7isI~
+   GENCUR( key_f50                    ,0);                         //~v7isI~
+   GENCUR( key_f51                    ,0);                         //~v7isI~
+   GENCUR( key_f52                    ,0);                         //~v7isI~
+   GENCUR( key_f53                    ,0);                         //~v7isI~
+   GENCUR( key_f54                    ,0);                         //~v7isI~
+   GENCUR( key_f55                    ,0);                         //~v7isI~
+   GENCUR( key_f56                    ,0);                         //~v7isI~
+   GENCUR( key_f57                    ,0);                         //~v7isI~
+   GENCUR( key_f58                    ,0);                         //~v7isI~
+   GENCUR( key_f59                    ,0);                         //~v7isI~
+   GENCUR( key_f60                    ,0);                         //~v7isI~
+   GENCUR( key_f61                    ,0);                         //~v7isI~
+   GENCUR( key_f62                    ,0);                         //~v7isI~
+   GENCUR( key_f63                    ,0);                         //~v7isI~
+   GENCUR( clr_bol                    ,0);                         //~v7isI~
+   GENCUR( clear_margins              ,0);                         //~v7isI~
+   GENCUR( set_left_margin            ,0);                         //~v7isI~
+   GENCUR( set_right_margin           ,0);                         //~v7isI~
+   GENCUR( label_format               ,0);                         //~v7isI~
+   GENCUR( set_clock                  ,0);                         //~v7isI~
+   GENCUR( display_clock              ,0);                         //~v7isI~
+   GENCUR( remove_clock               ,0);                         //~v7isI~
+   GENCUR( create_window              ,0);                         //~v7isI~
+   GENCUR( goto_window                ,0);                         //~v7isI~
+   GENCUR( hangup                     ,0);                         //~v7isI~
+   GENCUR( dial_phone                 ,0);                         //~v7isI~
+   GENCUR( quick_dial                 ,0);                         //~v7isI~
+   GENCUR( tone                       ,0);                         //~v7isI~
+   GENCUR( pulse                      ,0);                         //~v7isI~
+   GENCUR( flash_hook                 ,0);                         //~v7isI~
+   GENCUR( fixed_pause                ,0);                         //~v7isI~
+   GENCUR( wait_tone                  ,0);                         //~v7isI~
+   GENCUR( user0                      ,0);                         //~v7isI~
+   GENCUR( user1                      ,0);                         //~v7isI~
+   GENCUR( user2                      ,0);                         //~v7isI~
+   GENCUR( user3                      ,0);                         //~v7isI~
+   GENCUR( user4                      ,0);                         //~v7isI~
+   GENCUR( user5                      ,0);                         //~v7isI~
+   GENCUR( user6                      ,0);                         //~v7isI~
+   GENCUR( user7                      ,0);                         //~v7isI~
+   GENCUR( user8                      ,0);                         //~v7isI~
+   GENCUR( user9                      ,0);                         //~v7isI~
+   GENCUR( orig_pair                  ,0);                         //~v7isI~
+   GENCUR( orig_colors                ,0);                         //~v7isI~
+   GENCUR( initialize_color           ,0);                         //~v7isI~
+   GENCUR( initialize_pair            ,0);                         //~v7isI~
+   GENCUR( set_color_pair             ,0);                         //~v7isI~
+   GENCUR( set_foreground             ,0);                         //~v7isI~
+   GENCUR( set_background             ,0);                         //~v7isI~
+   GENCUR( change_char_pitch          ,0);                         //~v7isI~
+   GENCUR( change_line_pitch          ,0);                         //~v7isI~
+   GENCUR( change_res_horz            ,0);                         //~v7isI~
+   GENCUR( change_res_vert            ,0);                         //~v7isI~
+   GENCUR( define_char                ,0);                         //~v7isI~
+   GENCUR( enter_doublewide_mode      ,0);                         //~v7isI~
+   GENCUR( enter_draft_quality        ,0);                         //~v7isI~
+   GENCUR( enter_italics_mode         ,0);                         //~v7isI~
+   GENCUR( enter_leftward_mode        ,0);                         //~v7isI~
+   GENCUR( enter_micro_mode           ,0);                         //~v7isI~
+   GENCUR( enter_near_letter_quality  ,0);                         //~v7isI~
+   GENCUR( enter_normal_quality       ,0);                         //~v7isI~
+   GENCUR( enter_shadow_mode          ,0);                         //~v7isI~
+   GENCUR( enter_subscript_mode       ,0);                         //~v7isI~
+   GENCUR( enter_superscript_mode     ,0);                         //~v7isI~
+   GENCUR( enter_upward_mode          ,0);                         //~v7isI~
+   GENCUR( exit_doublewide_mode       ,0);                         //~v7isI~
+   GENCUR( exit_italics_mode          ,0);                         //~v7isI~
+   GENCUR( exit_leftward_mode         ,0);                         //~v7isI~
+   GENCUR( exit_micro_mode            ,0);                         //~v7isI~
+   GENCUR( exit_shadow_mode           ,0);                         //~v7isI~
+   GENCUR( exit_subscript_mode        ,0);                         //~v7isI~
+   GENCUR( exit_superscript_mode      ,0);                         //~v7isI~
+   GENCUR( exit_upward_mode           ,0);                         //~v7isI~
+   GENCUR( micro_column_address       ,0);                         //~v7isI~
+   GENCUR( micro_down                 ,0);                         //~v7isI~
+   GENCUR( micro_left                 ,0);                         //~v7isI~
+   GENCUR( micro_right                ,0);                         //~v7isI~
+   GENCUR( micro_row_address          ,0);                         //~v7isI~
+   GENCUR( micro_up                   ,0);                         //~v7isI~
+   GENCUR( order_of_pins              ,0);                         //~v7isI~
+   GENCUR( parm_down_micro            ,0);                         //~v7isI~
+   GENCUR( parm_left_micro            ,0);                         //~v7isI~
+   GENCUR( parm_right_micro           ,0);                         //~v7isI~
+   GENCUR( parm_up_micro              ,0);                         //~v7isI~
+   GENCUR( select_char_set            ,0);                         //~v7isI~
+   GENCUR( set_bottom_margin          ,0);                         //~v7isI~
+   GENCUR( set_bottom_margin_parm     ,0);                         //~v7isI~
+   GENCUR( set_left_margin_parm       ,0);                         //~v7isI~
+   GENCUR( set_right_margin_parm      ,0);                         //~v7isI~
+   GENCUR( set_top_margin             ,0);                         //~v7isI~
+   GENCUR( set_top_margin_parm        ,0);                         //~v7isI~
+   GENCUR( start_bit_image            ,0);                         //~v7isI~
+   GENCUR( start_char_set_def         ,0);                         //~v7isI~
+   GENCUR( stop_bit_image             ,0);                         //~v7isI~
+   GENCUR( stop_char_set_def          ,0);                         //~v7isI~
+   GENCUR( subscript_characters       ,0);                         //~v7isI~
+   GENCUR( superscript_characters     ,0);                         //~v7isI~
+   GENCUR( these_cause_cr             ,0);                         //~v7isI~
+   GENCUR( zero_motion                ,0);                         //~v7isI~
+   GENCUR( char_set_names             ,0);                         //~v7isI~
+   GENCUR( key_mouse                  ,0);                         //~v7isI~
+   GENCUR( mouse_info                 ,0);                         //~v7isI~
+   GENCUR( req_mouse_pos              ,0);                         //~v7isI~
+   GENCUR( get_mouse                  ,0);                         //~v7isI~
+   GENCUR( set_a_foreground           ,0);                         //~v7isI~
+   GENCUR( set_a_background           ,0);                         //~v7isI~
+   GENCUR( pkey_plab                  ,0);                         //~v7isI~
+   GENCUR( device_type                ,0);                         //~v7isI~
+   GENCUR( code_set_init              ,0);                         //~v7isI~
+   GENCUR( set0_des_seq               ,0);                         //~v7isI~
+   GENCUR( set1_des_seq               ,0);                         //~v7isI~
+   GENCUR( set2_des_seq               ,0);                         //~v7isI~
+   GENCUR( set3_des_seq               ,0);                         //~v7isI~
+   GENCUR( set_lr_margin              ,0);                         //~v7isI~
+   GENCUR( set_tb_margin              ,0);                         //~v7isI~
+   GENCUR( bit_image_repeat           ,0);                         //~v7isI~
+   GENCUR( bit_image_newline          ,0);                         //~v7isI~
+   GENCUR( bit_image_carriage_return  ,0);                         //~v7isI~
+   GENCUR( color_names                ,0);                         //~v7isI~
+   GENCUR( define_bit_image_region    ,0);                         //~v7isI~
+   GENCUR( end_bit_image_region       ,0);                         //~v7isI~
+   GENCUR( set_color_band             ,0);                         //~v7isI~
+   GENCUR( set_page_length            ,0);                         //~v7isI~
+   GENCUR( display_pc_char            ,0);                         //~v7isI~
+   GENCUR( enter_pc_charset_mode      ,0);                         //~v7isI~
+   GENCUR( exit_pc_charset_mode       ,0);                         //~v7isI~
+   GENCUR( enter_scancode_mode        ,0);                         //~v7isI~
+   GENCUR( exit_scancode_mode         ,0);                         //~v7isI~
+   GENCUR( pc_term_options            ,0);                         //~v7isI~
+   GENCUR( scancode_escape            ,0);                         //~v7isI~
+   GENCUR( alt_scancode_esc           ,0);                         //~v7isI~
+   GENCUR( enter_horizontal_hl_mode   ,0);                         //~v7isI~
+   GENCUR( enter_left_hl_mode         ,0);                         //~v7isI~
+   GENCUR( enter_low_hl_mode          ,0);                         //~v7isI~
+   GENCUR( enter_right_hl_mode        ,0);                         //~v7isI~
+   GENCUR( enter_top_hl_mode          ,0);                         //~v7isI~
+   GENCUR( enter_vertical_hl_mode     ,0);                         //~v7isI~
+   GENCUR( set_a_attributes           ,0);                         //~v7isI~
+   GENCUR( set_pglen_inch             ,0);                         //~v7isI~
+}//liststringInit                                                  //~v7isI~
+//*********************************************************************//~v7isI~
+//*Stermkey                                                        //~v7isI~
+//*********************************************************************//~v7isI~
+void listString()                                                  //~v7isI~
+{                                                                  //~v7isI~
+	listStringInit();                                              //~v7isI~
+    int imax=STRWRITE;                                             //~v7isI~
+    char *pc;                                                      //~v7isI~
+	UTRACEP("%s:entry str entry=%d\n",UTT,imax);                   //~v7isI~
+    printf("*** All Stermkey **********************\n");           //~v7isI~
+    for (int ii=0;ii<imax;ii++)                                    //~v7isI~
+    {                                                              //~v7isI~
+        pc=Stermkey[ii].str;                                       //~v7isI~
+        if (pc && ((*pc<' ' && *pc!=0x1b)||*pc>=0x7f))             //~v7isI~
+	    	 printf("ii=%03d,sym=%04x,name=%-30s,str=0x%02x    <===\n",ii,Stermkey[ii].sym,Stermkey[ii].name,*pc);//~v7isI~
+        else                                                       //~v7isI~
+	        printf("ii=%03d,sym=%04x,name=%-30s,str=%s\n",ii,Stermkey[ii].sym,Stermkey[ii].name,Stermkey[ii].str);//~v7isI~
+    }                                                              //~v7isI~
+    printf("NonNull**********************\n");                     //~v7isI~
+    for (int ii=0;ii<imax;ii++)                                    //~v7isI~
+    {                                                              //~v7isI~
+        pc=Stermkey[ii].str;                                       //~v7isI~
+        if (pc)                                                    //~v7isI~
+        {                                                          //~v7isI~
+        	if ((*pc<' ' && *pc!=0x1b)||*pc>=0x7f)                 //~v7isI~
+	    	    printf("NonNull ii=%03d,sym=%04x,name=%-30s,str=0x%02x    <===\n",ii,Stermkey[ii].sym,Stermkey[ii].name,*pc);//~v7isI~
+            else                                                   //~v7isI~
+	    	    printf("NonNull ii=%03d,sym=%04x,name=%-30s,str=%s\n",ii,Stermkey[ii].sym,Stermkey[ii].name,pc);//~v7isI~
+        }                                                          //~v7isI~
+    }                                                              //~v7isI~
+}//liststr                                                         //~v7isI~
+//*********************************************************        //~v7isI~
+//*map:*/usr/include/linux/keyboard.h                              //~v7isI~
+//#define KG_SHIFT    0                                            //~v7isI~
+//#define KG_CTRL     2                                            //~v7isI~
+//#define KG_ALT      3                                            //~v7isI~
+//#define KG_ALTGR    1                                            //~v7isI~
+//#define KG_SHIFTL   4                                            //~v7isI~
+//#define KG_KANASHIFT    4                                        //~v7isI~
+//#define KG_SHIFTR   5                                            //~v7isI~
+//#define KG_CTRLL    6                                            //~v7isI~
+//#define KG_CTRLR    7                                            //~v7isI~
+//#define KG_CAPSSHIFT    8                                        //~v7isI~
+                                                                   //~v7isI~
+//#define NR_SHIFT    9                                            //~v7isI~
+                                                                   //~v7isI~
+//#define NR_KEYS     256                                          //~v7isI~
+//*********************************************************        //~v7isI~
+//*scancode+modifier --> action code                               //~v7isI~
+//*********************************************************        //~v7isI~
+int getkeysym(int Pkeycode,int Pkeymap)                            //~v7isI~
+{                                                                  //~v7isI~
+    struct kbentry ke;                                             //~v7isI~
+//************************                                         //~v7isI~
+    ke.kb_index=(UCHAR)Pkeycode; //scancode                        //~v7isI~
+    ke.kb_table=(UCHAR)Pkeymap;	//modifier                         //~v7isI~
+UTRACEP("%s:ioctl Get keycode=%d,map=%d\n",UTT,Pkeycode,Pkeymap);  //~v7isI~
+    if (ioctl(Sfdioctl,KDGKBENT,(unsigned long)&ke))               //~v7isI~
+    {                                                              //~v7isI~
+    	printf("%s:KDGKBENT Failed index %d in table(map) %d:",UTT,Pkeycode,Pkeymap);//~v7isI~
+    	UTRACEP("%s:KDGKBENT at index %d in table(map) %d:",UTT,Pkeycode,Pkeymap);//~v7isI~
+        perror("");                                                //~v7isI~
+        fprintf(stderr,"\r");                                      //~v7isI~
+        return 0;                                                  //~v7isI~
+    }                                                              //~v7isI~
+	UTRACEP("%s:KDGKBENT get OK key=%02x,map=%04x,sym=%04x\n",UTT,Pkeycode,Pkeymap,ke.kb_value);//~v7isI~
+    return ke.kb_value;                                            //~v7isI~
+}//getkeysym                                                       //~v7isI~
+//*********************************************************************//~v7isI~
+char *printFuncString(int Psymid)                                  //~v7isI~
+{                                                                  //~v7isI~
+static  struct kbsentry Skbs;                                      //~v7isI~
+//************************                                         //~v7isI~
+    Skbs.kb_func=(UCHAR)KVAL(Psymid);                              //~v7isI~
+    if (ioctl(Sfdioctl,KDGKBSENT,(unsigned long)&Skbs))            //~v7isI~
+    {                                                              //~v7isI~
+       	printf("%s:KDGKBSENT at func index %d: ",UTT,KVAL(Psymid));//~v7isI~
+        perror("");                                                //~v7isI~
+        fprintf(stderr,"\r");                                      //~v7isI~
+        return "";                                                 //~v7isI~
+    }                                                              //~v7isI~
+    printf("%s:KBGKBSENT sym=%04x,string=%s\n",UTT,Psymid,printString(Skbs.kb_string));//~v7isI~
+    return Skbs.kb_string;                                         //~v7isI~
+}//printFuncString                                                 //~v7isI~
+//*********************************************************************//~v7isI~
+static int posFound;                                               //~v7isI~
+char *findKeyByString(char *Pstr)                                  //~v7isI~
+{                                                                  //~v7isI~
+	char *pc;                                                      //~v7isI~
+    int imax=STRWRITE;                                             //~v7isI~
+    posFound=0;                                                    //~v7isI~
+    if (!Pstr)                                                     //~v7isI~
+        return "";                                                 //~v7isI~
+    for (int ii=0;ii<imax;ii++)                                    //~v7isI~
+    {                                                              //~v7isI~
+        pc=Stermkey[ii].str;                                       //~v7isI~
+        if (pc)                                                    //~v7isI~
+        	if (!strcmp(pc,Pstr))                                  //~v7isI~
+            {                                                      //~v7isI~
+            	posFound=ii;                                       //~v7isI~
+                printf("%s:posfound=%d,Pstr=%s,pc=%s,sym=%04x\n",UTT,ii,Pstr,pc,Stermkey[ii].sym);//~v7isI~
+            	return Stermkey[ii].name;                          //~v7isI~
+            }                                                      //~v7isI~
+    }                                                              //~v7isI~
+    return "";                                                     //~v7isI~
+}                                                                  //~v7isI~
+//*********************************************************************//~v7isI~
+char *findKeyBySym(int Psym)                                       //~v7isI~
+{                                                                  //~v7isI~
+    int imax=STRWRITE;                                             //~v7isI~
+    posFound=0;                                                    //~v7isI~
+    if (!Psym)                                                     //~v7isI~
+        return "";                                                 //~v7isI~
+    for (int ii=0;ii<imax;ii++)                                    //~v7isI~
+    {                                                              //~v7isI~
+        if (Psym==Stermkey[ii].sym)                                //~v7isI~
+            {                                                      //~v7isI~
+            	posFound=ii;                                       //~v7isI~
+            	return Stermkey[ii].name;                          //~v7isI~
+            }                                                      //~v7isI~
+    }                                                              //~v7isI~
+    return "";                                                     //~v7isI~
+}                                                                  //~v7isI~
+//*********************************************************************//~v7isI~
+//*list string for only function key   KDGKBSENT                   //~v7isI~
+//*********************************************************************//~v7isI~
+char *printFuncStringAll()                                         //~v7isI~
+{                                                                  //~v7isI~
+static  struct kbsentry Skbs;                                      //~v7isI~
+	char *name,*pc;                                                //~v7isI~
+//************************                                         //~v7isI~
+    printf("%s *funckey all ******************************\n",UTT);//~v7isI~
+	for (int ii=0;ii<256;ii++)                                     //~v7isI~
+    {                                                              //~v7isI~
+    	Skbs.kb_func=(UCHAR)ii;                                    //~v7isI~
+        if (ioctl(Sfdioctl,KDGKBSENT,(unsigned long)&Skbs))        //~v7isI~
+        {                                                          //~v7isI~
+            printf("%s:KDGKBSENT Err at func index %d: ",UTT,ii);  //~v7isI~
+            perror("");                                            //~v7isI~
+            fprintf(stderr,"\r");                                  //~v7isI~
+            continue;                                              //~v7isI~
+        }                                                          //~v7isI~
+	    pc=Skbs.kb_string;                                         //~v7isI~
+		name=findKeyByString(pc);                                  //~v7isI~
+	    printf("%s:FuncKey KBGKBSENT index=%04x,string=%s,pos=%d,keyname=%s\n",UTT,ii,printString(pc),posFound,name);//~v7isI~
+    }                                                              //~v7isI~
+    return Skbs.kb_string;                                         //~v7isI~
+}//printFuncStringAll                                              //~v7isI~
+//*********************************************************************//~v7isI~
+//*/usr/include/term.h CUR                                         //~v7isI~
+//*********************************************************************//~v7isI~
+void listStringAllTerm()                                           //~v7isI~
+{                                                                  //~v7isI~
+    int imax=STRWRITE;     //func type                             //~v7isI~
+    char *pc;                                                      //~v7isI~
+    printf("*** ListStringAll term.h CUR ************\n");         //~v7isI~
+    for (int ii=0;ii<=imax;ii++)                                   //~v7isI~
+    {                                                              //~v7isI~
+        pc=CUR Strings[ii];                                        //~v7isI~
+        if (pc)                                                    //~v7isI~
+	    	printf("ii=%03d,str=%s\n",ii,printString(pc));         //~v7isI~
+    }                                                              //~v7isI~
+}//liststrAllTerm                                                  //~v7isI~
+//*********************************************************************//~v7isI~
+void listKey()                                                     //~v7isI~
+{                                                                  //~v7isI~
+	int sym;                                                       //~v7isI~
+    int imax=NR_KEYS;                                              //~v7isI~
+    int jmax=MAX_NR_KEYMAPS;                                       //~v7isI~
+    termkey *ptermkey;                                             //~v7isI~
+    char *pc,*name;                                                //~v7isI~
+	UTRACEP("%s:entry listkey entry=%d\n",UTT,imax);               //~v7isI~
+	printFuncStringAll();                                          //~v7isI~
+                                                                   //~v7isI~
+	listStringAllTerm();                                           //~v7isI~
+    printf("%s listkey fd=%d*******************************\n",UTT,Sfdioctl);//~v7isI~
+    for (int ii=0;ii<imax;ii++)                                    //~v7isI~
+    {                                                              //~v7isI~
+    	for (int jj=0;jj<jmax;jj++)                                //~v7isI~
+    	{                                                          //~v7isI~
+			sym=getkeysym(ii,jj);    //KDGKBENT                    //~v7isI~
+//          if (KTYP(sym)==KT_FN)                                  //~v7isI~
+            {                                                      //~v7isI~
+				printf("%s:KT_FN sym=0x%04x,key=%02x,map=%02x\n",UTT,sym,ii,jj);//~v7isI~
+                pc=printFuncString(sym);                           //~v7isI~
+                name=findKeyByString(pc);                          //~v7isI~
+				ptermkey=Stermkey+posFound;	//value : sym & 0xff   //~v7isI~
+				sym=ptermkey->sym;                                 //~v7isI~
+				printf("%s:by string posFound=%d,sym=%04x,keyname=%s,string=%s\n",UTT,posFound,sym,name,pc);//~v7isI~
+                if (posFound)                                      //~v7isI~
+                {                                                  //~v7isI~
+                	name=findKeyBySym(sym);                        //~v7isI~
+					printf("%s:by sim=%04x name=%s\n",UTT,sym,name);//~v7isI~
+                }                                                  //~v7isI~
+            }                                                      //~v7isI~
+        }                                                          //~v7isI~
+    }                                                              //~v7isI~
+}//listKey                                                         //~v7isI~
+//*********************************************************************//~v7isI~
+//for Test ***********************************************************//~v7isI~
+//*********************************************************************//~v7isI~
+void setFuncString(int Pfuncid,char *Pstr)                         //~v7isI~
+{                                                                  //~v7isI~
+    struct kbsentry kbs;                                           //~v7isI~
+//************************                                         //~v7isI~
+    kbs.kb_func=(UCHAR)Pfuncid;                                    //~v7isI~
+    strcpy(kbs.kb_string,Pstr);                                    //~v7isI~
+	printf("%s:funcid=%d,old=%s\n",UTT,Pfuncid,printFuncString(Pfuncid));//~v7isI~
+    if (ioctl(Sfdioctl,KDSKBSENT,(unsigned long)&kbs))             //~v7isI~
+    {                                                              //~v7isI~
+    	int errno2=errno;                                          //~v7iuI~
+    	printf("%s:KDSKBSENT failed errno=%d,to bind string %s to function %04x\n",UTT,errno2,printString(Pstr),Pfuncid);//~v7iuR~
+        perror("");                                                //~v7isI~
+        printf("\r");                                              //~v7isI~
+    	UTRACEP("%s:KDSKBSENT failed errno=%d,to bind string %s to function %04x\n",UTT,errno2,printString(Pstr),Pfuncid);//~v7iuI~
+        return;                                                    //~v7isI~
+    }                                                              //~v7isI~
+    printf("%s:KDSKBSENT OK string %s to function %04x\n",UTT,printString(Pstr),Pfuncid);//~v7isI~
+}                                                                  //~v7isI~
+//*********************************************************************//~v7isI~
+//for Test ***********************************************************//~v7isI~
+//*********************************************************************//~v7isI~
+void updateFuncKeyString()                                         //~v7isI~
+{                                                                  //~v7isI~
+    setFuncString(01/*f2*/,"\x1b" "[[[H");	//f2 old=_[[B          //~v7isI~
+//	setFuncString(19/*f20*/,"\x1b" "[[[H");	//f2 old=_[34~         //~v7isI~
+//	setFuncString(31,"\x1b" "[[[H");	//old=null                 //~v7isI~
+//	setupterm is not requied if not called initscr()               //~v7isI~
+    setupterm(NULL,fileno(stdout),0);//curses; //termname=NULL,no out code req//~v7isI~
+}                                                                  //~v7isI~

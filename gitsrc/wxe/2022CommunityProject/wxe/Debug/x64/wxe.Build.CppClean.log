@@ -165,6 +165,7 @@ w:\msvs2022cprojects\wxe\wxe\debug\x64\ueh.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\xefsubw.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\ustrcpy.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxeview.obj
+w:\msvs2022cprojects\wxe\wxe\debug\x64\wxescr.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxeprt.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxepage.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxemouse.obj
@@ -176,10 +177,9 @@ w:\msvs2022cprojects\wxe\wxe\debug\x64\wxedlg.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxe.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\stdafx.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\mainfrm.obj
-w:\msvs2022cprojects\wxe\wxe\debug\x64\wxescr.obj
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxe.exe
-w:\msvs2022cprojects\wxe\wxe\debug\x64\wxe.map
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxe.pdb
+w:\msvs2022cprojects\wxe\wxe\debug\x64\wxe.map
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxe.res
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxe.ilk
 w:\msvs2022cprojects\wxe\wxe\debug\x64\wxe.tlog\cl.command.1.tlog

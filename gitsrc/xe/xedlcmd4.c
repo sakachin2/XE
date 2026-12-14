@@ -1,9 +1,10 @@
-//*CID://+vbD7R~:                             update#=  235;       //~vbD7R~
+//*CID://+vbG2R~:                             update#=  236;       //~vbD7R~//+vbG2R~
 //*************************************************************
 //*xedlcmd4.c
 //* each dir line cmd process
 //* undelete(u)
 //*************************************************************
+//vbG2:261013 githubPatch#6:**********************************************************************//+vbG2I~
 //vbD7:250703 issue deleting msg for undel save                    //~vbD7I~
 //vb7f:170109 FTP:not found msg if deleded undelsavefile           //~vb7fI~
 //vb7e:170108 FTP crash by longname                                //~vb7eI~
@@ -367,7 +368,7 @@ int dlcmdundelterm(void)
     UTRACEP("%s:entry\n",UTT);                                     //~vb7fI~
   if (*Sundeldate)	//no undel prepare                             //~v62kI~
   {                                                                //~v62kI~
-    printf("\nDeleting files saved for UNDELETE function.\n");     //+vbD7R~
+    printf("\nDeleting files saved for UNDELETE function.\n");     //~vbD7R~
 //free undel prepare list
 	for (ii=0;ii<LASTDRIVE;ii++)
     {
@@ -646,7 +647,8 @@ int dlcmdundelfromsave(PUCLIENTWE Ppcw,PUDLCMD Pplc,
     UCHAR  *undeldate,*pc,*member,*newname,wkc;
     PULINEH plh;
     PUDIRLH pdh;
-    int rc,ii,cursw,index;
+//  int rc,ii,cursw,index;                                         //+vbG2R~
+    int rc,ii,cursw,index=0;                                       //+vbG2I~
     PUNDELENTRY pue;
     char fnmwk[_MAX_PATH];                                         //~v20EI~
 #ifdef FTPSUPP                                                     //~v71jI~

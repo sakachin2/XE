@@ -1,7 +1,9 @@
-//*CID://+v7DuR~:                             update#=  975;       //+v7DuR~
+//*CID://+vav9R~:                             update#=  993;       //~vav9R~
 //***********************************************************
 //* xcv: convert (S)JIS <-->EUC,UCS2,UTF8,EBC                      //~va2oR~
 //***********************************************************
+//vavq:261114 xcv;add sample of u2f                                //~vav9I~
+//vbG1:261009 support url encoding/decording                       //~vbG1I~
 //v7dU:241121 (Bug)xcv crash when /mcp037 is specified because Sebc2asc037 is null//~v7DuI~
 //vatc:241121 xcv1.24:correct /? msg                               //~vatcI~
 //vbBu:241119 Edit/Browse /Mz option for ebc file to accept 0x0d15 as EOL//~vbBuI~
@@ -186,12 +188,15 @@ static int  Sconvopt=0;                                            //~v111I~
 #define CONV_S2    0x20                                            //~v111I~
 #define CONV_J2    0x40                                            //~v120I~
 #define CONV_EBC2  0x30                                            //~v134I~
+#define CONV_R2    0x50                                            //~vbG1I~
+                                                                   //~vbG1I~
 #define CONV_2E    0x01                                            //~v111I~
 #define CONV_2S    0x02                                            //~v111I~
 #define CONV_2J    0x04                                            //~v125I~
 #define CONV_A2    0x80                                            //~v133I~
 #define CONV_2A    0x08                                            //~v133I~
 #define CONV_2EBC  0x03                                            //~v134I~
+#define CONV_2R    0x05                                            //~vbG1I~
                                                                    //~v121I~
 #define CONV_UCS   0xff00    //UCS mask                            //~v121I~
 #define CONV_UCS2  0x0f00    //from UCS mask                       //~v121I~
@@ -217,6 +222,8 @@ static int  Sconvopt=0;                                            //~v111I~
 #define CONV_F2S   (CONV_F2|CONV_2S)                               //~v121I~
 #define CONV_U2F   (CONV_U2|CONV_2F)                               //~v121I~
 #define CONV_F2U   (CONV_F2|CONV_2U)                               //~v121I~
+#define CONV_R2S   (CONV_R2)                                       //~vbG1I~
+#define CONV_S2R   (CONV_2R)                                       //~vbG1I~
                                                                    //~v121I~
 static int  Shanzensw=0;                                           //~v111R~
 static int  Shanzenonlysw=0;                                       //~v111I~
@@ -450,6 +457,7 @@ int mainproc(void)                                                 //~v145R~
     char *buff,*buff2,*buff3;                                      //~v122I~
     int contsw,reslen,jismode=0,readlen,eofsplitsw=0;              //~v123R~
     int errch;                                                     //~va1nI~
+    int errctr;                                                    //~vbG1I~
     int outlen,ebcopt;                                             //~va3yI~
 //*****************************
     UTRACEP("%s:Sconvopt=%02x,Sebcopt=%08x\n",UTT,Sconvopt,Sebcopt);//~vatcI~
@@ -719,6 +727,12 @@ int mainproc(void)                                                 //~v145R~
             rc=0;                                                  //~v134I~
 #endif                                                             //~va25I~
             break;                                                 //~v134I~
+    	case CONV_R2S:                                             //~vbG1R~
+			rc=ucvssUrlDecode(0/*Popt*/,buff,len,buff2,Sbuff4sz,&len/*outlen*/,&errctr);//~vbG1R~
+        	break;                                                 //~vbG1R~
+    	case CONV_S2R:                                             //~vbG1R~
+			rc=ucvssUrlEncode(0/*Popt*/,buff,len,buff2,Sbuff4sz,&len/*outlen*/,&errctr);//~vbG1R~
+        	break;                                                 //~vbG1I~
         }//Sconvopt                                                //~v111I~
         *(buff2+len)=0;                                            //~v111I~
         if (opt & UDBCSCHK_KANAONLY)                               //~v111I~
@@ -984,6 +998,12 @@ UTRACED("getline",Pbuff,(int)len);                               //~v131R~//~vas
 //     &&  Sebcopt & EBC2ASC_SETEOL           //write eol            //~va4iI~//~va4jR~
 //     )                                                             //~va4iI~//~va4jR~
 //     if (ucvebc_chkeolopt(UCVEBCCEO_INPUTEOL,&Sebcopt,Smiscopt))	//ignore input eol//~va4jR~//~va4kR~
+        UTRACEP("%s:Sconvopt=%04x,Smiskcopt=%04x\n",UTT,Sconvopt,Smiscopt);//~vbG1R~
+       if (Sconvopt==CONV_R2S || Sconvopt==CONV_S2R)               //~vbG1I~
+       {                                                           //~vbG1I~
+       		UTRACEP("%s:R2S/S2R ignore crlf",UTT);                 //~vbG1I~
+       }                                                           //~vbG1I~
+       else                                                        //~vbG1I~
        if ((UBITCHKALL(Sconvopt,CONV_EBC2)||UBITCHKALL(Sconvopt,CONV_2EBC))//~va4kI~
        && (ucvebc_chkeolopt(UCVEBCCEO_INPUTEOL,&Sebcopt,Smiscopt))	//ignore input eol//~va4kI~
        )                                                           //~va4kI~
@@ -1209,6 +1229,15 @@ UTRACED("out",Pbuff,Plen);                                         //~va40R~
             exit(8);                                               //~v122I~
         }                                                          //~v122I~
        }                                                           //~vas8I~
+        if (Sconvopt==CONV_S2R||Sconvopt==CONV_R2S)                //~vbG1I~
+        {                                                          //~vbG1I~
+#ifdef UNX                                                         //~vbG1I~
+            fwrite("\n",1,1,Phfile);                               //~vbG1I~
+#else                                                              //~vbG1I~
+            fwrite("\r\n",1,2,Phfile);                             //~vbG1I~
+#endif                                                             //~vbG1I~
+        }                                                          //~vbG1I~
+        else                                                       //~vbG1I~
         if (Sebcopt & EBC2ASC_SETEOL)                              //~va40I~
         	if (Sconvopt==CONV_A2E||Sconvopt==CONV_E2A)            //~va40R~
             {                                                      //~va4jI~
@@ -2476,6 +2505,12 @@ int xcvtypechk(char *cptr)                                         //~v127R~
                 if (!stricmp(cptr,"F2U"))                        //~v121I~
                 	Sconvopt=CONV_F2U;                             //~v121I~
                 else                                               //~v121I~
+                if (!stricmp(cptr,"R2S"))                          //~vbG1I~
+                	Sconvopt=CONV_R2S;                             //~vbG1I~
+                else                                               //~vbG1I~
+                if (!stricmp(cptr,"S2R"))                          //~vbG1I~
+                	Sconvopt=CONV_S2R;                             //~vbG1I~
+                else                                               //~vbG1I~
                 if (!stricmp(cptr,"F2E")) //euc<--utf              //~va3hI~
                 {                                                  //~va3hI~
                 	Sconvopt=CONV_F2S;                             //~va3hI~
@@ -2694,6 +2729,8 @@ HELPMSG                                                            //~va53I~
 HELPMSG                                                            //~v121M~
 //"            u2f,f2u: UCS2<-->UTF-8.\n",0);                        //~v121R~//~va57R~
 "            u2f,f2u: UCS<-->UTF-8.\n",0);                         //~va57I~
+HELPMSG                                                            //~vbG1I~
+"            r2s,s2r: URL Decoding,Endocding(RFC3986)\n",0);       //~vbG1I~
 HELPMSG                                                            //~va4pI~
 //"    %c%s:cp :EBCDIC codepage for B2M/M2B. Alternative of %cMF:mapfile option.\n",//~va4pR~//~vag0R~
 //"    %c%s:cp :EBCDIC コードページ。 B2M/M2B用。%cMF:mapfile の代わり。\n",//~va4pI~//~vag0R~
@@ -3170,6 +3207,11 @@ HELPMSG                                                            //~va59I~
   		PGM,                                                       //~va59I~
 		CMDFLAG_PREFIX,                                            //~vatcI~
 		CMDFLAG_PREFIX,CMDFLAG_PREFIX,CMDFLAG_PREFIX);             //~va59I~
+HELPMSG                                                            //~vav9I~
+"     %s %ccu2f -yhx - (hex format unicode input from stdin)\n",   //+vav9R~
+"     %s %ccu2f -yhx - (hex format unicode input from stdin)\n",   //+vav9I~
+  		PGM,                                                       //~vav9I~
+		CMDFLAG_PREFIX);                                           //~vav9R~
 #endif                                                             //~va46I~
 }//help
 //**********************************************************************//~va63I~

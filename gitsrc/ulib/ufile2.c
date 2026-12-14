@@ -1,4 +1,4 @@
-//*CID://+v784R~:                             update#=  481;       //~v784R~
+//*CID://+v784R~:                             update#=  482;       //~v784R~
 //************************************************************* //~5903R~
 //*ufile2.c                                                        //~v5d7R~
 //*  uxdelete,uremove,urename,urename2,uattrib,umkdir,urmdir       //~v520R~
@@ -385,6 +385,7 @@ int urmdir(UCHAR *Pdirname)                                     //~5909I~
     PUFTPHOST puftph;                                              //~v5afI~
 #endif                                                             //~v5afI~
 //********************                                          //~5909I~
+    UTRACEP("%s:dirname=%s\n",UTT,Pdirname);                       //+v784I~
 #ifdef FTPSUPP                                                     //~v59qR~
   	if (uftpisremote(Pdirname,&puftph))	//ftp filename             //~v5afR~
 		return uftprmdir(puftph,Pdirname);                         //~v5afR~
@@ -1089,8 +1090,8 @@ int uxdelete(UCHAR *Pfile,unsigned Pattrmask,int Popt,          //~v010R~
     *Ppronlyctr=Sxdelrctr;  //read only err ctr                 //~v010R~
 #ifdef ARMXXE                                                      //~v784I~
     if (!Sxdeldctr)                                                //~v784I~
-	    if (!(Popt & UXDELRONLYCHK))                               //+v784I~
-	    	rc=ERROR_FILE_NOT_FOUND;                               //+v784R~
+	    if (!(Popt & UXDELRONLYCHK))                               //~v784I~
+	    	rc=ERROR_FILE_NOT_FOUND;                               //~v784R~
 #endif                                                             //~v784I~
 	UTRACEP("%s:rc=%d,fnm=%s,ctrDeleted=%d,ctrReadOnly=%d\n",UTT,rc,Pfile,Sxdeldctr,Sxdelrctr);                     //~v77BI~//~v784R~
     return rc;                                                  //~5B19I~

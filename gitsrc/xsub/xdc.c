@@ -1,8 +1,13 @@
-//*CID://+vas7R~:                             update#=  692;       //~vas7R~
+//*CID://+vbG9R~:                             update#=  758;       //~vbG9R~
 //***********************************************************
 //* XDComp : directory status compare                              //~v1.aR~
 //***********************************************************
-//vas7:230728 xdc;option to ignore timestamp of dir; /uf(xcopy dir timestamp maybe  updated by member copy,xe's xcopy set dir timestamp after member copy)//+vas7I~
+//vbG9:261018 githubPatch#8:*************************************************************//~vbG9I~
+//vav6:260510 xdc:memicmp return tolower(p1)-tolower(p2), so rc>0 for 8f438f63 and 8f63318f...; should dbcs chk for not only the case of memicmp rc=0 but all//~vav6I~
+//vav4:260428 xdc:memicmp succeede fail for dbcs (8f438f63 and 8f638f43, 43<-->63)//~vav4I~
+//vav1:260424 xdc:new option /u2 all unmatch except timestamp<=2   //~vav1I~
+//vav0:260424 (bug)option /uF(compare timestamp only for file) did not work without /uT. now /uF measns /uT//~vav0I~
+//vas7:230728 xdc;option to ignore timestamp of dir; /uf(xcopy dir timestamp maybe  updated by member copy,xe's xcopy set dir timestamp after member copy)//~vas7I~
 //vas3:230630 ARM;closeall for arm subthread execution             //~vas3I~
 //var1:220614 xdc crash by long path name 4096+6(4096 is linux max)//~var1I~
 //vaq1:201029 Debian10 compiler warning -Wformat-overflow          //~vaq1I~
@@ -152,7 +157,7 @@
 //***********************************************************
 
 //#define VER "V2.29"   //version                                    //~vad1R~//~vaj1R~//~vas7R~
-#define VER "V2.30"   //version                                    //~vas7I~
+#define VER "V2.30"   //version                                    //~vas7R~
 //#ifdef UNX                                                         //~v2.3I~//~va9eR~
 	#define PGM "xdc"                                              //~v2.3I~
 //#else                                                              //~v2.3I~//~va9eR~
@@ -240,6 +245,7 @@
 #else                                                              //~va43M~
 	#define BUFFSZ  	131072	//128k                             //~va43M~
 #endif                                                             //~va43M~
+#define MAX_CMDLEN      256	// for -FC parm                        //~vbG9I~
 //*********************************************************************
 #ifdef W32                                                         //~v1.oI~
 #pragma pack(push,1)                                               //~v1.oI~
@@ -348,6 +354,7 @@ typedef struct _INTMTBL                                            //~v1.8I~
 static char *Spgm=PGM,*Sver=VER;                                   //~v1.9I~
 static char *Suneqopt=0;                                           //~v23gI~
 //static int Sdbcssw;                                              //~va1BR~
+static int Sdbcssw;                                                //~vav4I~
 //#ifdef UNX                                                       //~va71R~
 #if defined(W32)||defined(UNX)                                     //~va71I~
 //	static int Sslinkchksw=1;                                      //~va73R~
@@ -362,6 +369,7 @@ static int Uneqswo=0;                                              //~va9fI~
 static int Uneqswt=0;            //list timestamp unmatch only     //~v23eI~
 static int Uneqswu=0;            //uid/gid unmatch                 //~va62I~
 static int Uneqswf=0;            //ignore timestamp unmatch of dir //~vas7I~
+static int Uneqsw2=0;            //ignore timestamp diff<=2        //~vav1I~
 static int Samecnt=0;           //same file cnt                    //~v1.hR~
 static int Swcopt=UFWC_DOS_DEFAULT | UFWC_CASE_DEFAULT;            //~v252R~
 //static int Samecnt2=0;          //date and size is same file cnt //~v1.kR~
@@ -498,6 +506,36 @@ int chkMask(int Popt,UQUEH *Ppqh,char *Pmask);                     //~va9gR~
 void printxmask();                                                 //~va9gI~
 void printimask();                                                 //~va9AI~
 char *getallmaskstring(int Popt,UQUEH *Ppqh,UQUEH *Ppqhx);                      //~va9AR~//~va9BR~
+int errTooLongParm(char *Pparm,int Pmax);                          //~vbG9I~
+int chkCompCmd(char *Pcmd);                                        //~vbG9I~
+//*********************************************************************//~vav4I~
+int xdc_memicmp(char *Pfnm1,char *Pfnm2,UINT Plen)                 //~vav4I~
+{                                                                  //~vav4I~
+    int rc;                                                        //~vav6I~
+    UCHAR dbcswk1[_MAX_PATH];                                      //~vav4R~
+//************************                                         //~vav4I~
+//  rc=memicmp(Pfnm1,Pfnm2,Plen);                                  //~vav6R~
+//  if (!rc)  //case insensitive equal                             //~vav6R~
+        if (Sdbcssw) //chk dbcs 2nd unmatch                        //~vav4R~
+        {                                                          //~vav4R~
+            usetdbcstbl(USDT_CODE_DEFAULT,Pfnm1,dbcswk1,(int)Plen);//~vav4R~
+            UTRACED("dbcstbl1",dbcswk1,(int)Plen);                 //~vav6R~
+            rc=umemicmpdbcs(UMICDO_HIGHLOW,Pfnm1,dbcswk1,Pfnm2,(int)Plen); //0:match, plus:high, minus:low//~vav4R~
+	    	UTRACEP("%s:umemicmpdbcs rc=%d,fnm1=%s,fnm2=%s,plen=%d\n",UTT,rc,Pfnm1,Pfnm2,Plen);//~vav6R~
+        }                                                          //~vav4R~
+        else                                                       //~vav6R~
+        {                                                          //~vav6I~
+			rc=memicmp(Pfnm1,Pfnm2,Plen);                          //~vav6I~
+		    UTRACEP("%s:memicmp rc=%d,fnm1=%s,fnm2=%s,len=%d\n",UTT,rc,Pfnm1,Pfnm2,Plen);//~vav6I~
+        }                                                          //~vav6I~
+    if (!rc)                                                       //~vav4I~
+    {                                                              //~vav4I~
+        rc=*(Pfnm1+Plen)-*(Pfnm2+Plen);                            //~vav4I~
+    	UTRACEP("%s:rc=%d,fnm1=%s,fnm2=%s,plen=%d,Pfnm1+Plen=%02x,Pfnm2+Plen=%02x\n",UTT,rc,Pfnm1,Pfnm2,Plen,*(Pfnm1+Plen),*(Pfnm2+Plen));//~vav4I~
+    }                                                              //~vav4I~
+    UTRACEP("%s:rc=%d,Sdbcssw=%d,Plen=%d,fnm1=%s,fnm2=%s\n",UTT,rc,Sdbcssw,Plen,Pfnm1,Pfnm2);//~vav4I~
+    return rc;                                                     //~vav4I~
+}                                                                  //~vav4I~
 //*********************************************************************//~v239I~
 //*convert little<-->big endian 4 byte int                         //~v239I~
 //*********************************************************************//~v239I~
@@ -621,6 +659,9 @@ int main(int parmc,char *parmp[])
 	uerrexit_init(Spgmver,stdout,0,0,0);//stdout only,no pathmsg   //~v1.xI~
 	uerrexit_optinit(UERREXIT_BELL);	//bell when uerrexit       //~v1.xI~
 //  Sdbcssw=udbcschkcp();                                          //~va1BR~
+    udbcschkcp();                                                  //~vav4I~
+    Sdbcssw=UDBCSCHK_ISDBCS();                                     //~vav4I~
+    UTRACEP("%s:Sdbcssw=%d\n",UTT,Sdbcssw);                        //~vav4I~
 //*errmsg init end *****                                           //~v1.xI~
 #if defined(W32) || defined(DPMI)                                  //~v1.mI~
     #ifdef DPMI					//DPMI version                     //~v1.mI~
@@ -895,7 +936,7 @@ int main(int parmc,char *parmp[])
 //timestamp unmatch                                                //~v1.kI~
 		psummline(Stsnecnt,Stsnecntdir,1,"Timestamp is not same",  //~v1.vR~
 					4);		//err when unmatch for file            //~v1.vR~
-		psummline(Sts2seccnt,Sts2seccntdir,1,"(Time difference<=2 seconds)",//~va69R~
+    	psummline(Sts2seccnt,Sts2seccntdir,1,"(Time difference<=2 seconds)",//~vas7R~
 					0);                                            //~va69I~
 #ifdef UNX                                                         //~va62I~
 //uid/gid   unmatch                                                //~va62I~
@@ -1002,6 +1043,7 @@ static   char Ssummlinet[] =" +-----------+-----------+-----------+\n";//~v1.kR~
     int total;                                                     //~v1.kI~
     char  errswf=' ',errswd=' ',errswt=' ';                        //~v1.vI~
 //************                                                     //~v1.kI~
+    UTRACEP("%s:cnt1=%d,cnt2=%d,cmt=%s,Perrsw=x%04x\n",UTT,Pcnt1,Pcnt2,Pcomment,Perrsw);//~vav1R~
 	if (Pcnt1==-1)                                                 //~v1.kI~
     {                                                              //~v1.kI~
 //        printf(Ssummlinet);                                        //~v1.kI~//~va76R~
@@ -1151,11 +1193,25 @@ void  proc1level(char *Pdir1,char *Pdir2,char *Pmask,char *Pnocorresp)//~v1.8R~
 //  Scomppathlen1=pathlen1;	//parm to compare function             //~v262R~
 //  Scomppathlen2=pathlen1;	//parm to compare function             //~v262R~
 //printf("qsort1,len=%d\n",pathlen1);                              //~v262R~
+    UTRACED("Tbl1 before sort",Tbl1,entry1*(int)sizeof(FNTBL));         //~vav1I~//~vav4R~
   	qsort(Tbl1,(UINT)entry1,ENTSZ,compare); //v1.4r
+    UTRACEP("%s:Tbl1 after sort entry=%d\n",UTT,entry1);           //~vav6I~
+    UTRACED("Tbl1 after sort",Tbl1,entry1*(int)sizeof(FNTBL));         //~vav1I~//~vav6R~
+#ifndef NOTRACE                                                    //~vav6I~
+	for (int kk=0;kk<entry1;kk++)                                  //~vav6I~
+    	UTRACEP("%s:Tbl1 kk=% 3d,fnm=%s\n",UTT,kk,(Tbl1+kk)->fnm); //~vav6R~
+#endif                                                             //~vav6I~
 //  Scomppathlen1=pathlen2;	//parm to compare function             //~v262R~
 //  Scomppathlen2=pathlen2;	//parm to compare function             //~v262R~
 //printf("qsort2,len=%d\n",pathlen2);                              //~v262R~
+    UTRACED("Tbl2 before sort",Tbl2,entry1*(int)sizeof(FNTBL));         //~vav1I~//~vav4R~
   	qsort(Tbl2,(UINT)entry2,ENTSZ,compare);	//v1.4r
+    UTRACEP("%s:Tbl2 after sort entry=%d\n",UTT,entry2);           //~vav6I~
+    UTRACED("Tbl2 after sort",Tbl2,entry1*(int)sizeof(FNTBL));         //~vav1I~//~vav6R~
+#ifndef NOTRACE                                                    //~vav6I~
+	for (int kk=0;kk<entry2;kk++)                                  //~vav6I~
+    	UTRACEP("%s:Tbl2 kk=% 3d,fnm=%s\n",UTT,kk,(Tbl2+kk)->fnm); //~vav6R~
+#endif                                                             //~vav6I~
 
   	Tbl1[entry1].fnm[0]=0xff;	//high value		
   	Tbl2[entry2].fnm[0]=0xff;	//high value		
@@ -1176,11 +1232,12 @@ void  proc1level(char *Pdir1,char *Pdir2,char *Pmask,char *Pnocorresp)//~v1.8R~
 //  Scomppathlen2=pathlen2;	//parm to compare function             //~v262R~
     Sfilecomppath1=path1;   //parm to lineprint for filecompare    //~va1BI~
     Sfilecomppath2=path2;                                          //~va1BI~
+	UTRACEP("%s:before entry1=%d,i=%d,entry2=%d,j=%d\n",UTT,entry1,i,entry2,j);//~vav6I~
   	while (i<entry1 || j<entry2)
   	{
 //    	rc=memcmp(Tbl1[i].fnm,Tbl2[j].fnm,MAXFNSZ);                //~v1.eR~
     	rc=compare((void*)&Tbl1[i],(void*)&Tbl2[j]);               //~v1.eR~
-//printf("compare rc=%d,f1=%s,f2=%s\n",rc,Tbl1[i].fnm,Tbl2[j].fnm);//@@@@@//~v262R~
+		UTRACEP("%s:after compare i=%d,j=%d,rc=%d,f1=%s,f2=%s\n",UTT,i,j,rc,Tbl1[i].fnm,Tbl2[j].fnm);//@@@@@//~vav4R~
     	if (rc==0)	//same file
 		{
             Samenamecnt++;                                         //~v1.gI~
@@ -1555,7 +1612,6 @@ expand work area by /W(current is %s)\n",Spgm,Sver,path,maxent,ueditKMG(0,(size_
 #else                                                              //~v1.mI~
   			strncpy(fnt->fnm,fstat.achName,MAXFNSZ);    //filename only//~v1.7R~
 #endif                                                             //~v1.mI~
-//printf("@@@0 stackfile %s\n",fnt->fnm);                               //~v254R~//~va9AR~//~va9DR~
             swskip=0;                                              //~va9AI~
             if (Sswxmask)                                          //~va9DI~
             {                                                      //~va9DI~
@@ -1629,6 +1685,7 @@ expand work area by /W(current is %s)\n",Spgm,Sver,path,maxent,ueditKMG(0,(size_
 //#ifdef UNX                                                       //~v256R~
 //          }//no slink loop                                       //~v256R~
 //#endif                                                           //~v256R~
+			UTRACEP("%s:dirid=%d,entno=%d,fnm=%s\n",UTT,Pdirid,*Pentno,fnt->fnm);                               //~v254R~//~va9AR~//~vav4I~
           }//!swskip                                               //~va9AI~
 		}//v1.1add
         Sfindfirstdir=Pdir;                                        //~va70R~
@@ -2367,6 +2424,7 @@ int diff2sec(ULONG Pts1,ULONG Pts2)                                //~va69I~
     memset(ts2,0,sizeof(ts2));                                     //~va69R~
     ts1[0]=(pt1->hours<<16)+(pt1->minutes<<8)+pt1->twosecs*2;      //~va69R~
     ts2[0]=(pt2->hours<<16)+(pt2->minutes<<8)+pt2->twosecs*2;      //~va69R~
+//  UTRACEP("%s:before calc Pts1=%lx,Pts2=%lx,ts1[0]=0x%lx,ts2[0]=0x%lx\n",UTT,Pts1,Pts2,ts1[0],ts2[0]);//~vas7R~
     ucalc_time(CALC_TIME_CONV2SEC,'-',ts1,ts2);	//get diff by seconds//~va69I~
     if (ts1[0]==2)  //diff 2 seconds                               //~va69R~
     {                                                              //~va69I~
@@ -2384,6 +2442,7 @@ int diff2sec(ULONG Pts1,ULONG Pts2)                                //~va69I~
             ucalc_nextday(1,&yy,&mm,&dd);                          //~va69R~
         }                                                          //~va69I~
     }                                                              //~va69I~
+//  UTRACEP("%s:rc=%d,ts1[0]=%ld\n",UTT,rc,ts1[0]);                //~vas7R~
     return rc;                                                     //~va69R~
 }//diff2sec                                                        //~va69I~
 //**********************************************************************
@@ -2602,19 +2661,30 @@ int lineprint(FNTBL *Pfnt1,FNTBL *Pfnt2)
         	diff1sec=(int)(Pfnt1->sec1-Pfnt2->sec1);               //~vaa0I~
           if (diff1sec>0)                                          //~va6cI~
           {                                                        //~va6cI~
+	       if (!Uneqsw2)      //print only member                  //~vav1I~
+           {                                                       //~vav1I~
 			comp2[0]=')';                                          //~va6cI~
             ts2secsw=1;                                            //~va6cI~
         	tsnesw=1;	//time stamp not equal                     //~va6cI~
+           }                                                       //~vav1I~
+           else                                                    //~vav1I~
+        	tsnesw=0;	//assume same                              //~vav1I~
           }                                                        //~va6cI~
           else                                                     //~va6cI~
           if (diff1sec<0)                                          //~va6cI~
           {                                                        //~va6cI~
+	       if (!Uneqsw2)      //print only member                  //~vav1I~
+           {                                                       //~vav1I~
 			comp2[0]='(';                                          //~va6cI~
             ts2secsw=1;                                            //~va6cI~
         	tsnesw=1;	//time stamp not equal                     //~va6cI~
+           }                                                       //~vav1I~
+           else                                                    //~vav1I~
+        	tsnesw=0;	//assume same                              //~vav1I~
           }                                                        //~va6cI~
           else                                                     //~va6cI~
 			comp2[0]='=';                                          //~v1.aR~
+//          UTRACEP("%s:diffsec same fnm=%s,comp2[0]=%c,ts1=x%lx,ts2=x%lx,diff1sec=x%x\n",UTT,Pfnt1->fnm,comp2[0],*ts1,*ts2,diff1sec);//~vav0R~
         }                                                          //~va6cI~
 		else	
         {                                                          //~v1.kI~
@@ -2624,7 +2694,10 @@ int lineprint(FNTBL *Pfnt1,FNTBL *Pfnt2)
 	        	tshighsw=1;	//dir1>dir2                            //~v23gI~
               if (diff2sec(*ts1,*ts2))                             //~va69R~
               {                                                    //~va69I~
+	           if (!Uneqsw2)      //print only member              //~vav1I~
 				comp2[0]=')';                                      //~va69R~
+               else                                                //~vav1M~
+			    tsnesw=0;                                          //~vav1I~
                 ts2secsw=1;                                        //~va69I~
               }                                                    //~va69I~
               else                                                 //~va69I~
@@ -2635,12 +2708,16 @@ int lineprint(FNTBL *Pfnt1,FNTBL *Pfnt2)
 	        	tslowsw=1;	//dir1<dir2                            //~v23gI~
               if (diff2sec(*ts2,*ts1))                             //~va69R~
               {                                                    //~va69I~
+	           if (!Uneqsw2)      //print only member              //~vav1I~
 				comp2[0]='(';                                      //~va69R~
+               else                                                //~vav1I~
+			    tsnesw=0;                                          //~vav1I~
                 ts2secsw=1;                                        //~va69I~
               }                                                    //~va69I~
               else                                                 //~va69I~
 				comp2[0]='<';                                      //~v1.aR~
             }                                                      //~v23gI~
+            UTRACEP("%s:diffsec diff fnm=%s,comp2[0]=%c,ts1=x%lx,ts2=x%lx,diff=x%x\n",UTT,Pfnt1->fnm,comp2[0],*ts1,*ts2,diff2sec(*ts1,*ts2));//~vas7R~
 		}                                                          //~v1.kI~
 		if (Pfnt1->fsz==Pfnt2->fsz)                                //~v1.aI~
         {                                                          //~v1.aI~
@@ -2789,9 +2866,11 @@ int lineprint(FNTBL *Pfnt1,FNTBL *Pfnt2)
         else                                                       //~va62I~
 #endif //UNX/!UNX                                                  //~va62I~
 	    if (!Uneqswo)      //not only "ONLY",other unmatch part    //~va9fI~
+	     if (!Uneqsw)       //no /U option                         //~vav0I~
         	putsw=1;  		//put if unmatch only sw               //~v23eI~
     }                                                              //~va62I~
   }                                                                //~vaa0I~
+  UTRACEP("%s:fnm=%s,putsw=%d,Uneqsws=%d,Uneqswt=%d,Uneqswf=%d,bothdirsw=%d,Uneqsw=%d,samesw=%d\n",UTT,Pfnt1->fnm,putsw,Uneqsws,Uneqswt,Uneqswf,bothdirsw,Uneqsw,samesw);//~vav0R~
 	if (!Uneqsw || !samesw) //print all or unmatch
       if (putsw)                                                   //~v23eR~
       {                                                            //~va62I~
@@ -2847,11 +2926,21 @@ int compare(const void *ent1,const void *ent2)
     	len2c=len2;                                                //~v1.eI~
     len=min(len1c,len2c);                                          //~v1.eI~
 //printf("compare sub l1=%d,l2=%d,f1=%s,f2=%s\n",len1c,len2c,ent1,ent2);//@@@@//~v264R~
+	UTRACEP("%s:len1=%d,len1c=%d,len2=%d,len2c=%d,f1=%s,f2=%s\n",UTT,len1,len1c,len2,len2c,ent1,ent2);//@@@@//~vav4R~
+	UTRACED("fnm1",ent1,(int)len1c);                               //~vav4R~
+	UTRACED("fnm2",ent2,(int)len2c);                               //~vav4R~
 //  if (rc=xdcfnmcmp((void*)(ULONG)ent1,(void*)(ULONG)ent2,len),rc)//~va1BR~//~va65R~
     if (rc=xdcfnmcmp((void*)(ULPTR)ent1,(void*)(ULPTR)ent2,len),rc)//~va65I~
+    {                                                              //~vav6I~
+		UTRACEP("%s:rc=%d,len=%d,f1=%s,f2=%s\n",UTT,rc,len,ent1,ent2);//~vav6I~
     	return rc;                                                 //~v1.eI~
+    }                                                              //~vav6I~
     if (rc=(int)len1c-(int)len2c,rc)                               //~v1.eR~
+    {                                                              //~vav6I~
+//		UTRACEP("%s:rc=%d,f1=%s=%s,f2=%s=%s\n",UTT,rc,len1c,ent1,len2c,ent2);//+vbG9R~
+  		UTRACEP("%s:rc=%d,f1=%d=%s,f2=%d=%s\n",UTT,rc,len1c,ent1,len2c,ent2);//+vbG9I~
     	return rc;                                                 //~v1.eR~
+    }                                                              //~vav6I~
 //  return (int)len1-(int)len2;                                    //~v1.kR~
     rc=(int)len1-(int)len2;                                        //~v1.kI~
     if (rc)                                                        //~v1.kI~
@@ -2861,7 +2950,7 @@ int compare(const void *ent1,const void *ent2)
       else               //dir and fir                             //~v1.uI~
         Sdirandfilecnt++;                                          //~v1.uR~
     }                                                              //~va17I~
-//printf("compare sub rc=%d,l1=%d,l2=%d,f1=%s,f2=%s\n",rc,len1c,len2c,ent1,ent2);//@@@@//~v264R~
+	UTRACEP("%s:rc=%d,f1=%d=%s,f2=%d=%s\n",UTT,rc,len1,ent1,len2,ent2);//~vav6R~
     return rc;                                                     //~v1.kI~
 }//compare
 //*******************************************************          //~v2.3I~
@@ -2944,17 +3033,25 @@ void xdcdirsepcat(char *Pfilename)                                 //~v2.3I~
 //*******************************************************          //~v2.3I~
 int xdcfnmcmp(char *Pfnm1,char *Pfnm2,UINT Plen)                   //~v2.3R~
 {                                                                  //~v2.3I~
+	int rc;                                                        //~vav1I~
 //*********************************                                //~v2.3I~
 //printf("xdcfnmcmp %s -- %s\n",Pfnm1,Pfnm2);                      //~v254R~
+  UTRACEP("%s:Scaseoption=%d,Sdir1dossw=%d,Sdir2dossw=%d,Plen=%d,%s -- %s\n",UTT,Scaseoption,Sdir1dossw,Sdir2dossw,Plen,Pfnm1,Pfnm2);//~vav1R~
   switch(Scaseoption)     //filename compare case option           //~v231I~
   {                                                                //~v231I~
   case 0:                //default                                 //~v231I~
 //  if (!Sdir1dossw && !Sdir2dossw)	//both unix type               //~v261R~
     if (!Sdir1dossw || !Sdir2dossw)	//one is unix type             //~v261I~
 		return memcmp(Pfnm1,Pfnm2,Plen);                           //~v2.3I~
-	return memicmp(Pfnm1,Pfnm2,Plen);                              //~v2.3I~
+//	return memicmp(Pfnm1,Pfnm2,Plen);                              //~vav1R~
+    rc=xdc_memicmp(Pfnm1,Pfnm2,Plen);                              //~vav4I~
+  	UTRACEP("%s:case0 rc=%d\n",UTT,rc);                            //~vav1I~
+    return rc;                                                     //~vav1I~
   case 1:			//insensitive                                  //~v231I~
-	return memicmp(Pfnm1,Pfnm2,Plen);                              //~v231I~
+//  return memicmp(Pfnm1,Pfnm2,Plen);                              //~vav1R~
+    rc=xdc_memicmp(Pfnm1,Pfnm2,Plen);                              //~vav4R~
+  	UTRACEP("%s:case1 rc=%d\n",UTT,rc);                            //~vav1R~
+    return rc;                                                     //~vav1I~
   }                                                                //~v231I~
 	return memcmp(Pfnm1,Pfnm2,Plen);                               //~v231I~
 }//xdcfnmcmp                                                       //~v2.3R~
@@ -3161,10 +3258,11 @@ int filecompbyxfc(FNTBL *Pfnt1,FNTBL *Pfnt2)                       //~va4uI~
 {                                                                  //~va4uI~
     int rc=0,len,redirectsw;                                       //~va4uR~
 	char fpath1[_MAX_PATH],fpath2[_MAX_PATH];                      //~va4uI~
-	char cmd[_MAX_PATH*4],*cmdstr;                                 //~va4uR~
+//  char cmd[_MAX_PATH*4],*cmdstr;                                 //~vbG9R~
 //  char redirect[_MAX_PATH];                                      //~va4uI~//~vah0R~
-    char redirect[_MAX_PATH*2];                                    //~vah0I~
 	char suffix[12],*pc,*pc2;                                      //~va4uI~
+    char redirect[_MAX_PATH*2+MAX_CMDLEN+sizeof(suffix)+32];       //~vbG9I~
+    char cmd[_MAX_PATH*2+MAX_CMDLEN+sizeof(redirect)+32],*cmdstr;  //~vbG9I~
 #ifdef W32UNICODE                                                  //~va91I~
 	char cmdstrx[_MAX_PATH*4];                                     //~va91I~
     int cmdstrxlen;                                                //~va91I~
@@ -3390,6 +3488,8 @@ for (parmno=1;parmno<parmc;parmno++)
       case 'C':                                                    //~va4uI~
       	Sfilecompsw=COMP_BY_XFC;  //using xfc                      //~va4uI~
         Scompcmd=cptr+2;                                           //~va4uR~
+		if (chkCompCmd(Scompcmd))                                  //~vbG9I~
+        	exit(16);                                              //~vbG9I~
         break;                                                     //~va4uI~
       case '+':                                                    //~va9AI~
       	stackMask(&Sqhimask,cptr+2);                               //~va9AI~
@@ -3397,6 +3497,8 @@ for (parmno=1;parmno<parmc;parmno++)
         break;                                                     //~va9AI~
       case 'R':                                                    //~va4uI~
       	Scompcmdredirect=cptr+2;                                   //~va4uR~
+		if (strlen(Scompcmdredirect)>=MAX_CMDLEN)                  //~vbG9I~
+        	exit(errTooLongParm(Scompcmdredirect,MAX_CMDLEN));     //~vbG9I~
         if (ufstat(Scompcmdredirect,&ffb3) || !(ffb3.attrFile & FILE_DIRECTORY))//~va4uI~
         {                                                          //~va4uI~
 	    	printf("%s:%s:%s is not directory\n",Spgm,Sver,Scompcmdredirect);//~va4uI~
@@ -3487,7 +3589,12 @@ for (parmno=1;parmno<parmc;parmno++)
 #endif                                                             //~va62I~
           case 'F':                                                //~vas7I~
                 Uneqswf=1;                                         //~vas7I~
+                Uneqswt=1;  //implicitly means timestamp chk       //~vav0I~
                 break;                                             //~vas7I~
+          case '2':                                                //~vav1I~
+                Uneqsw2=1;                                         //~vav1I~
+                Uneqswt=1;  //implicitly means timestamp chk       //~vav1I~
+                break;                                             //~vav1I~
           default:                                                 //~v23eR~
                 printf("%s:%s:invalid option value(%s)\n",Spgm,Sver,parmp[parmno]);//~v23eR~
                 exit(4);                                           //~v23eR~
@@ -4341,16 +4448,20 @@ HELPMSG                                                            //~v1.xI~
 //"         %cU[S][T][L|H][U]:不一致のみ出力\n",                     //~va62I~//~va9fR~
 //"         %cU[O][S][T][L|H][U]:output unmatch only\n",             //~va9fI~//~vas7R~
 //"         %cU[O][S][T][L|H][U]:不一致のみ出力\n",                  //~va9fI~//~vas7R~
-"         %cU[O][S][T][L|H][U][F]:output unmatch only\n",          //~vas7I~
-"         %cU[O][S][T][L|H][U][F]:不一致のみ出力\n",               //~vas7I~
+//"         %cU[O][S][T][L|H][U][F]:output unmatch only\n",        //~vav1R~
+//"         %cU[O][S][T][L|H][U][F]:不一致のみ出力\n",             //~vav1R~
+"         %cU[O][S][T][L|H][U][F][2]:output unmatch only\n",       //~vav1I~
+"         %cU[O][S][T][L|H][U][F][2]:不一致のみ出力\n",            //~vav1I~
 					CMDFLAG_PREFIX);                               //~va62I~
 #else                                                              //~va62I~
 //"         %cU[S][T][L|H]:output unmatch only\n",                   //~v23gR~//~va9fR~
 //"         %cU[S][T][L|H]:不一致のみ出力\n",                        //~v23gR~//~va9fR~
 //"         %cU[O][S][T][L|H]:output unmatch only\n",                //~va9fI~//~vas7R~
 //"         %cU[O][S][T][L|H]:不一致のみ出力\n",                     //~va9fI~//~vas7R~
-"         %cU[O][S][T][L|H][F]:output unmatch only\n",             //~vas7I~
-"         %cU[O][S][T][L|H][F]:不一致のみ出力\n",                  //~vas7I~
+//"         %cU[O][S][T][L|H][F]:output unmatch only\n",           //~vav1R~
+//"         %cU[O][S][T][L|H][F]:不一致のみ出力\n",                //~vav1R~
+"         %cU[O][S][T][L|H][F][2]:output unmatch only\n",          //~vav1I~
+"         %cU[O][S][T][L|H][F][2]:不一致のみ出力\n",               //~vav1I~
 					CMDFLAG_PREFIX);                               //~v2.3I~
 #endif                                                             //~va62I~
 HELPMSG                                                            //~va9fI~
@@ -4373,6 +4484,15 @@ HELPMSG                                                            //~va62I~
 HELPMSG                                                            //~vas7I~
 "                F:check timestamp for file only.\n",              //~vas7I~
 "                F:ファイルのみタイムスタンプ不一致をチェックする。\n");//~vas7I~
+HELPMSG                                                            //~vav1I~
+"                2:ignore if timestamp difference <= 2 sec.\n",    //~vav1I~
+"                2:ディレクトリーのタイムスタンプの差 <= ２秒なら無視する。\n");//~vav1R~
+HELPMSG                                                            //~vav0I~
+//"                %cU means all unmatch, unless specify all required.\n",//~vav1R~
+//"                %cU のみは全ての不一致の意味, そうでなければ必要な全てを指定する\n",//~vav1R~
+"                Specify all option reqired when use %cU.\n",      //~vav1I~
+"                %cU を使用するときは必要な全てのオプションをを指定する\n",//~vav1R~
+                    CMDFLAG_PREFIX);                               //~vav1I~
 HELPMSG                                                            //~va9gI~
 "         %cXmask:file/directory name to be excluded. Allowed any number of parms.\n",//~va9gR~
 "         %cXmask:比較から除外するファイル/ディレクトリ名。複数指定可\n",             //~va9gR~
@@ -4508,11 +4628,58 @@ HELPMSG                                                            //~v1.xI~
 "        Status in Dir1                       +----timestamp compare result\n",//~v1.xR~
 "        Dir1 内での状況                      +----タイムスタンプ比較結果\n");//~v1.xR~
 HELPMSG                                                            //~va69I~
-"                                                  '(' or ')':difference<=2 sec\n",//~va69R~
-"                                                  '(' 又は ')':違いが2秒以内\n");//~va69R~
+"                                                  '(' or ')':difference<=2 sec\n",//~vas7R~
+"                                                  '(' 又は ')':違いが2秒以内\n");//~vas7R~
 HELPMSG                                                            //~va3bI~
 " --- %s  End Of Help ---\n",                                      //~va3bI~
 " --- %s  End Of Help ---\n",                                      //~va3bI~
 		PGM);                                                      //~va3bI~
     return;                                                        //~v1.xR~
 }//help                                                            //~v1.dR~
+//*****************************************************            //~vbG9I~
+// chk containing 2 "%s"                                           //~vbG9I~
+//*****************************************************            //~vbG9I~
+int chkCompCmd(char *Pcmd)                                         //~vbG9I~
+{                                                                  //~vbG9I~
+    int rc=4,len;	                                               //~vbG9I~
+	len=(int)strlen(Pcmd);                                         //~vbG9I~
+	if (len>=MAX_CMDLEN)                                           //~vbG9I~
+		exit(errTooLongParm(Pcmd,MAX_CMDLEN));                     //~vbG9I~
+    char *pc=Pcmd,*pc1,*pc2;                                       //~vbG9R~
+    char *pce=pc+len;                                              //~vbG9I~
+    pc1=strchr(pc,'%');                                            //~vbG9R~
+    if (!pc1)                                                      //~vbG9I~
+    	rc=0;                                                      //~vbG9I~
+    else                                                           //~vbG9I~
+    {                                                              //~vbG9I~
+    	pc1++;                                                     //~vbG9I~
+    	if (pc1<pce && *pc1=='s')                                  //~vbG9R~
+        {                                                          //~vbG9I~
+        	pc1++;                                                 //~vbG9I~
+    		pc2=strchr(pc1,'%');                                   //~vbG9I~
+            if (pc2)                                               //~vbG9I~
+            {                                                      //~vbG9I~
+            	pc2++;                                             //~vbG9I~
+		    	if (pc2<pce && *pc2=='s')                          //~vbG9R~
+                {                                                  //~vbG9I~
+                	pc2++;                                         //~vbG9I~
+			    	if (!strchr(pc2,'%'))                          //~vbG9I~
+                    	rc=0;	//2 %s                             //~vbG9I~
+                }                                                  //~vbG9I~
+            }                                                      //~vbG9I~
+        }                                                          //~vbG9I~
+    }                                                              //~vbG9I~
+    if (rc)                                                        //~vbG9I~
+    	uerrmsg("%s contains '%', it should contain double '%%s'.",0,//~vbG9R~
+        		Pcmd);                                             //~vbG9I~
+	UTRACEP("%s:rc=%d,cmd=%s\n",UTT,rc,Pcmd);                      //~vbG9I~
+    return rc;                                                     //~vbG9I~
+}                                                                  //~vbG9I~
+//*****************************************************            //~vbG9I~
+int errTooLongParm(char *Pparm,int Pmax)                           //~vbG9I~
+{                                                                  //~vbG9I~
+	UTRACEP("%s:max=%d,parm=%s\n",UTT,Pmax,Pparm);                 //~vbG9I~
+    uerrmsg("%s is too long parameter. Max is %d",0,               //~vbG9I~
+                	Pparm,Pmax);                                   //~vbG9I~
+    return 4;                                                      //~vbG9I~
+}                                                                  //~vbG9I~

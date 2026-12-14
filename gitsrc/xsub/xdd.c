@@ -1,8 +1,9 @@
-//CID://+vas3R~:        update#=   15                              //~vas3R~
+//CID://+vav7R~:        update#=   16                              //+vav7R~
 //*************************************************************
 //*XDD.C  delete file/dir
 //*format
 //*************************************************************
+//vav7:260513 rmdir fail for Šg’£‹@”\(last char is 0x5c). The logic v049 is for W95. upathren require Gudbcschk_flag setup//+vav7I~
 //vas3:230630 ARM;closeall for arm subthread execution             //~vas3I~
 //vad0:170101 xdd v2.1 del longname file                           //~vad0I~
 //vac0:161219 xdd v2.0 quit option(-q[n], one msg for each n deletion)//~vac0I~
@@ -92,6 +93,10 @@ int main(int parmc,char * parmp[])
 #endif                                                             //~va90I~
 //  dbcssw=udbcschkcp();                                           //~va1eR~
 	sprintf(Spgmver,"%s:%s: ",PGMID,VERSION);
+                                                                   //+vav7I~
+	int wciopt=UDCWCIO_INTERNAL;	//bypass UDBCSCHK_EXPLICIT and utfucsmapinit(0);//+vav7I~
+    udbcschk_wcinit(wciopt,0);                                        //~va6//+vav7I~
+                                                                   //+vav7I~
 	uerrmsg_init(Spgmver,stdout,0);//msg to stdout
 	uerrexit_init(Spgmver,stdout,0,0,0);//stdout only,no pathmsg
 #ifdef UNX                                                         //~va4vI~
@@ -192,7 +197,7 @@ int main(int parmc,char * parmp[])
 	}//for all parm
     printf("%s:%s:=(%c)=== Directory/File Delete (%s) =========================\n",//~v101R~
             PGMID,VERSION,OSTYPE,__DATE__);                        //~v101I~
-	ARMXSUB_CLOSE(PGMID);	//close for Arm subthread execution                                          //~v6B1I~//~vas2I~//+vas3I~
+	ARMXSUB_CLOSE(PGMID);	//close for Arm subthread execution                                          //~v6B1I~//~vas2I~//~vas3I~
     return 0;
 }//main
 //*********************                                            //~v103I~

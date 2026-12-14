@@ -1,9 +1,13 @@
-//*CID://+vbD2R~:                             update#=  541;       //+vbD2R~
+//*CID://+vbGNR~:                             update#=  550;       //~vbGNR~
 //*************************************************************
 //*xekbchk.c                                                       //~0924R~//~van6R~
 //*	kbd scan/char chk                                              //~van6R~
 //*************************************************************
-//vbD2:250624 save funkkey/shortcut cmd to another file for save operation in multiple sessions//+vbD2I~
+//vbGN:261210 LNX;display utf8                                     //~vbGNI~
+//vbGM:261209 support \uxxxx format for shortcut string            //~vbGMI~
+//vbGK:261206 sortcut key utf8 input support                       //~vbGKI~
+//vbGe:261025 avoid mapinit-->uvioGetCursorWidth-->xeGetFont.sh for xekbchk. No need to care need font size.//~vbG2I~
+//vbD2:250624 save funkkey/shortcut cmd to another file for save operation in multiple sessions//~vbD2I~
 //vbzQ:240414 xekbchk; for performance trace off while mapinit     //~vbzQI~
 //vbzJ:240403 appendmode screen print to ::hp by Ctrl+h (hardcopy) //~vbzJI~
 //vbzG:240401 fc39 compile warning                                 //~vbzGI~
@@ -514,9 +518,13 @@ int xekbchk_kbdproc(void);                                         //~1122I~
 	wciopt|=UDCWCIO_KBDUNICODE|Sforcewidesw;                       //~v79zR~
 #else                                                              //~v79zI~
 	wciopt|=UDCWCIO_VIOFROMUTF8; //display utf8 string as is if env is UTF8//~v79zR~
+#ifdef DDD                                                         //~vbGNI~
 	wciopt|=UDCWCIO_KBDNOUTF8; //read byte by byte                 //~v79zR~
+#endif                                                             //~vbGNI~
 #endif                                                             //~v79zI~
     Gulibutfmode|=GULIBUTFMODE_NOTRACEMAPINIT;                     //~vbzQI~
+	wciopt|=UDCWCIO_INTERNAL;	//not set UDBCSCHK_EXPLICIT, bypass xeGetFont.sh and utfucsmapinit(0)//~vbG2R~
+    wciopt|=UDCWCIO_DBCSREAD;                                      //~vbGNR~
     udbcschk_wcinit(wciopt,Gdefaultlocalecode); //utf8 version     //~v79zM~
 #endif                                                             //~v79zI~
     gblinit();          //to avoid 0c4 for Gunpdispchartblj clear ar gblkon//~v400I~
@@ -734,6 +742,7 @@ UTRACED("ukbdcharin",&keyinf,sizeof(keyinf));                      //~v30eI~
                 Sutf8len=utf8len;                                  //~v79zI~
             	Simenextlen=*Spreadlen-utf8len;                    //~v79zR~
         		keytype=5;	//utf8 string                          //~v79zI~
+#ifdef DDD                                                         //~vbGNI~
                 Sutf8str[0]=inputc[0];                             //~v79zI~
                 for (ii=1;ii<utf8len;ii++)                         //~v79zI~
                 {                                                  //~v79zI~
@@ -750,6 +759,10 @@ UTRACED("ukbdcharin",&keyinf,sizeof(keyinf));                      //~v30eI~
                     if (Sutf8strnextlen<MAX_NEXTSTR)               //~va3DR~
     					Sutf8strnext[Sutf8strnextlen++]=keyinf2.chChar;//~va3DI~
                 }                                                  //~v79zI~
+#else                                                              //~vbGNI~
+	            strcpy(Sutf8str,keyinf.u8str);                     //+vbGNR~
+                UTRACER("Sutf8len=%d,Sutf8str=%s",Sutf8len,Sutf8str);//~vbGNI~
+#endif                                                             //~vbGNI~
             }                                                      //~v79zI~
             else                                                   //~v79zI~
 #endif                                                             //~v79zI~
@@ -1922,5 +1935,7 @@ UCHAR *inigetfname(UCHAR *Pfname){return " ";}                     //~vbvfI~
 #endif                                                             //~vbzwI~
 //int funcAliasDropComment(char *Pcmd){ return 0;}                 //~vbvoR~
 #endif//UTF8SUPPH                                                  //~va50I~
-int iniacronymwrite(FILE *Pfh){return 0;}                          //+vbD2I~
-int iniacronymchk(char *Pfile,FILE *Pfh){return 0;}                //+vbD2I~
+int iniacronymwrite(FILE *Pfh){return 0;}                          //~vbD2I~
+int iniacronymchk(char *Pfile,FILE *Pfh){return 0;}                //~vbD2I~
+int func_key_utf8_getnext(int Popt,PUCLIENTWE Ppcw,char *Pinput,void *Ppkeyinf){return 0;}//~vbGKI~
+int cvUxxxxToUtf8(int Popt,char *Pinp,int Plen,char *Pout,int Pbuffsz,int *Ppoutlen){return 0;}//~vbGMI~

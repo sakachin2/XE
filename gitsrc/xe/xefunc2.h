@@ -1,5 +1,6 @@
-//*CID://+vbi3R~:                             update#=   47;       //~vbi3R~
+//*CID://+vbGKR~:                             update#=   57;       //~vbGKR~
 //**************************************************************** //~8627I~
+//vbGK:261206 sortcut key utf8 input support                       //~vbGKI~
 //vbi3:180211 supprt command history list                          //~vbi3I~
 //vbCB:160820 Find cmd;add panel specific option                   //~vbCBI~
 //vb2D:160221 LNX compiler warning                                 //~vb2DI~
@@ -34,6 +35,7 @@ typedef USCMD  *PUSCMD;                                         //~5114I~
 //#define USCMDSZ (sizeof(USCMD))                                 //~5114I~//~vb2DR~
 #define USCMDSZ ((int)sizeof(USCMD))                               //~vb2DI~
                                                                 //~5114I~
+int func_key_utf8_getnext(int Popt,PUCLIENTWE Ppcw,char *Pinput,void *Ppkeyinf);//~vbGKR~
 //**************************************************            //~5114I~
 //void funccmdstack(UCHAR *Pcmd,int Pcmdlen);                      //~v670R~
 //void funccmdstack(UCHAR *Pcmd,int Pcmdlen,int Pseqno);           //~vbCBR~
@@ -99,5 +101,6 @@ PUSCMD funcgetcmdstack(int Popt,PUSCMD Ppsc,char **Ppcmdstr,int *Pplen,int *Ppfm
 PUSCMD funcsrchpsc(int Popt,int Pentryno);                         //~vbi3R~
 #define FSPO_ERRMSG 0x01                                           //~vbi3I~
 //**************************************************               //~vbi3I~
-int funcretrievepsc(int Popt,PUCLIENTWE Ppcw,PUSCMD Ppsc,void* /*PULINEH*/ Pplh);//+vbi3R~
+int funcretrievepsc(int Popt,PUCLIENTWE Ppcw,PUSCMD Ppsc,void* /*PULINEH*/ Pplh);//~vbi3R~
 int funccmdrepeatpsc(int Popt,PUCLIENTWE Ppcw,PUSCMD Ppsc);        //~vbi3R~
+int cvUxxxxToUtf8(int Popt,char *Pinp,int Plen,char *Pout,int Pbuffsz,int *Ppoutlen);//+vbGKI~

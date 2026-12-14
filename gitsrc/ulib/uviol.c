@@ -1,4 +1,4 @@
-//*CID://+v7fyR~:                             update#=  500;       //~v7fyR~
+//*CID://+v7fyR~:                             update#=  501;       //~v7fyR~
 //*************************************************************
 //v7fy:251205 (LNXCON) hcopy eol option for LNXCON                 //~v7fyI~
 //vbEg:251112 (LNXCON)hcopy;save/get by dd str for utf8(shadow of combining generated double a+x300 and a and a+301)//~vbEgI~
@@ -1046,6 +1046,7 @@ UINT uviowrtcellstr(int Popt,PCH pchCellStr,int Plen,int Prow,int Pcol)//~v6EmI~
     USHORT *pcell,cell;                                            //~v324R~
     char *pdbcs=NULL;                                              //~v6h9R~
 //*********************************
+UTRACEP("%s:opt=%04x,len=%d,row=%d,col=%d\n",UTT,Popt,Plen,Prow,Pcol);//+v7fyI~
     len=Plen/(Sattrcount+1);
     if (RANGE_CHKERR(Prow,Pcol,len))
         return 4;
@@ -1818,6 +1819,8 @@ int uviol_mvaddchnstr(int Plineopt,int Prow,int Pcol,chtype *Ppcht,int Plen)//~v
     chtype *pcht;                                                  //~v324R~
     struct ldat *pldat;                                            //~v324I~
 //*********************************                                //~v324I~
+	UTRACEP("%s:opt=%04x,len=%d,row=%d,col=%d\n",UTT,Plineopt,Plen,Prow,Pcol);//+v7fyI~
+	UTRACED("Ppcht",Ppcht,Plen);                                   //+v7fyI~
     if (RANGE_CHKERR(Prow,Pcol,Plen))   //confirm                  //~v324R~
         return 4;                                                  //~v324R~
 //  UTRACED("input text ",Ppcht,81*4);                             //~v392M~
@@ -2484,8 +2487,8 @@ int uviolSavecchar(int Popt,int Prow,int Pcol,cchar_t *Ppcchar,UCHAR *Ppdbcs,int
 //*cchar-->DDfmt from mixed u8 and locale                          //~vbEgI~
 //*rc=0:OK ;4:readconsole err, -1 :end of line                     //~vbEgI~
 //*************************************************************************//~vbEgM~
-//int uvioGetCellDataDD(int Popt,int Prow,char *Pdddata,char *Pdddbcs,int *Ppddlen)//~vbEgR~//+v7fyR~
-int uvioGetCellDataDD(int Popt,int Prow,int PsplitV,char *Pdddata,char *Pdddbcs,int *Ppddlen)//+v7fyI~
+//int uvioGetCellDataDD(int Popt,int Prow,char *Pdddata,char *Pdddbcs,int *Ppddlen)//~vbEgR~//~v7fyR~
+int uvioGetCellDataDD(int Popt,int Prow,int PsplitV,char *Pdddata,char *Pdddbcs,int *Ppddlen)//~v7fyI~
 {                                                                  //~vbEgM~
 	int maxrow,pos;                                                //~vbEgR~
     chtype *pcht;                                                  //~vbEgR~
@@ -2497,7 +2500,7 @@ int uvioGetCellDataDD(int Popt,int Prow,int PsplitV,char *Pdddata,char *Pdddbcs,
 #endif                                                             //~vbEgI~
 //************************                                         //~vbEgM~
     maxrow=Sscrsize/Sscrwidth;                                     //~vbEgM~
-	UTRACEP("%s:opt=%02x,row=%d,splitV=%d,maxrow=%d,Sscrsize=%d,SscrWidth=%d\n",UTT,Popt,Prow,PsplitV,maxrow,Sscrsize,Sscrwidth);//~vbEgM~//+v7fyR~
+	UTRACEP("%s:opt=%02x,row=%d,splitV=%d,maxrow=%d,Sscrsize=%d,SscrWidth=%d\n",UTT,Popt,Prow,PsplitV,maxrow,Sscrsize,Sscrwidth);//~vbEgM~//~v7fyR~
     if (Prow>=maxrow)                                              //~vbEgM~
     {                                                              //~vbEgM~
 		UTRACEP("%s:end of row maxrow=%d\n",UTT,maxrow);           //~vbEgM~
@@ -2525,7 +2528,7 @@ int uvioGetCellDataDD(int Popt,int Prow,int PsplitV,char *Pdddata,char *Pdddbcs,
         {                                                          //~vbEgI~
             if ((*pdbcs==DEFAULT_UNPATTR) //xe:DISPLINEATTRID='l'  //~v7fyI~
             &&  (ucs==SescAltch)                                   //~v7fyI~
-            &&  (ii>=PsplitV)                                      //+v7fyI~
+            &&  (ii>=PsplitV)                                      //~v7fyI~
             &&  (Guvio2Stat & UVIO2S_HCOPY_CHKEOL) //              0x4000  //hcopy cut line by EOL(0x1b)//~v7fyI~
             )                                                      //~v7fyI~
             {                                                      //~v7fyI~
@@ -2579,7 +2582,7 @@ int uvioGetCellDataDD(int Popt,int Prow,int PsplitV,char *Pdddata,char *Pdddbcs,
         {                                                          //~vbEgI~
             if ((*pdbcs==DEFAULT_UNPATTR) //xe:DISPLINEATTRID='l'  //~v7fyI~
             &&  ((*pcht & A_CHARTEXT)==UVIOM_ESC_CHAR)             //~v7fyI~
-            &&  (ii>=PsplitV)                                      //+v7fyI~
+            &&  (ii>=PsplitV)                                      //~v7fyI~
             &&  (Guvio2Stat & UVIO2S_HCOPY_CHKEOL) //              0x4000  //hcopy cut line by EOL(0x1b)//~v7fyI~
             )                                                      //~v7fyI~
             {                                                      //~v7fyI~

@@ -1,7 +1,8 @@
-//CID://+vbBuR~:      update#=  297                                //~v7dRR~//~vbBuR~
+//CID://+v7h3R~:      update#=  298                                //+v7h3R~
 //***********************************************************************//~v57GI~
 //* ucvebc.c                                                       //~v57GI~
 //***********************************************************************//~v57GI~
+//v7h3:260429 Axe:compile warning                                  //+v7h3I~
 //vbBu:241119 Edit/Browse /Mz option for ebc file to accept 0x0d15 as EOL//~vbBuI~
 //v7dR:241113 change ctl option is not for pc 00-->1f but for ebc 00-->3f.//~v7dRI~
 //v7dP:241109 ccsid-1140(cp037+Euro) support by "SBCS_CHARSET DefaulMapEuro"(1027/290 is already ebc-E1->20ac)//~v7dPI~
@@ -1306,6 +1307,10 @@ int ucvebc2asc(int Popt,unsigned char *Pibuff,unsigned char *Ppdbcs,//~v5eiI~
 	if (Ppoutlen)                                                  //~v5eiI~
 //		*Ppoutlen=(int)((ULONG)pco-(ULONG)Pobuff);                 //~v5eiI~//~v6hhR~
 		*Ppoutlen=(int)((ULPTR)pco-(ULPTR)Pobuff);                 //~v6hhI~
+    if (skiplen)                                                   //+v7h3I~
+    {                                                              //+v7h3I~
+    	UTRACEP("%s:skiplen=%\n",UTT,skiplen);                     //+v7h3I~
+    }                                                              //+v7h3I~
     UTRACEP("%s:rc=%d,outlen=%d\n",UTT,rc,(int)((ULPTR)pco-(ULPTR)Pobuff));//~v5mPI~//~v6hhR~//~v6BjR~//~v7daR~
     UTRACED("Pobuff",Pobuff,Ppoutlen ? *Ppoutlen:0);               //~v6BjI~
     return rc;                                                     //~v5eiI~
@@ -1568,7 +1573,8 @@ static int S1stsw=0;                                               //~v5mSI~
 //  	if (ctlsw                                                  //~v57VI~//~v7dRR~
 //  	&& chi<sizeof(Stblctla2e)     //ctl char(<x20 and 7f)      //~v57VR~//~v7dRR~
 //  	&& (ctlc=Stblctla2e[chi])!=0xff)       //corresponding ebc defined//~v57VR~//~v7dRR~
-    	if (chi<sizeof(Stblctla2e)     //ctl char(<x20 and 7f)     //~v7dRI~
+//    	if (chi<sizeof(Stblctla2e)     //ctl char(<x20 and 7f)     //+v7h3R~
+      	if ((UINT)chi<sizeof(Stblctla2e)     //ctl char(<x20 and 7f)//+v7h3I~
       	&& (ctlc=Stblctla2e[chi])!=0xff       //corresponding ebc defined//~v7dRI~
         &&  ctlc<CHAR_EBC_SPACE   //ebc ctl                        //~v7dRI~
         )                                                          //~v7dRI~
@@ -1609,6 +1615,10 @@ static int S1stsw=0;                                               //~v5mSI~
     if (Ppoutlen)                                                  //~v5eiI~
 //		*Ppoutlen=(int)((ULONG)pco-(ULONG)Pobuff);                 //~v5eiR~//~v6hhR~
 		*Ppoutlen=(int)((ULPTR)pco-(ULPTR)Pobuff);                 //~v6hhI~
+    if (skiplen)                                                   //+v7h3I~
+    {                                                              //+v7h3I~
+    	UTRACEP("%s:skiplen=%\n",UTT,skiplen);                     //+v7h3I~
+    }                                                              //+v7h3I~
     UTRACED("Pobuff",Pobuff,PTRDIFF(pco,Pobuff));                  //~v7duR~
     UTRACEP("%s:rc=%x\n",UTT,rc);                                  //~v7duI~
     return rc;                                                     //~v5eiI~
@@ -1790,7 +1800,8 @@ void ucvebcinita2e(int Popt)                                       //~v5eqR~
     	ch=*pc++;                                                  //~v57VI~
         if (ch==0xff) 	//no corresponding ascii                   //~v57VI~
             continue;		//no ebc char                          //~v57VI~
-        if (ch>=sizeof(Stblctla2e)) 	//safety confirm           //~v7dwI~
+//      if (ch>=sizeof(Stblctla2e)) 	//safety confirm           //+v7h3R~
+        if ((UINT)ch>=sizeof(Stblctla2e)) 	//safety confirm       //+v7h3I~
             continue;		//no ebc char                          //~v7dwI~
         Stblctla2e[ch]=(UCHAR)ii;  //map ascii-->ebc               //~v5eqR~
     }                                                              //~v57VI~
@@ -2058,7 +2069,7 @@ int ucvebc_chkeolopt(int Popt,int *Ppebcopt,int Pmiscopt)          //~v68hR~
                 if (!(Pmiscopt & MISC_ASCEOL))    //no asceol option parm//~v68hR~
                 {                                                  //~vbBuI~
                     rc|=UFGETS_EBCEOL;       //eol by EBCNL(x15)   //~v68hI~
-                    if (Pmiscopt & MISC_EBCEOLZ)                   //+vbBuR~
+                    if (Pmiscopt & MISC_EBCEOLZ)                   //~vbBuR~
 	                    rc|=UFGETS_EBCEOLZ;   //eol also by 0d15   //~vbBuI~
                 }                                                  //~vbBuI~
             }                                                      //~v68hI~

@@ -1,8 +1,9 @@
-//*CID://+v7g0R~:                             update#=  354;       //~v7g0R~
+//*CID://+v7h3R~:                             update#=  356;       //+v7h3R~
 //*************************************************************
 //*ufile4.c                                                        //~v083R~
 //*  utempnam udirwalk ugetdiskfree ufileishpfs ufileisvfat ufileisntfs//~v5i0R~
 //*************************************************************
+//v7h3:260429 Axe:compile warning                                  //~v7g0I~
 //v7g0:251213 (Lnx)compiler warning;process when getfsinfoDF("df -k -l") faled//~v7g0I~
 //vbE4:250921 (LNX)update UFSINFO(mountpoint) by S+F1(refresh)     //~vbE4I~
 //vbE2:250918 (LNX)dirlist, display free rate for mount point      //~vbE2I~
@@ -1956,7 +1957,7 @@ UFSINFO* ugetfsinfoDF()                                            //~vbE2I~
 	    UTRACEP("%s:usystem_redirect Failed\n",UTT);               //~v7g0I~
     	UINT fsisz0=(UINT)((1)*(int)UFSINFOSZ); //last stopper     //~v7g0I~
     	pfsinfo0=umalloc(fsisz0);                                  //~v7g0I~
-    	memset(pfsinfo0,0,fsisz0);                                 //+v7g0R~
+    	memset(pfsinfo0,0,fsisz0);                                 //~v7g0R~
         return pfsinfo0;                                           //~v7g0I~
     }                                                              //~v7g0I~
     fsctr=0;                                                       //~vbE2I~
@@ -2038,6 +2039,10 @@ UFSINFO* ugetfsinfoDF()                                            //~vbE2I~
         }                                                          //~vbE2I~
         pstdo++;                                                   //~vbE2I~
     }                                                              //~vbE2I~
+    if (fsseq)                                                     //+v7h3R~
+    {                                                              //+v7h3R~
+		UTRACEP("%s:fsseq(%d)!=0",UTT,fsseq);                      //+v7h3R~
+    }                                                              //+v7h3R~
 	UTRACED("fsinfo all",pfsinfo0,(int)fsisz);                     //~vbE2I~
     if (pstdo0)                                                    //~vbE2I~
 	    ufree(pstdo0);                                             //~vbE2I~

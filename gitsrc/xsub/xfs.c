@@ -1,10 +1,14 @@
-//*CID://+vas3R~:                             update#=  244;       //+vas3R~
+//*CID://+vavnR~:                             update#=  306;       //~vavnR~
 //***********************************************************
 //* XFS : seperate large file into sub files                       //~v142R~
 //***********************************************************
-#define VER "V2.8"   //version                                     //~va95R~//~va9sR~
+#define VER "V2.9"   //version                                     //~va95R~//~va9sR~//~vbG3R~
 //***********************************************************
-//vas3:230630 ARM;closeall for arm subthread execution             //+vas3I~
+//vavn:261103 xfs;accept split output gile by wildcard %[n]/$[n] format//~vavnI~
+//vavi:261101 xfs;(BUG) chksum is changed to 8 byte by ULONG. It resulted chksum unmatch chksum unmatch at restore.//~vaviI~
+//            windows chksum is 4 byte. back to it also LNX.       //~vaviI~
+//vbG3:261013 githubPatch#3:                                       //~vbG3I~
+//vas3:230630 ARM;closeall for arm subthread execution             //~vas3I~
 //vaq1:201029 Debian10 compiler warning -Wformat-overflow          //~vaq1I~
 //vaa1:160418 Lnx64 compiler warning                               //~vaa1I~
 //va9s:150529 xfs v2.8 parm count error(by xuerpck)                //~va9sI~
@@ -159,6 +163,8 @@
 #ifdef UNX                                                         //~v140I~
 	#include <ugcclib.h>                                           //~v140I~
 #endif                                                             //~v140I~
+#include <ustring.h>                                               //~vbG3I~
+#include <utrace.h>                                                //~vbG3I~
 //*********************************************************************//~v10lI~
 #define XFS_PRECHK                                                 //~v176R~
 
@@ -236,7 +242,9 @@ static  char Snumeditptn[]="z,zzz,zzz,zz9";                        //~v10hI~
 static long Sclustersz;                                            //~v10lI~
 //static long Sorgfsz=0;                                           //~va30R~
 static FILESZT Sorgfsz=0;                                          //~va30I~
-static ULONG Sgatherchksumstart=0,Sgatherchksumsubfile=0;          //~va22R~
+//static ULONG Sgatherchksumstart=0,Sgatherchksumsubfile=0;        //~vaviR~
+//static FILESZT Sgatherchksumstart=0,Sgatherchksumsubfile=0;      //~vaviR~
+static UINT Sgatherchksumstart=0,Sgatherchksumsubfile=0;           //~vaviR~
 //static ULONG Sgatherchksumoffs=0,Sgatherchksumlen;               //~va30R~
 static FILESZT Sgatherchksumoffs=0,Sgatherchksumlen;               //~va30I~
 static int Smultirecid=0,Smultirecoffsid=0,Smultirecoffs=0,Smultirecstrlen=0;//~va1CR~
@@ -276,10 +284,13 @@ char indexchk(int Premoveble);                                     //~v134R~
 void invalidindexrec(int Pexitsw);                                 //~v10lR~
 //int readverify(UCHAR *Psubfnm,long Ptotlen);                     //~v127R~
 //int readverify(UCHAR *Psubfnm,long Ptotlen,ULONG Poffs,ULONG Pchksum,int Psubfno);//~va30R~
-int readverify(UCHAR *Psubfnm,FILESZT Ptotlen,FILESZT Poffs,ULONG Pchksum,int Psubfno);//~va30I~
+//int readverify(UCHAR *Psubfnm,FILESZT Ptotlen,FILESZT Poffs,ULONG Pchksum,int Psubfno);//~vaviR~
+int readverify(UCHAR *Psubfnm,FILESZT Ptotlen,FILESZT Poffs,UINT Pchksum,int Psubfno);//~vaviI~
 //SHORT calcpercent(long Plong1,long Plong2);                      //~va30R~
 SHORT calcpercent(FILESZT Plong1,FILESZT Plong2);                  //~va30I~
-void chksumerr(int Pcase,int Psubfno,ULONG Pchksumi,ULONG Pchksums);//~v127R~
+//void chksumerr(int Pcase,int Psubfno,ULONG Pchksumi,ULONG Pchksums);//~vaviR~
+//void chksumerr(int Pcase,int Psubfno,FILESZT Pchksumi,FILESZT Pchksums);//~vaviR~
+void chksumerr(int Pcase,int Psubfno,UINT Pchksumi,UINT Pchksums); //~vaviR~
 int restartchk1(int Pcurrno);                                      //~v131I~
 int restartchk2(int Pfineno,ULONG Pchksumt);                       //~v131I~
 //int restartdrvchk(int Pcurrno,long *Ppsize);                     //~va30R~
@@ -296,6 +307,31 @@ int chkmultirec(char *Ptol,char *Peol);                            //~va1CR~
 char *xffeditfszzx(FILESZT Pfsz,char *Pdecout);                    //~va30R~
 char *xffeditfszx(FILESZT Pfsz,char *Pdecout);                     //~va30R~
 char *xffeditfszz(FILESZT Pfsz,char *Pdecout);                     //~va30R~
+//******************************************************************//~vaviI~
+#ifdef LFSSUPP                                                     //~vaviI~
+int ux2ul64(char *Phex,ULONG *Ppll)                                //~vaviR~
+{                                                                  //~vaviI~
+    char *pc;                                                      //~vaviI~
+    int ch;                                                        //~vaviI~
+//********************                                             //~vaviI~
+	for (pc=Phex;*pc;pc++)                                         //~vaviI~
+    	if (*pc!=' ')                                              //~vaviI~
+        	break;                                                 //~vaviI~
+    ch=toupper(*pc);                                               //~vaviI~
+    if (!ch)                                                       //~vaviI~
+    {                                                              //~vaviI~
+        *Ppll=0;                                                   //~vaviI~
+        return 0;                                                  //~vaviI~
+    }                                                              //~vaviI~
+    if ((ch>='0' && ch<='9') || (ch>='A' && ch<='F'))              //~vaviI~
+    {                                                              //~vaviI~
+//  	sscanf(Phex,"%" FILESZ_EDIT "x",Ppll);                     //~vaviR~
+		sscanf(Phex,"%lx",Ppll);                                   //~vaviR~
+    	return 0;                                                  //~vaviI~
+    }                                                              //~vaviI~
+    return 4;                                                      //~vaviI~
+}//ux2ul                                                           //~vaviI~
+#endif                                                             //~vaviI~
 //*********************************************************************
 //* return 0:fully equall
 //*        1:unmatch exist
@@ -334,7 +370,8 @@ int main(int parmc,char *parmp[])
     FILESZT_S expandsz;                                            //~va30I~
     SHORT percent,percent2;                                        //~v123R~
 //  ULONG chksums,chksumt,subfoffs;                                //~va30R~
-    ULONG chksums,chksumt;                                         //~va30I~
+//    FILESZT chksums,chksumt;                                     //~vaviR~
+    UINT chksums,chksumt;                                          //~vaviR~
     FILESZT subfoffs;                                              //~va30I~
     char *endofspacefilenm;                                        //~va4aI~
 //**********************
@@ -475,7 +512,9 @@ execution continue(Y) or cancel(Esc)?",fno+1);                     //~v131R~
     			pc=getinput((FILESZT)BUFFSZ,&len,&breaksw);        //~va30I~
                 if (!len)		//eof                              //~v10fR~
                 	break;                                         //~6831I~
-                chksums=uchksum(pc,(ULONG)(subfoffs+readlen),(ULONG)len,chksums);//~v127R~
+//              chksums=uchksum(pc,(ULONG)(subfoffs+readlen),(ULONG)len,chksums);//~vaviR~
+                chksums=uchksum32(pc,(ULONG)(subfoffs+readlen),(ULONG)len,chksums);//~vaviI~
+                UTRACEP("%s:gather fno=%d,offs=%016lx chksum=%08x\n",UTT,fno,subfoffs+readlen,chksums);//~vaviR~
     			putoutput(subfname,Shorgf,pc,len);	//put 1 byte   //~6831I~
                 readlen+=len;                                      //~v10gR~
                 percent=calcpercent(readlen,divider);              //~v122I~
@@ -511,7 +550,8 @@ execution continue(Y) or cancel(Esc)?",fno+1);                     //~v131R~
 				if (Sgatherchksumsubfile!=chksums)                 //~v127R~
     	        	chksumerr(2,fno,Sgatherchksumsubfile,chksums); //~v127R~
             }                                                      //~v127I~
-            chksumt=uaddc(chksumt,chksums);	//add with carry       //~v127I~
+//          chksumt=uaddc(chksumt,chksums);	//add with carry       //~vaviR~
+            chksumt+=chksums;	//add with carry                   //~vaviI~
             if (Sremovablesw)                                      //~v10lI~
             {                                                      //~v10lI~
             	if (eofid)  	//last drive                       //~v10lI~
@@ -604,7 +644,9 @@ execution continue(Y) or cancel(Esc)?",fno+1);                     //~v131R~
               if (!nullsw)                                         //~v132R~
     			putoutput(subfname,Shsubf,pc,len);	//put 1 byte   //~6831R~
               }//not just before                                   //~v132I~
-                chksums=uchksum(pc,(ULONG)(subfoffs+writelen),(ULONG)len,chksums);//~v127R~
+//              chksums=uchksum(pc,(ULONG)(subfoffs+writelen),(ULONG)len,chksums);//~vaviR~
+                chksums=uchksum32(pc,(ULONG)(subfoffs+writelen),(ULONG)len,chksums);//~vaviI~
+                UTRACEP("%s:split fno=%d,offs=%016lx chksum=%016x\n",UTT,fno,subfoffs+readlen,chksums);//~vaviR~
               if (Slinenosw)    //split by lineno                  //~v141I~
               {                                                    //~v141I~
               	if (breaksw<0)	//breaked before outsize reached by multiline seperater//~va1EI~
@@ -732,7 +774,8 @@ execution continue(Y) or cancel(Esc)?",fno+1);                     //~v131R~
                 endofspacefilenm=ENDOFSPACEFILENM;                 //~va4aI~
             else                                                   //~va4aI~
                 endofspacefilenm="";                               //~va4aI~
-    		fprintf(Shindex,"%s%s%s %c chksum %s%08lx %s%08lx,%s%s,%s%s\n",//~va4aI~
+//  		fprintf(Shindex,"%s%s%s %c chksum %s%08lx %s%08lx,%s%s,%s%s\n",//~vaviR~
+    		fprintf(Shindex,"%s%s%s %c chksum %s%08x %s%08x,%s%s,%s%s\n",//~vaviI~
 //  				Sindexrecid,subfname,CHKSUMID,CHKSUMIDST,chksumt,//~va30I~//~va4aR~
     				Sindexrecid,subfname,                          //~va4aI~
                     endofspacefilenm,                              //~va4aI~
@@ -740,6 +783,13 @@ execution continue(Y) or cancel(Esc)?",fno+1);                     //~v131R~
 					CHKSUMIDSF,chksums,                            //~va30I~
 					CHKSUMIDOF,editwkn,                            //~va30I~
 					CHKSUMIDLN,pcx);                               //~va30I~
+    		UTRACEP("%s:%s%s%s %c chksum %s%08x %s%08x,%s%s,%s%s\n",UTT,//~vaviR~
+    				Sindexrecid,subfname,                          //~vaviI~
+                    endofspacefilenm,                              //~vaviI~
+    				CHKSUMID,CHKSUMIDST,chksumt,                   //~vaviI~
+					CHKSUMIDSF,chksums,                            //~vaviI~
+					CHKSUMIDOF,editwkn,                            //~vaviI~
+					CHKSUMIDLN,pcx);                               //~vaviI~
           if (Sremovablesw)                                        //~v10kI~
           {                                                        //~v10kI~
 //  		fclose(Shindex);                                       //~v171R~
@@ -752,7 +802,10 @@ execution continue(Y) or cancel(Esc)?",fno+1);                     //~v131R~
 //  		readverify(subfname,writelen);                         //~v127R~
     		readverify(subfname,writelen,subfoffs,chksums,fno);    //~v127R~
          }//not just before                                        //~v132I~
-			chksumt=uaddc(chksumt,chksums);		//total chksum     //~v132M~
+    		UTRACEP("%s:split before addc chksums=%016x,chksumt=%016x\n",UTT,chksums,chksumt);//~vaviI~
+//			chksumt=uaddc(chksumt,chksums);		//total chksum     //~vaviR~
+            chksumt+=chksums;	//add with carry                   //~vaviI~
+    		UTRACEP("%s:split after addc chksumt=%016x\n",UTT,chksumt);//~vaviI~
 			restid=restartchk2(fno,chksumt);                       //~v132M~
             if (restid) 	//one drive retry end                  //~v131I~
             	break;                                             //~v131I~
@@ -804,7 +857,7 @@ execution continue(Y) or cancel(Esc)?",fno+1);                     //~v131R~
 	ubell();                                                       //~v126I~
 	uerrmsg("Process completed",                                   //~v126I~
 			"処理完了");                                           //~v126I~
-	ARMXSUB_CLOSE(PGM);	//close for Arm subthread execution                                          //~v6B1I~//~vas2I~//+vas3I~
+	ARMXSUB_CLOSE(PGM);	//close for Arm subthread execution                                          //~v6B1I~//~vas2I~//~vas3I~
 	return 0;                                                      //~6831I~
 }   //end maine
 //**********************************************************************//~va49I~
@@ -825,7 +878,9 @@ static char Ssubfnm[_MAX_PATH];                                    //~va49I~
     pathlen=PATHLEN(Sindexfnm);                                    //~va49I~
     fnmpos=PATHLEN(Psubfnm)+1;                                     //~va49R~
 	memcpy(Ssubfnm,Sindexfnm,(UINT)pathlen);                       //~va49I~
-	strcpy(Ssubfnm+pathlen,Psubfnm+fnmpos);                        //~va49I~
+//  strcpy(Ssubfnm+pathlen,Psubfnm+fnmpos);                        //~va49I~//~vbG3R~
+    UstrncpyZ(Ssubfnm+pathlen,Psubfnm+fnmpos,sizeof(Ssubfnm)-(size_t)pathlen);//~vbG3R~
+    UTRACEP("%s:Ssubfnm=%s,pathlen=%d,src=Psubfnm,fnmpos=%d\n",Ssubfnm,pathlen,Psubfnm,fnmpos);//~vbG3I~
     if (ufstat(Ssubfnm,&fstat3))	//subfile not exist            //~va49I~
     {                                                              //~va49I~
         uerrmsg("File not found; %s and also %s\n",                //~va49R~
@@ -900,23 +955,40 @@ Use wild card or '+' filename concatination",                      //~v111I~
         fnm=Ssubfnt[Scurfno];                                      //~v106I~
         wildpos=Swildpos[Scurfno];                                 //~v106R~
         wildlen=Swildlen[Scurfno];                                 //~v106I~
+//      int swfmt=0;                                               //~vavnR~
         if (wildpos)        //wildcard                             //~v106I~
         {                                                          //~v106I~
             Swildused=1;        //for errmsg                       //~v111I~
             Scursubfno++;                                          //~v106I~
             memcpy(Sfnamewk,fnm,(UINT)wildpos);                    //~v106I~
+          if (*(fnm+wildpos)=='%')                                 //~vavnI~
+          {                                                        //~vavnI~
+//          swfmt=1;                                               //~vavnR~
+            char wkfmt[8];                                         //~vavnI~
+            memcpy(wkfmt,fnm+wildpos,(UINT)wildlen);               //~vavnI~
+            strcpy(wkfmt+wildlen,"d%s");      // %nnd              //~vavnI~
+            sprintf(Sfnamewk+wildpos,wkfmt,Scursubfno,fnm+wildpos+wildlen);//~vavnR~
+            UTRACEP("%s:Sfnamewk=%s\n",UTT,Sfnamewk);              //~vavnI~
+            fnm=Sfnamewk;                                          //~vavnI~
+          }                                                        //~vavnI~
+          else                                                     //~vavnI~
+          {                                                        //~vavnI~
             sprintf(Sfnamewk+wildpos,"%0*d%s",wildlen,Scursubfno,  //~v106R~
                             fnm+wildpos+wildlen);                  //~v106I~
             fnm=Sfnamewk;                                          //~v106I~
 //chk next overflow                                                //~v106I~
             for (ii=1,jj=Scursubfno+1;;ii++)                       //~v106I~
+            {                                                      //~vaviI~
+                UTRACEP("%s:ii=%d,jj=%d,wildlen=%d,Scurfno=%d,Scursubfno=%d\n",UTT,ii,jj,wildlen,Scurfno,Scursubfno);//~vaviR~
                 if (!(jj/=10))      //power of 10                  //~v106I~
                     break;                                         //~v106R~
+            }                                                      //~vaviI~
             if (ii>wildlen)     //need more file                   //~v106I~
             {                                                      //~v106I~
                 Scurfno++;      //next bfile                       //~v106I~
                 Scursubfno=0;       //reset subfileno              //~v106I~
             }                                                      //~v106I~
+          }                                                        //~vavnI~
         }//wildcard                                                //~v106I~
         else        //not wild card                                //~v10kR~
         {                                                          //~v106I~
@@ -1062,7 +1134,8 @@ int restartdrvchk(int Pcurrno,FILESZT *Ppsize)                     //~va30I~
 //drive just before                                                //~v131I~
     restartdrvchksub(0,Srestartdriveno-1,&offset[0],&subflen[0],&chksumst[0],&chksumsub[0]);//~v134R~
     Srestartoffset=*Ppsize=offset[0]+subflen[0];		//start offset//~v132M~
-    Srestartchksumstart=uaddc(chksumst[0],chksumsub[0]);	//start chksum//~v132M~
+//  Srestartchksumstart=uaddc(chksumst[0],chksumsub[0]);	//start chksum//~vaviR~
+    Srestartchksumstart=chksumst[0]+chksumsub[0];	//start chksum //~vaviI~
 //drive just after                                                 //~v132I~
     if (Srestartdrivesw==1) //one drive                            //~v131R~
     {                                                              //~v132M~
@@ -1216,7 +1289,7 @@ static char Sindexrec[INDEXRECSZ];                                 //~v10jI~
 //******************                                               //~v10jR~
     Snochksumsw=1;          //err                                  //~v127I~
 	fnm=fgets(Sindexrec,INDEXRECSZ,Shindex);                       //~v10jI~
-//printf("getindexrec fh=%08lx,%s\n",Shindex,fnm);                 //~v10sR~
+	UTRACEP("%s:Sindexrec=%s\n",UTT,Sindexrec);                    //~vaviR~
     if (fnm)	//not eof                                          //~v10jI~
     {                                                              //~v10jI~
         if (*(Sindexrec+strlen(Sindexrec)-1)=='\n')                //~v10jI~
@@ -1229,27 +1302,29 @@ static char Sindexrec[INDEXRECSZ];                                 //~v10jI~
             	if (pc2=strstr(pc2,CHKSUMIDST),pc2)                //~v127R~
                 {                                                  //~v127I~
                 	pc2+=strlen(CHKSUMIDST);                       //~v127I~
-                    if (!ux2l(pc2,&Sgatherchksumstart))            //~v127R~
+//                  if (!ux2l(pc2,&Sgatherchksumstart))            //~vaviR~
+                    if (!ux2ui(pc2,&Sgatherchksumstart))           //~vaviI~
 		            	if (pc2=strstr(pc2,CHKSUMIDSF),pc2)        //~v127I~
         		        {                                          //~v127I~
 		                	pc2+=strlen(CHKSUMIDSF);               //~v127I~
-                    		if (!ux2l(pc2,&Sgatherchksumsubfile))  //~v127R~
+//                    		if (!ux2l(pc2,&Sgatherchksumsubfile))  //~vaviR~
+                    		if (!ux2ui(pc2,&Sgatherchksumsubfile)) //~vaviI~
 				            	if (pc2=strstr(pc2,CHKSUMIDOF),pc2)//~v127I~
         				        {                                  //~v127I~
 		        		        	pc2+=strlen(CHKSUMIDOF);       //~v127I~
-#ifdef LFSSUPP                                                     //~va30I~
-    		                		if (!ux2ll(pc2,&Sgatherchksumoffs))//~va30I~
-#else                                                              //~va30I~
-    		                		if (!ux2l(pc2,&Sgatherchksumoffs))//~v127I~
-#endif                                                             //~va30I~
+#ifdef LFSSUPP                                                     //~vaviR~
+                                  if (!ux2ll(pc2,&Sgatherchksumoffs))//~vaviR~
+#else                                                              //~vaviR~
+                                  if (!ux2l(pc2,&Sgatherchksumoffs))//~vaviR~
+#endif                                                             //~vaviR~
 						            	if (pc2=strstr(pc2,CHKSUMIDLN),pc2)//~v127I~
         						        {                          //~v127I~
 		        				        	pc2+=strlen(CHKSUMIDLN);//~v127I~
-#ifdef LFSSUPP                                                     //~va30I~
-    				                		if (!ux2ll(pc2,&Sgatherchksumlen))//~va30I~
-#else                                                              //~va30I~
-    				                		if (!ux2l(pc2,&Sgatherchksumlen))//~v127I~
-#endif                                                             //~va30I~
+#ifdef LFSSUPP                                                     //~vaviR~
+                                          if (!ux2ll(pc2,&Sgatherchksumlen))//~vaviR~
+#else                                                              //~vaviR~
+                                          if (!ux2l(pc2,&Sgatherchksumlen))//~vaviR~
+#endif                                                             //~vaviR~
 								                Snochksumsw=0;    		//ok//~v127I~
         						        }//len found               //~v127I~
 		        		        }//offset found                    //~v127I~
@@ -1543,8 +1618,10 @@ char indexchk(int Premovablesw)                                    //~v134R~
 //*check index file override                                       //~v10rM~
     if (!ufstat(Sindexfnm,&fstat3)) //exist                        //~v10rI~
     {                                                              //~v10rI~
+        UTRACEP("%s:Sindexfnm=%s\n",UTT,Sindexfnm);                //~vaviR~
         Shindex=openfile(Sindexfnm,"r",0,FT_INDEX);  //no open msg //~v171R~
         pc=getindexrec(0);                                         //~v10rI~
+        UTRACEP("%s:getindexrec=%s\n",UTT,pc);                     //~vaviR~
         fclose(Shindex);                                           //~v171R~
         Shindex=0;//closed                                         //~v10rI~
         if (!pc)                                                   //~v10rI~
@@ -1674,6 +1751,7 @@ static int Sseqno=0;                                               //~va22R~
             if (!Popt)      //first time                           //~v10lR~
             {                                                      //~v10lR~
                 strcpy(S1stfname,pc);                              //~v10lR~
+                UstrncpyZ(S1stfname,pc,sizeof(S1stfname));         //~vbG3I~
                 if (seqno!=1)                                      //~v10lR~
                 {                                                  //~v10lI~
     	            uerrmsg("It is not 1st disk",                  //~v133R~
@@ -1706,7 +1784,8 @@ static int Sseqno=0;                                               //~va22R~
 	                invalidindexrec(0);                            //~v10lR~
                     break;                                         //~v10lI~
                 }                                                  //~v10lI~
-            	strcpy(Snextsubfnm,fnm);                           //~v10lR~
+//          	strcpy(Snextsubfnm,fnm);                           //~v10lR~//~vbG3R~
+            	UstrncpyZ(Snextsubfnm,fnm,sizeof(Snextsubfnm));    //~vbG3I~
                 if (Sremovablesw!=drivechksub(*fnm))               //~v10lI~
                 {                                                  //~v10lM~
                     uerrmsg("Fixed and removable drive is mixed for restore input",0);//~v10lM~
@@ -1722,7 +1801,8 @@ static int Sseqno=0;                                               //~va22R~
             exit(8);                                               //~v10lR~
 	}//retry loop                                                  //~v10lI~
     if (Porgfname)                                                 //~v10lI~
-        strcpy(Porgfname,pc);                                      //~v10lR~
+//      strcpy(Porgfname,pc);                                      //~v10lR~//~vbG3R~
+        UstrncpyZ(Porgfname,pc,_MAX_PATH);                         //~vbG3I~
 //printf("getnextinputdrive pc=%s,eofid=%d\n",pc,eofid);           //~v10mR~
 	return eofid==1;                                               //~v10lR~
 }//getnextinputdrive                                               //~v10lI~
@@ -2477,14 +2557,16 @@ void pgmcopy(void)                                                 //~v10qR~
 //**********************************************************************//~v111I~
 //int readverify(UCHAR *Psubfnm,long Ptotlen)                      //~v127R~
 //int readverify(UCHAR *Psubfnm,long Ptotlen,ULONG Poffs,ULONG Pchksum,int Psubfno)//~va30R~
-int readverify(UCHAR *Psubfnm,FILESZT Ptotlen,FILESZT Poffs,ULONG Pchksum,int Psubfno)//~va30R~
+//int readverify(UCHAR *Psubfnm,FILESZT Ptotlen,FILESZT Poffs,ULONG Pchksum,int Psubfno)//~vaviR~
+int readverify(UCHAR *Psubfnm,FILESZT Ptotlen,FILESZT Poffs,UINT Pchksum,int Psubfno)//~vaviI~
 {                                                                  //~v121R~
     FILE *vfh;                                                     //~v121R~
 //  long readlen,totlen;                                           //~va30R~
     long readlen;                                                  //~va30I~
     FILESZT totlen;                                                //~va30I~
     int percent;                                                   //~v121R~
-    ULONG chksums=0;                                               //~v127R~
+//  ULONG chksums=0;                                               //~vaviR~
+    UINT chksums=0;                                                //~vaviI~
 static char *Svrfbuff=0;	//with null term                       //~va22R~
 	int breaksw;                                                   //~v135I~
     char editwkn[32],editwkn2[32];                                 //~va30R~
@@ -2508,7 +2590,9 @@ static char *Svrfbuff=0;	//with null term                       //~va22R~
         	if (ferror(vfh))                                       //~v121R~
             	uerrexit("\nRead failed rc=%d",0,errno);           //~v131R~
 //  	chksums=uchksum(Svrfbuff,(ULONG)Poffs+totlen,(ULONG)readlen,chksums);//~va30R~
-    	chksums=uchksum(Svrfbuff,(ULONG)(Poffs+totlen),(ULONG)readlen,chksums);//~va30I~
+//  	chksums=uchksum(Svrfbuff,(ULONG)(Poffs+totlen),(ULONG)readlen,chksums);//~vaviR~
+    	chksums=uchksum32(Svrfbuff,(ULONG)(Poffs+totlen),(ULONG)readlen,chksums);//~vaviI~
+        UTRACEP("%s:verify offs=%016lx chksum=%016x\n",UTT,Poffs+totlen,chksums);//~vaviR~
 		totlen+=readlen;                                           //~v121R~
 	    percent=calcpercent(totlen,Ptotlen);                       //~v121R~
 	    printf("\rNo %d,verify start...%02d %% read",Psubfno,percent);//~v131R~
@@ -2595,7 +2679,8 @@ static FILESZT Smaxlong=(FILESZ_MAX/100);                          //~va30R~
 //parm3:chksum in index file                                       //~v127I~
 //parm4:chksum from subfile                                        //~v127R~
 //**********************************************************************//~v127I~
-void chksumerr(int Pcase,int Psubfno,ULONG Pchksumi,ULONG Pchksums)//~v127R~
+//void chksumerr(int Pcase,int Psubfno,ULONG Pchksumi,ULONG Pchksums)//~vaviR~
+void chksumerr(int Pcase,int Psubfno,UINT Pchksumi,UINT Pchksums)  //~vaviR~
 {                                                                  //~v127I~
     char confmsg[256];                                             //~v127I~
 //**************:                                                  //~v127I~
@@ -2603,37 +2688,43 @@ void chksumerr(int Pcase,int Psubfno,ULONG Pchksumi,ULONG Pchksums)//~v127R~
     {                                                              //~v127I~
     case 1:                                                        //~v127I~
 		if (!Sdbcssw)                                              //~v127I~
+//from index file=%08lx,from subfile=%08lx\n                       //~vaviI~
             sprintf(confmsg,"No %d subfile start chksum err,\
-from index file=%08lx,from subfile=%08lx\n\
+from index file=%08x,from subfile=%08x\n\
 continue(Y) or cancel(Esc)?",                                      //~v131R~
 					Psubfno,Pchksumi,Pchksums);                    //~v127R~
         else                                                       //~v127I~
+//indexfile=%08lx,subfile calc=%08lx\n                             //~vaviI~
             sprintf(confmsg,"No %d サブファイルの開始チェックサムエラー,\
-indexfile=%08lx,subfile calc=%08lx\n\
+indexfile=%08x,subfile calc=%08x\n\
 処理続行(Y)?,取消(Esc)?",                                          //~v131R~
 					Psubfno,Pchksumi,Pchksums);                    //~v127R~
 		break;                                                     //~v127I~
     case 2:                                                        //~v127I~
 		if (!Sdbcssw)                                              //~v127I~
+//from index file=%08lx,from subfile=%08lx\n                       //~vaviI~
             sprintf(confmsg,"No %d subfile chksum err,\
-from index file=%08lx,from subfile=%08lx\n\
+from index file=%08x,from subfile=%08x\n\
 continue(Y) or cancel(Esc)?",                                      //~v131R~
 					Psubfno,Pchksumi,Pchksums);                    //~v127R~
         else                                                       //~v127I~
+//indexfile=%08lx,subfile calc=%08lx\n                             //~vaviI~
             sprintf(confmsg,"No %d サブファイルのチェックサムエラー,\
-indexfile=%08lx,subfile calc=%08lx\n\
+indexfile=%08x,subfile calc=%08x\n\
 処理続行(Y)?,取消(Esc)?",                                          //~v131R~
 					Psubfno,Pchksumi,Pchksums);                    //~v127R~
 		break;                                                     //~v127I~
     case 3:                                                        //~v127I~
 		if (!Sdbcssw)                                              //~v127I~
+//from index file=%08lx,from subfile=%08lx\n                       //~vaviI~
             sprintf(confmsg,"No %d subfile chksum err at read verify,\
-from index file=%08lx,from subfile=%08lx\n\
+from index file=%08x,from subfile=%08x\n\
 continue(Y) or cancel(Esc)?",                                      //~v131R~
 					Psubfno,Pchksumi,Pchksums);                    //~v127R~
         else                                                       //~v127I~
+//at write=%08lx,at verify=%08lx\n                                 //~vaviI~
             sprintf(confmsg,"No %d サブファイルのベリファイチェックサムエラー,\
-at write=%08lx,at verify=%08lx\n\
+at write=%08x,at verify=%08x\n\
 処理続行(Y)?,取消(Esc)?",                                          //~v131R~
 					Psubfno,Pchksumi,Pchksums);                    //~v127R~
 		break;                                                     //~v127I~
@@ -3186,6 +3277,17 @@ static char *Sindexfid=INDEXFID;                                   //~6901R~
                         jj++;                                      //~v10kI~
                     Swildlen[ii]=jj;                               //~v10kI~
                 }//wild card                                       //~v10kI~
+                else                                               //~vavnI~
+                {                                                  //~vavnI~
+	                char *pc1=strchr(fnm,'%');                     //~vavnI~
+                    if (pc1)                                       //~vavnI~
+                    {                                              //~vavnI~
+	                    Swildpos[ii]=(int)((ULPTR)pc1-(ULPTR)fnm); //~vavnI~
+                    	int len1=unumlen(pc1+1,0,(int)strlen(pc1+1));//+vavnR~
+	                    Swildlen[ii]=len1+1;                       //~vavnR~
+                        UTRACEP("%s:wildpos=%d,wildlen=%d,fnm=%s\n",UTT,Swildpos[ii],Swildlen[ii],fnm);//~vavnI~
+                    }                                              //~vavnI~
+                }                                                  //~vavnI~
 			}//not nul                                             //~v10kR~
 		}//loop                                                    //~v10kR~
     }//split                                                       //~v10kR~
@@ -3451,6 +3553,9 @@ HELPMSG                                                            //~v111I~
 HELPMSG                                                            //~v111I~
 "                   concatinate by '+' or use '?' as wild card.\n",//~v111R~
 "                   '+' で結合するか ワイルドカード '?' 指定する.\n");//~v111R~
+HELPMSG                                                            //~vavnI~
+"                   accept also printf format %%[n].\n",           //~vavnR~
+"                   printf パターンの %%[n] でもよい。\n");        //~vavnR~
 //#ifdef UNX                                                       //~v171R~
 //#else                                                            //~v171R~
 HELPMSG                                                            //~v111I~
@@ -3609,41 +3714,48 @@ HELPMSG                                                            //~v111I~
 //#ifdef UNX                                                       //~v171R~
 //#else                                                            //~v171R~
 HELPMSG                                                            //~v111I~
-"ex 1. %s abc.def a: %cp\n",0,PGM,CMDFLAG_PREFIX);                 //~v140R~
+"ex.   %s abc.def a: %cp\n",0,PGM,CMDFLAG_PREFIX);                 //~v140R~//~vavnR~
 HELPMSG                                                            //~v111I~
 "   ==>backup abc.def and %s.EXE to disket.\n",                    //~v111R~
 "   ==>abc.def %s.EXE とをPGMをディスケットにBACKUPする.\n",PGM);  //~v111R~
 //#endif                                                           //~v171R~
 HELPMSG                                                            //~v111I~
-"ex 2. %s abc.def abc.1+abc.2+abc.3 10000+20000\n",0,PGM);         //~v111R~
+"ex.   %s abc.def abc.1+abc.2+abc.3 10000+20000\n",0,PGM);         //~v111R~//~vavnR~
 HELPMSG                                                            //~v111I~
 "   ==>cut abc.def into abc.1(10000 byte),abc.2(20000) and abc.3(residual len).\n",//~v111R~
 "   ==>abc.def を abc.1(10000 バイト),abc.2(20000) and abc.3(残りの長さ)に分割.\n");//~v111R~
 HELPMSG                                                            //~v111I~
-"ex 3. %s abc.def abc.d?? x1000 %cb\n",0,PGM,CMDFLAG_PREFIX);      //~v140R~
+//"ex.   %s abc.def abc.d?? x1000 %cb\n",0,PGM,CMDFLAG_PREFIX);      //~v140R~//~vavnR~
+"ex.   %s abc.def abc.d?? x1000\n",0,PGM,CMDFLAG_PREFIX);          //~vavnI~
 HELPMSG                                                            //~v111I~
 "   ==>cut abc.def into abc.d01,abc.d02 ...(each file is 4096 byte).\n",//~v111R~
 "   ==>abc.def を abc.d01,abc.d02 ...(各 4096 バイト)に分割.\n");  //~v111R~
+HELPMSG                                                            //~vavnI~
+//"ex.   %s abc.def abc.%%03 x1000 %cb\n",0,PGM,CMDFLAG_PREFIX);   //~vavnR~
+"ex.   %s abc.def abc.%%03 x1000\n",0,PGM,CMDFLAG_PREFIX);         //~vavnI~
+HELPMSG                                                            //~vavnI~
+"   ==>cut abc.def into abc.001,abc.002 ...(each file is 4096 byte).\n",//~vavnR~
+"   ==>abc.def を abc.001,abc.002 ...(各 4096 バイト)に分割.\n");  //~vavnR~
 HELPMSG                                                            //~v111I~
-"ex 4. %s abc.def abc.000 10000 %cYl\n",0,PGM,CMDFLAG_PREFIX);     //~v144R~
+"ex.   %s abc.def abc.000 10000 %cYl\n",0,PGM,CMDFLAG_PREFIX);     //~v144R~//~vavnR~
 HELPMSG                                                            //~v111I~
 "   ==>get first 10000 lines from abc.def into abc.000.\n",        //~v141R~
 "   ==>abc.def の最初の 10000 行を abc.000 に出力.\n");            //~v141R~
 //#ifdef UNX                                                       //~v171R~
 //#else                                                            //~v171R~
 HELPMSG                                                            //~v111I~
-"ex 5. %s a: %cr\n",0,PGM,CMDFLAG_PREFIX);                         //~v140R~
+"ex.   %s a: %cr\n",0,PGM,CMDFLAG_PREFIX);                         //~v140R~//~vavnR~
 HELPMSG                                                            //~v111I~
 "   ==>restore file from backup disket.\n",                        //~v111R~
 "   ==>BACKUPディスケットから戻す.\n");                            //~v111R~
 HELPMSG                                                            //~v111I~
-"ex 6. %s a: xyz %cr\n",0,PGM,CMDFLAG_PREFIX);                     //~v140R~
+"ex.   %s a: xyz %cr\n",0,PGM,CMDFLAG_PREFIX);                     //~v140R~//~vavnR~
 HELPMSG                                                            //~v111I~
 "   ==>restore file from backup disket to file xyz.\n",            //~v111R~
 "   ==>BACKUPディスケットから別名 xyz で戻す\n");                  //~v111R~
 //#endif                                                           //~v171R~
 HELPMSG                                                            //~v111I~
-"ex 7. %s abc %cr\n",0,PGM,CMDFLAG_PREFIX);                        //~v140R~
+"ex.   %s abc %cr\n",0,PGM,CMDFLAG_PREFIX);                        //~v140R~//~vavnR~
 HELPMSG                                                            //~v111I~
 "   ==>retore file from subfile described on abc._~!\n",           //~v111R~
 "   ==>統合制御ファイル abc._~! の記述に従って戻す\n");            //~v131R~
@@ -3655,18 +3767,18 @@ HELPMSG                                                            //~va49I~
 //#ifdef UNX                                                       //~v171R~
 //#else                                                            //~v171R~
 HELPMSG                                                            //~v131I~
-"ex 8. %s abc a: %c#2\n",0,PGM,CMDFLAG_PREFIX);                    //~v140R~
+"ex.   %s abc a: %c#2\n",0,PGM,CMDFLAG_PREFIX);                    //~v140R~//~vavnR~
 HELPMSG                                                            //~v131I~
 "   ==>output retry for drive no 2 only.\n",                       //~v131R~
 "   ==>ディスクＮｏ２だけ再出力する\n");                           //~v132R~
 HELPMSG                                                            //~v131I~
-"ex 9. %s abc a: %c#8-\n",0,PGM,CMDFLAG_PREFIX);                   //~v140R~
+"ex.   %s abc a: %c#8-\n",0,PGM,CMDFLAG_PREFIX);                   //~v140R~//~vavnR~
 HELPMSG                                                            //~v131I~
 "   ==>split restart from drive no 8.\n",                          //~v131R~
 "   ==>ディスクＮｏ８から出力再開始\n");                           //~v132R~
 HELPMSG                                                            //~va1FI~
 //"ex 10. %s abc abc.a? 1000 %cyr %cs+5\"Frame start\"\n",0,PGM,CMDFLAG_PREFIX,CMDFLAG_PREFIX);//~va21R~
-"ex 10. %s abc abc.a? 1000 %cyr %cs+5s\"Frame start\"\n",0,PGM,CMDFLAG_PREFIX,CMDFLAG_PREFIX);//~va21R~
+"ex.    %s abc abc.a? 1000 %cyr %cs+5s\"Frame start\"\n",0,PGM,CMDFLAG_PREFIX,CMDFLAG_PREFIX);//~va21R~//~vavnR~
 HELPMSG                                                            //~va1FI~
 "   ==>split by record count,record start line is identified by col.5-15.\n",//~va1FI~
 "   ==>レコード数で分割。レコード開始行は5-15桁目で判定。\n");     //~va1FR~

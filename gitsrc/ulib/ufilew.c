@@ -1,4 +1,4 @@
-//*CID://+v7e0R~:                             update#=989;         //+v7e0R~
+//*CID://+v7e0R~:                             update#=993;         //~v7e0R~
 //*********************************************************************************
 //v7e0:250613 system() for sush as xfg hungs sume time. manual say reuires flush stream. try _flushall.//~v7e0I~
 //v6T4:180217 f2l option to set dbcs "?" for f2l err               //~v6T4I~
@@ -2697,7 +2697,7 @@ int urmdirW(int Popt,char * Pfnm)                                  //~v6u9R~
 //  	return _rmdir(Pfnm);                                       //~v6HeI~//~v6HnR~
     	rc=_rmdir(Pfnm);                                           //~v6HnI~
         UTRACEP("%s:_rmdir rc=%d,errno=%d,lasterr=%d\n",UTT,rc,errno,GetLastError());//~v6HnI~
-    	UTRACED("Pfnm\n",Pfnm,strlen(Pfnm));                       //~v6HnR~
+    	UTRACED("Pfnm",Pfnm,strlen(Pfnm));                         //+v7e0R~
         if (rc)                                                    //~v6HnI~
         {                                                          //~v6HnI~
     		rc=tryRmdirForReservedName(Pfnm,rc);                   //~v6HnI~

@@ -1,8 +1,9 @@
-//*CID://+vbD2R~:                             update#=   36;       //+vbD2R~
+//*CID://+vbGKR~:                             update#=   37;       //~vbD2R~//+vbGKR~
 //*********************************************************************
 //* keyboard sub hdr
 //*********************************************************************
-//vbD2:250624 save funkkey/shortcut cmd to another file for save operation in multiple sessions//+vbD2I~
+//vbGK:261206 sortcut key utf8 input support                       //+vbGKI~
+//vbD2:250624 save funkkey/shortcut cmd to another file for save operation in multiple sessions//~vbD2I~
 //vb50:160827 accept S+A/C+extended key                            //~vb50I~
 //vanf:131209 alias cmd;support addtional parm;%*,%^ for filename,%@ all remaining//~vanfI~
 //vafm:120626 LLP64 changes infile size                            //~vafmI~
@@ -108,8 +109,10 @@ typedef struct _SCKT	{      //short cut key tbl                 //~v48fI~
                                                                    //~v48fI~
 #ifdef  XEKBD_GLOBAL                                               //~v48fI~
   SCKT  Gkbdsckt[SCKTMAXNO];                                       //~v48fR~
+	int Gkeystrlclen;	//KEY cmd string remaining length          //+vbGKI~
 #else                                                              //~v48fI~
   extern SCKT Gkbdsckt[SCKTMAXNO];                                 //~v48fR~
+	extern int Gkeystrlclen;	//KEY cmd string remaining length  //+vbGKI~
 #endif                                                             //~v48fI~
 //*FUNCTION*********************************************************
 //**************************************************
@@ -178,5 +181,5 @@ int xekbdsetSAC(int Popt,int Pshiftid,KEYTBL *Ppkt,char *Pkeyname);//~vb50I~
 #define XEKBDSACO_NOSTRZ       0x01 //no output strz               //~vb50R~
 #define XEKBDSACO_JP           0x02 //KTnamej                      //~vb50I~
 #endif                                                             //~vb50I~
-//**************************************************************** //+vbD2I~
-int kbdupdatesckt(int Popt);                                       //+vbD2I~
+//**************************************************************** //~vbD2I~
+int kbdupdatesckt(int Popt);                                       //~vbD2I~

@@ -22,7 +22,8 @@ a:hover{font-weight:bold;}-->
         CV   {b2s|s2b|b2e|e2b|b2a|a2b} [CRLF|ANK] [CP290|CP1027|KANA-EXT|ENG-EXT]
               [JIS78] [-S[a|d|r|m|s]|-SBCS] ['err-rep-char']
         CV   {K2L|L2K}
-        CV    x2c [EBC] [i[-m[:{n|max|rep}]]] [mult | -H[pre][XXpost]]
+        CV   {R2S|S2R}
+        CV   x2c [EBC] [i[-m[:{n|max|rep}]]] [mult | -H[pre][XXpost]]
                   [CRLF|ANK] [CP290|CP1027|KANA-EXT|ENG-EXT] [JIS78] [-S[bcs|a|d|r]
         CV   {M2B|B2M} [CP290|CP1027|KANA-EXT|ENG-EXT] ['err-rep-char']
         CV   {M2B|B2M|B2F|F2B}     [CPEB:ebcdic-codepage] [-S{a|d|r}]
@@ -61,6 +62,12 @@ a:hover{font-weight:bold;}-->
                      lowercase letter.
                      k2L:re-conv by CP1027 the result of CP290
                      L2k:re-conv by CP290  the result of CP1027
+            r2s/s2r :URL Decoding(r2s)/Encoding(s2r)
+                     Encoding follows RFC 3986: all characters except alphanumeric characters and next 4 chars.
+                     are represented using '%' notation.
+                       '-' (0x2d: hyphen), '.' (0x2e: period), '~' (0x7e: tilde), and '_' (0x5f: underscore)
+                     If the content includes UTF-8 encoded characters,                
+                     please save the file and then reopen it using the 'CPU8' option.
             x2c     :convert hex notation string to char(ignore space).
           		<a href="HID00000270.CV_Sample_X2CE.htm"><B>(e.g.)</B></a>
 

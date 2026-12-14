@@ -1,5 +1,7 @@
-//*CID://+v7arR~:                             update#=  150;       //~v7arR~
+//*CID://+vbGMR~:                             update#=  173;       //+vbGMR~
 //*************************************************************
+//vbGM:261209 support \uxxxx format for shortcut string            //+vbGMI~
+//vbG1:261009 support url encoding/decording                       //~vbG1I~
 //v7ar:240315 (BUG)v7a8 should not to use UTF option               //~v7arI~
 //v7aq:240315 WINCON;try to get console font by reading settings.json//~v7aqI~
 //v7a9:240226 UTF_GETUTF8STR(Pucs,Pwku8,Plen) --> U2FCHAR(Pucs)    //~v7a9I~
@@ -68,6 +70,7 @@
 #include <udbcschk.h>
 #include <utrace.h>                                                //~v57kR~
 #include <uedit.h>                                                 //~v5b3I~
+#include <uedit2.h>                                                //~vbG1I~
 #include <utf.h>                                                   //~v61gI~
 #include <utf2.h>                                                  //~v6f3I~
 #include <utf22.h>                                                 //~v6uBI~
@@ -584,7 +587,7 @@ int uccvutf2ucs(ULONG Popt,UCHAR *Putf,int Plen,UWUCS *Ppucs,int *Ppchklen)//~v6
     if (rc==UCVUCS_LENERR)                                         //~v57hI~
     	if (Popt & UCVUCS_FULLREC)	//end of line                  //~v57hI~
     		rc=UCVUCS_FMTERR;                                      //~v57hI~
-    UTRACEP("%s:ucs=%04x,rc=%d\n",UTT,ucs,rc);                                  //~v7a9I~//+v7arR~
+    UTRACEP("%s:ucs=%04x,rc=%d\n",UTT,ucs,rc);                                  //~v7a9I~//~v7arR~
     return rc;
 }//uccvutf2ucs
 //*************************************************
@@ -1084,8 +1087,11 @@ int ucvsescucs2utf(UCVUCS_FERR *Pferr,ULONG Popt,UCHAR *Pibuff,int Pibufflen,UCH
         reslen-=ucssz;                                             //~v5h6I~
         pucs  +=ucssz;                                             //~v5h6I~
     }//for                                                         //~v5h6I~
+  if (Ppchklen)                                                    //+vbGMI~
     *Ppchklen=Pibufflen-reslen;                                    //~v5h6I~
+  if (Ppoutlen)                                                    //+vbGMI~
     *Ppoutlen=Pobufflen-outreslen;                                 //~v5h6I~
+  if (Pperrctr)                                                    //+vbGMI~
     *Pperrctr=errctr;                                              //~v5h6R~
     if (outreslen>0 && (Popt & UCVUCS_STRZU8))                     //~v7arI~
         *putf++=0;                                                 //~v7arI~
@@ -2390,3 +2396,118 @@ static UCHAR Swku8[12];                                            //~v7a9R~
 	Swku8[u8len]=0;                                                //~v7a9I~
     return (char*)Swku8;                                           //~v7a9R~
 }//ucvucs_u2f1                                                     //~v7a9I~
+//**************************************************************** //~vbG1I~
+//	URL string decoding                                            //~vbG1I~
+//	rc:4: err 0:converted ok, 1:noconv                             //~vbG1R~
+//**************************************************************** //~vbG1I~
+int ucvssUrlDecode(ULONG Popt,UCHAR *Pibuff,int Pibufflen,UCHAR *Pobuff,int Pobufflen,//~vbG1R~
+				int *Ppoutlen,int *Pperrctr)                       //~vbG1I~
+{                                                                  //~vbG1I~
+	int ucvssUrlEncodeSub(ULONG Popt,UCHAR *Pwku8,int Pctru8,UCHAR *Ppco,int Poutreslen,int *Pperrctr);//~vbG1I~
+    int errctr=0,chlen,reslen,outreslen,ilen=0,olen=0;             //~vbG1I~
+    int rc=0;                                                      //~vbG1R~
+    UCHAR *pco,*pci,binchar;                                       //~vbG1I~
+//*******************************                                  //~vbG1I~
+    UTRACEP("%s:opt=%04x,obufflen=%d\n",UTT,Popt,Pobufflen);       //~vbG1I~
+    UTRACED("Pibuff",Pibuff,Pibufflen);                            //~vbG1I~
+    for (pci=Pibuff,reslen=Pibufflen,outreslen=Pobufflen,pco=Pobuff;reslen>0 && outreslen>0;pci+=ilen,reslen-=ilen,pco+=olen,outreslen-=olen)//~vbG1I~
+    {                                                              //~vbG1I~
+    	if (*pci=='%')                                             //~vbG1I~
+        {                                                          //~vbG1I~
+    		if (reslen>2)                                          //~vbG1I~
+        	{                                                      //~vbG1I~
+				chlen=ugethex(pci+1,&binchar,2);	//hex to char ,rc:out datalen//~vbG1I~
+            	if (chlen!=1)     //hex err                        //~vbG1I~
+            	{                                                  //~vbG1I~
+            		olen=min(outreslen,3);                         //~vbG1I~
+            		memcpy(pco,pci,(size_t)olen);                  //~vbG1R~
+        			UTRACED("%s hex err",pci,3);                   //~vbG1I~
+                    errctr++;                                      //~vbG1I~
+                }                                                  //~vbG1I~
+                else  //valid hex char                             //~vbG1I~
+                {                                                  //~vbG1I~
+                	olen=1;                                        //~vbG1I~
+	                *pco=binchar;                                  //~vbG1I~
+                }                                                  //~vbG1I~
+                ilen=3;                                            //~vbG1I~
+            }                                                      //~vbG1I~
+            else  //short %xx                                      //~vbG1I~
+            {                                                      //~vbG1I~
+            	ilen=reslen;                                       //~vbG1I~
+            	olen=min(outreslen,ilen);                          //~vbG1I~
+            	memcpy(pco,pci,(size_t)olen);                      //~vbG1R~
+        		UTRACED("%s hex split err",pci,reslen);            //~vbG1I~
+                errctr++;                                          //~vbG1I~
+            }                                                      //~vbG1I~
+            rc=1;	//detected %xx                                 //~vbG1I~
+	        continue;                                              //~vbG1I~
+        }//%                                                       //~vbG1I~
+        *pco=*pci;                                                 //~vbG1I~
+        ilen=1;                                                    //~vbG1I~
+        olen=1;                                                    //~vbG1I~
+    }                                                              //~vbG1I~
+    olen=PTRDIFF(pco,Pobuff);                                      //~vbG1I~
+    if (reslen)                                                    //~vbG1I~
+    {                                                              //~vbG1I~
+        UTRACEP("%s err by reslen!=0\n");                          //~vbG1I~
+    	errctr++;                                                  //~vbG1I~
+    }                                                              //~vbG1I~
+    if (Ppoutlen)                                                  //~vbG1I~
+    	*Ppoutlen=olen;                                            //~vbG1I~
+    if (Pperrctr)                                                  //~vbG1I~
+	    *Pperrctr=errctr;                                          //~vbG1I~
+    if (errctr)                                                    //~vbG1R~
+    	rc=4;                                                      //~vbG1R~
+    UTRACEP("%s:rc=%d,errctr=%d\n",UTT,rc,errctr);                 //~vbG1R~
+    UTRACED("Pobuff",Pobuff,olen);                                 //~vbG1I~
+    return rc;                                                     //~vbG1R~
+}//ucvssUrlDecode                                                  //~vbG1R~
+//****************************************************************
+//*rc:0 ok,1:err
+//* by rfc3986                                                     //~vbG1I~
+//****************************************************************
+int ucvssUrlEncode(ULONG Popt,UCHAR *Pibuff,int Pibufflen,UCHAR *Pobuff,int Pobufflen,//~vbG1I~
+				int *Ppoutlen,int *Ppcvctr)
+{
+    static UCHAR *Savailable="-.~_"; //rfc3986                     //~vbG1R~
+    int cvctr=0,reslen,outreslen,olen;                             //~vbG1R~
+    UCHAR *pco,*pci,ch;
+    int rc=0;                                                      //~vbG1I~
+//*******************************
+    UTRACEP("%s:opt=%04x,obufflen=%d\n",UTT,Popt,Pobufflen);
+    UTRACED("Pibuff",Pibuff,Pibufflen);
+    olen=0;
+    for (pci=Pibuff,reslen=Pibufflen,outreslen=Pobufflen,pco=Pobuff;reslen>0 && outreslen>0;pci++,reslen--)
+    {
+    	ch=*pci;                                                   //~vbG1I~
+//      UTRACEP("%s:ch=%02x\n",UTT,ch);                            //~vbG1R~
+        if (!isalnum(ch)
+        &&  !strchr(Savailable,ch)
+        )
+        {
+    		if (outreslen<3)
+                break;
+            olen=3;
+			*pco++='%';
+            ub2x(UBX_LOWER,pco,pci,1);                             //~vbG1I~
+            pco+=2;                                                //~vbG1I~
+            outreslen-=3;                                          //~vbG1I~
+            cvctr++;
+//          UTRACED("out",pco-3,3);                                //~vbG1R~
+            rc=1;                                                  //~vbG1R~
+            continue;
+        }//%
+        *pco++=ch;
+        outreslen--;
+    }
+    olen=PTRDIFF(pco,Pobuff);
+    if (Ppoutlen)
+    	*Ppoutlen=olen;
+    if (Ppcvctr)
+	    *Ppcvctr=cvctr;
+    if (reslen>0)                                                  //~vbG1I~
+    	rc=4;                                                      //~vbG1I~
+    UTRACEP("%s:rc=%d,cvctr=%d\n",UTT,rc,cvctr);
+    UTRACED("Pobuff",Pobuff,olen);
+    return rc;
+}//ucvssUrlEncode

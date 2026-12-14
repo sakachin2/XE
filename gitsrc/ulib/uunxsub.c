@@ -1,7 +1,8 @@
-//CID://+v6BkR~:      update#=     4                               //~v6BkR~
+//CID://+vbG6R~:      update#=     6                               //+vbG6R~
 //*************************************************************
 //*uunxsub.c
 //*************************************************************
+//vbG6:261016 githubPatch#1:*************************************************************//+vbG6I~
 //v6Bk:160220 (LNX)compiler warning                                //~v6BkI~
 //v6a0:110520 Android porting(-DARM)                               //~v6a0I~
 //v5ib:060607 (BUG)uninitialized variable used compiler warning    //~v5ibI~
@@ -178,8 +179,9 @@ int unx_fsetlock(char *Pfnm)                                       //~v39sI~
 {                                                                  //~v39sI~
     int fd;                                                        //~v39sI~
 //******************************                                   //~v39sI~
-	UTRACEP("%s:fnm=%s\n",UTT,Pfnm);                               //+v6BkI~
-	if ((fd=open(Pfnm,O_WRONLY|O_CREAT|O_EXCL,0666))<=0)           //~v39sI~
+	UTRACEP("%s:fnm=%s\n",UTT,Pfnm);                               //~v6BkI~
+//	if ((fd=open(Pfnm,O_WRONLY|O_CREAT|O_EXCL,0666))<=0)           //~v39sI~//+vbG6R~
+  	if ((fd=open(Pfnm,O_WRONLY|O_CREAT|O_EXCL,0644))<=0)           //+vbG6R~
     {                                                              //~v39sI~
     	if (errno==EEXIST)                                         //~v39sI~
         	return 4;			//lock failed                      //~v39sI~
@@ -202,7 +204,7 @@ int unx_fsetlock(char *Pfnm)                                       //~v39sI~
 int unx_fresetlock(char *Pfnm)                                     //~v39sI~
 {                                                                  //~v39sI~
 //******************************                                   //~v39sI~
-	UTRACEP("%s:fnm=%s\n",UTT,Pfnm);                               //+v6BkI~
+	UTRACEP("%s:fnm=%s\n",UTT,Pfnm);                               //~v6BkI~
 	if (unlink(Pfnm))                                              //~v39sI~
     {                                                              //~v39sI~
         uerrmsg("%s lock file unlink failed,rc=%d\n",0,            //~v39sI~

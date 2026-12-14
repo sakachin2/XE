@@ -1,9 +1,11 @@
-//*CID://+vbs7R~:                             update#= 491;        //~vbkdR~//+vbs7R~
+//*CID://+vbGER~:                             update#= 515;        //+vbGER~
 //*************************************************************
 //*xepan23.c                                                       //~7620R~
 //*   utility compare,grep                                         //~v76gR~
 //************************************************************* //~5610I~
-//vbs7:201028 Debian10 compiler warning -Wformat-overflow          //+vbs7I~
+//vbGE:261130 xfc has "=" facility(copy path), no enclosing char have to ignor it if contains "=" in filename//+vbGEI~
+//vbGj:261110 ^(send cmd) err msg chng. spcific target scr is not util//~vbGjI~
+//vbs7:201028 Debian10 compiler warning -Wformat-overflow          //~vbs7I~
 //vbkd:180619 like vbj1 cpu8 option to =3.12                       //~vbkdI~
 //vba0:170624 (BUG:64bit) 3.14 crush by ptrsz                      //~vba0I~
 //vb4B:160819 (BUG) missing clear Gsubgblopt:XESUB_GBLOPT_WILDPATH flag before return//~vb4BI~
@@ -248,7 +250,10 @@ int panutiliniget(FILE *Pfh)                                       //~v76gR~
         UTRACED("Scompfile2",Scompfile2,INIFNMSZ);                 //~vaubI~
 #ifdef LNX                                                         //~vafwI~//~vavpR~
     for (ii=0;ii<PANLUGFILENO;ii++)                                //~vafwI~
+    {                                                              //~vbGjI~
 	    fread(Sgrepfile[ii],1,INIFNMSZ,Pfh);                       //~vafwR~
+		UTRACED("Sgrepfile",Sgrepfile[ii],sizeof(Sgrepfile[ii]));  //~vbGjI~
+    }    	                                                       //~vbGjI~
 #else                                                              //~vafwI~
     fread(Sgrepfile,1,sizeof(Sgrepfile),Pfh);                      //~v76gR~
 #endif                                                             //~vafwI~
@@ -264,10 +269,15 @@ int panutiliniget(FILE *Pfh)                                       //~v76gR~
         UTRACED("Scompfile2ct",Scompfile2ct,INIFNMSZ);             //~vaubI~
 #ifdef LNX                                                         //~vafwI~//~vavpR~
     	for (ii=0;ii<PANLUGFILENO;ii++)                            //~vafwI~
+        {                                                          //~vbGjI~
 	        fread(Sgrepfilect[ii],1,INIFNMSZ,Pfh);                 //~vafwR~
+			UTRACED("Sgrepfilect",Sgrepfilect[ii],sizeof(Sgrepfilect[ii]));//~vbGjI~
+        }                                                          //~vbGjI~
 #else                                                              //~vafwI~
         fread(Sgrepfilect,1,sizeof(Sgrepfile),Pfh);                //~va5wI~
 #endif                                                             //~vafwI~
+		UTRACED("Scompfile1ct",Scompfile1ct,sizeof(Scompfile1ct)); //~vbGjR~
+		UTRACED("Scompfile2ct",Scompfile2ct,sizeof(Scompfile2ct)); //~vbGjR~
 		Sutilstat|=SUS_INICODETYPE;//codetype read from ini        //~va5wI~
     }                                                              //~va5wI~
 //#ifdef AAA                                                         //~vaucI~//~vavpR~
@@ -490,13 +500,18 @@ int panutillf2dd(int Popt,PUCLIENTWE Ppcw,PUPANELL Ppupl,PUSCRD Ppsd,int Prow,in
 	UCHAR *pct,*pu8,*pdata,*pdbcs,*pdddbcs,*pdddata,*pcell,*pdd;    //~va5vR~//~va5wR~
     int len,outlen,fldposs,fldpose,u8len,fldw,ii;                  //~va5vR~
 //**************************************************               //~va5vI~
+    UTRACEP("%s:Popt=%02x,row=%d,Plclen=%d\n",UTT,Popt,Prow,Plclen);//~vbGjI~
 	pfle=getuflde(Ppcw,Prow,Pfldno);                               //~va5vR~
 	pdata=Ppsd->USDdata;                                           //~va5vI~
 	pdbcs=Ppsd->USDdbcs;                                           //~va5vI~
+    UTRACED("USDdata",pdata,Plclen);                               //~vbGjI~
+    UTRACED("USDdbcs",pdbcs,Plclen);                               //~vbGjI~
     pct=Ppupl->UPLcodetype;                                        //~va5vI~
+    UTRACED("UPLcodetype",pct,Plclen);                             //~vbGjI~
     pu8=Ppupl->UPLbuffbyutf8;                                      //~va5vI~
 	fldposs=pfle->UFLstart;                                        //~va5vR~
 	fldpose=pfle->UFLend;                                          //~va5vR~
+    UTRACEP("%s:fldposs=%d,fldpose=%d\n",UTT,fldposs,fldpose);     //~vbGjI~
     pdata+=fldposs;                                                //~va5vI~
     pdbcs+=fldposs;                                                //~va5vI~
     u8len=(int)strlen(pu8);                                        //~va5vI~
@@ -507,8 +522,13 @@ int panutillf2dd(int Popt,PUCLIENTWE Ppcw,PUPANELL Ppupl,PUSCRD Ppsd,int Prow,in
   else                                                             //~vavyI~
   {                                                                //~vavyI~
     fldw=fldpose-fldposs;                                          //~va5vI~
-	if (xeutfcvlf2dd(0,pu8,u8len,0/*pdbcs*/,pct,Plclen,&pdddata,&pdddbcs,fldw,&outlen)>4)//~va5vI~
+    UTRACED("before xeutfcvlf2dd pct",pct,Plclen-fldposs);         //~vbGjR~
+//  if (xeutfcvlf2dd(0,pu8,u8len,0/*pdbcs*/,pct,Plclen,&pdddata,&pdddbcs,fldw,&outlen)>4)//~va5vI~//~vbGjR~
+    if (xeutfcvlf2dd(0,pu8,u8len,0/*pdbcs*/,pct,Plclen-fldposs,&pdddata,&pdddbcs,fldw,&outlen)>4)//~vbGjI~
     	return 4;                                                  //~va5vI~
+    UTRACED("after  xeutfcvlf2dd pct",pct,Plclen-fldposs);         //~vbGjR~
+	setPathCodetblDD(0,pdddata,pdddbcs,pct,0/*Poffs*/,Plclen-fldposs);//~vbGjR~
+    UTRACED("after  setPathCodetblDD pct",pct,Plclen-fldposs);     //~vbGjR~
     len=min(fldw,outlen);                                          //~va5vI~
     if (Ppsd->USDflag==USDFCELLSTR)	//err attr set,psd is by cell(data+attr)//~va5vI~
     {                                                              //~va5vI~
@@ -521,6 +541,7 @@ int panutillf2dd(int Popt,PUCLIENTWE Ppcw,PUPANELL Ppupl,PUSCRD Ppsd,int Prow,in
 //  memcpy(pdbcs,pdddbcs,len);   //ddstr                           //~va5vR~//~vb30R~
     memcpy(pdbcs,pdddbcs,(size_t)len);   //ddstr                   //~vb30I~
   }                                                                //~vavyI~
+    UTRACED("exit UPLcodetype",pct,Plclen-fldposs);                //~vbGjR~
     pdata+=outlen;                                                 //~va5vI~
     pdbcs+=outlen;                                                 //~va5vI~
     return 0;                                                      //~va5vI~
@@ -557,6 +578,7 @@ int pancompdraw2(int Popt,PUCLIENTWE Ppcw,PUSCRD Ppsd,int Pyy)     //~v91mR~//~v
     {                                                              //~va00I~
 //  	fnmlen=pupl->UPLctlen;                                     //~va00I~
     	fnmlen=(int)strlen(pupl->UPLbuff);                         //~va00I~
+        UTRACEQ("fnmlen=%d,pupl->UPLbuff=%s\n",fnmlen,pupl->UPLbuff);//~vbGjI~
         panutillf2dd(0,Ppcw,pupl,Ppsd,Pyy,fldno,fnmlen);           //~va5vI~
         pansetfnmattr(Ppcw,Ppsd,Pyy,fldno,pct,fnmlen);             //~va00R~
     }                                                              //~va00I~
@@ -756,8 +778,8 @@ int pancompexec(PUCLIENTWE Ppcw)                                   //~v76gI~
 {                                                                  //~v76gI~
 	char  utilopt[MAXCOLUMN],compfile1[_MAX_PATH],compfile2[_MAX_PATH];//~v76gR~
 	char  compfpath1[_MAX_PATH],compfpath2[_MAX_PATH];             //~v76gI~
-//  char  cmdstr[MAXCOLUMN+_MAX_PATH+_MAX_PATH],*pc;               //~v76gR~//+vbs7R~
-    char  cmdstr[MAXCOLUMN+_MAX_PATH+_MAX_PATH+1],*pc;             //+vbs7I~
+//  char  cmdstr[MAXCOLUMN+_MAX_PATH+_MAX_PATH],*pc;               //~v76gR~//~vbs7R~
+    char  cmdstr[MAXCOLUMN+_MAX_PATH+_MAX_PATH+1],*pc;             //~vbs7I~
     char  redirectfnm[_MAX_PATH],*pcmdnm;                          //~v76gR~
     int leno,lenf1,lenf2,len,rc,redirectctr,helpsw,swnolist=0;     //~v76gR~
     int dirsw1=-1,dirsw2=-1,opt;                                   //~v76pR~
@@ -801,12 +823,14 @@ int pancompexec(PUCLIENTWE Ppcw)                                   //~v76gI~
         helpsw=0;                                                  //~v76gI~
         pc=compfile1;                                              //~v76gR~
         pancompdataproc(PANUO_GETDATA|PANLUCFILE1,Ppcw,&pc,0,&lenf1);//~v76gR~
+    	UTRACER("file1=%s",pc);                                    //~vbGjI~
 #ifdef W32UNICODE                                                  //~vavNI~
 		if (SfnmUDlen)                                             //~vavNI~
         	strcpy(pc,SfnmUD);                                     //~vavNI~
 #endif                                                             //~vavNI~
         pc=compfile2;                                              //~v76gR~
         pancompdataproc(PANUO_GETDATA|PANLUCFILE2,Ppcw,&pc,0,&lenf2);//~v76gR~
+    	UTRACER("file2=%s",pc);                                    //~vbGjI~
     	if (!lenf1 || !lenf2)                                      //~v76gR~
     	{                                                          //~v76gI~
     		uerrmsg("fill both filespec line.",                    //~v76gI~
@@ -820,8 +844,10 @@ int pancompexec(PUCLIENTWE Ppcw)                                   //~v76gI~
         opt=FFPA_WILDPATH|FFPA_WILDMEMB;	//resolve wild pathg   //~v76pR~
     	if (filefullpatha(opt,0,compfile1,0,compfpath1,0))//0:pcw,localfilename,out local fpath//~v76pR~
         	return 4;                                              //~v76pR~
+    	UTRACER("file1=%s,fpath1=%s",compfile1,compfpath1);        //~vbGjI~
     	if (filefullpatha(opt,0,compfile2,0,compfpath2,0))//0:pcw,localfilename,out local fpath//~v76pR~
         	return 4;                                              //~v76pI~
+    	UTRACER("file2=%s,fpath2=%s",compfile2,compfpath2);        //~vbGjI~
 #ifdef FTPSUPP
 		rc=dlccompchkfiletype(compfpath1,compfpath2,&puftph1,&puftph2,&dirsw1,&dirsw2);//get local copy if remote//~v76pR~
         if (rc)                                                    //~v76pI~
@@ -840,9 +866,11 @@ int pancompexec(PUCLIENTWE Ppcw)                                   //~v76gI~
 //      len=sprintf(cmdstr,"%s %s \"%s\" \"%s\"",pcmdnm,utilopt,compfpath1,compfpath2);//~v76pR~
         ufilenameenclose(0,compfpath1,compfpath1);                 //~v76pI~
         ufilenameenclose(0,compfpath2,compfpath2);                 //~v76pI~
-        len=sprintf(cmdstr,"%s %s %s %s",pcmdnm,utilopt,compfpath1,compfpath2);//~v76pI~
+//      len=sprintf(cmdstr,"%s %s %s %s",pcmdnm,utilopt,compfpath1,compfpath2);//~v76pI~//+vbGER~
+        len=sprintf(cmdstr,"%s -=N %s %s %s",pcmdnm,utilopt,compfpath1,compfpath2);	//add option to ignore pathcopy facility//+vbGEI~
     }                                                              //~v76gI~
 	redirectctr=++Gcompctr;                                        //~v76gI~
+    UTRACER("cmdstr=%s",cmdstr);                                   //~vbGjI~
     rc=dcmd_comparedlcmd(Ppcw,cmdstr,len,redirectfnm,redirectctr); //~v76gI~
     if (helpsw)	//append xdc help                                  //~v76gR~
     {                                                              //~v76gI~
@@ -851,6 +879,7 @@ int pancompexec(PUCLIENTWE Ppcw)                                   //~v76gI~
     }                                                              //~v76gI~
 //edit/browse redirect file at last                                //~v76gI~
     Ppcw->UCWparm=redirectfnm;                                     //~v76gR~
+    UTRACER("redirectfnm=%s",redirectfnm);                         //~vbGjI~
     if (!swnolist)                                                 //~v76gI~
 #ifdef AAA                                                         //~vbkdM~
 #ifdef UTF8SUPPH                                                   //~va00I~
@@ -1690,6 +1719,7 @@ int panutilreceive(int Popt,PUCLIENTWE Ppcw,PUCLIENTWE Ppcw2,int Ppanelid,char *
 	int yy,ii,yyo,fullsw=0;                                        //~v76gR~
     char *pdata;                                                   //~v76gI~
 //*****************                                                //~v76gI~
+	UTRACEP("%s:Pfnm=%S\n",UTT,Pfnm);                              //~vbs7I~
 	ppc=(PUPANELC)Ppcw2->UCWppc;                                   //~v76gI~
     ppand=(PUPANCOMP)(ppc->UPCpandata);                            //~v76gR~
     yyo=ppand->UPANCcsry;                                          //~v76gI~
@@ -1859,8 +1889,10 @@ int panutilreset(int Popt,PUCLIENTWE Ppcw,int Ppanelid)            //~v76gR~
 //**************************************************************** //~v76gI~
 int panutilerrline(void)                                           //~v76gI~
 {                                                                  //~v76gI~
-	uerrmsg("Receive line is not yet selected",                    //~v76gR~
-    		"宛先行が選択されていません");                         //~v76gR~
+//    uerrmsg("Receive line is not yet selected",                  //~vbGjR~
+//            "宛先行が選択されていません");                       //~vbGjR~
+     uerrmsg("Select receiving line by cursor.",                   //~vbGjI~
+             "カー\x83\\ルで宛先行を選択してください");            //~vbGjR~
     return 4;                                                      //~v76gI~
 }//panutilerrline                                                  //~v76gI~
 //**************************************************************** //~v76gM~
@@ -1960,11 +1992,13 @@ int panutilsetfld_f2l(int Popt,PUPANELL Ppupl,char *Pdata,char *Pdatabylc,int Po
 	int inplen,lenlc,lenr,rc=0,rc2;                                //~va00R~
     char *pct,*pu8;                                                //~va00I~
 //************************                                         //~va00I~
+UTRACEP("%s:opt=%02x,Sutilcolstart=%d\n",UTT,Popt,Sutilcolstart);  //~vbGjR~
 //  inplen=strlen(Pdata);                                          //~va00I~//~vb30R~
     inplen=(int)strlen(Pdata);                                     //~vb30I~
     pct=Ppupl->UPLcodetype/*+Sutilcolstart*/;                      //~va00R~
     pu8=Ppupl->UPLbuffbyutf8/*+Sutilcolstart*/;                    //~va00R~
-UTRACED("panutilsetfld_f2l inp",Pdata,inplen);                     //~va00I~
+UTRACED("entry Pdddata",Pdata,inplen);                     //~va00I~//~vbGjR~
+UTRACED("entry Ppupl->UPLcodetype",Ppupl->UPLcodetype,inplen);     //~vbGjI~
   if (Popt & PSFF2LO_USECT)	//codetype tbl was setup               //~va5wR~
   {                                                                //~va5wI~
 //#ifdef LNX                                                         //~vaubI~//~vavpR~
@@ -2021,7 +2055,8 @@ UTRACED("panutilsetfld_f2l inp",Pdata,inplen);                     //~va00I~
     if (Ppoutlen)                                                  //~va00I~
         *Ppoutlen=lenlc;                                           //~va00I~
 UTRACEP("panutilsetfld_f2l out lenlc=%d\n",lenlc);                 //~va00R~
-UTRACED("panutilsetfld_f2l out",Pdatabylc,lenlc+1);                //~va00I~
+UTRACED("panutilsetfld_f2l out",Pdatabylc,lenlc);                //~va00I~//~vbGjR~
+UTRACED("exit Ppupl->UPLcodetype",Ppupl->UPLcodetype,inplen);      //~vbGjR~
     return rc;                                                     //~va00I~
 }//panutilsetfld_f2l                                               //~va00I~
 //**************************************************************** //~va00I~

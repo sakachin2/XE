@@ -1,8 +1,8 @@
-//CID://+vas3R~:           update#= 19                             //+vas3R~
+//CID://+vas3R~:           update#= 20                             //~vas3R~
 //***********************************************************
 //* XTS    : set file/dir timestamp
 //***********************************************************
-//vas3:230630 ARM;closeall for arm subthread execution             //+vas3I~
+//vas3:230630 ARM;closeall for arm subthread execution             //~vas3I~
 //vas0:230323 sys/timeb.h is not found on ARM                      //~vas0I~
 //vaq0:201022 xts v1.7 ftime deprecated(ftime is obsoleted POSIX2008)//~vaq0I~
 //vaa2:160424 Lnx64 compiler warning(FDATE/FTIME)                  //~vaa2I~
@@ -167,7 +167,7 @@ int main(int parmc,char *parmp[])
 //*                                                                //~v1.0I~
     printf("%s:%s:=(%c)= %s -- ok = %d, err = %d (Dir= %d, Ronly= %d).\n",//~v1.0R~
 			Spgm,Sver,OSTYPE,Sfnm,Sfctr,reqctr-Sfctr,Serrdir,Serrro);//~v1.0R~
-	ARMXSUB_CLOSE(PGM);	//close for Arm subthread execution                                          //~v6B1I~//~vas2I~//+vas3I~
+	ARMXSUB_CLOSE(PGM);	//close for Arm subthread execution                                          //~v6B1I~//~vas2I~//~vas3I~
 	return 0;
 }//main
 //**********************************************************************
@@ -783,7 +783,7 @@ void help(void)
    uerrmsg("               ex) %cC\\nDT\\n  %cCD. %cC means %cCT", //~va3vR~
            "               例) %cC\\nDT\\n  %cCD。%cC のみは %cCT となる。",//~va3vR~
 					CMDFLAG_PREFIX,CMDFLAG_PREFIX,CMDFLAG_PREFIX,CMDFLAG_PREFIX);//~va3vI~
-   uerrmsg("    %cE[n]    = execute cmd-string, the display elapsed time. n:loop count.",//~va3vM~
+   uerrmsg("    %cE[n]    = execute cmd-string, then display elapsed time. n:loop count.",//+vas3R~
            "    %cE[n]    = cmd-string を実行し経過時間を\x95\\示。",//~va3vM~
 					CMDFLAG_PREFIX);                               //~va3vM~
    uerrmsg("    %c%c       = parameter end id,use for EOL clear",  //~v122R~

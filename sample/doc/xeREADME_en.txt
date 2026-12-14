@@ -1,6 +1,6 @@
-UTF8 encoding ||*CID:||+130ER~:                             update#=  865;||+130ER~
+UTF8 encoding ||*CID:||+130FR~:                             update#=  866;||+130FR~
 ######################################################################
-[English]    v1.30E   2026/08/05                                      ||~130DR~
+[English]    v1.30F   2026/12/13                                      ||+130FR~
 
 An easy-to-use editor for programmers who work on both mainframes (also useful for editing SPF files) and PCs.||~v130I~
 A hybrid of the host's SPF and the convenient key operations of a PC EDITOR.||~v130I~
@@ -776,22 +776,51 @@ How to execute.
         HCO [EOL]NOEOL]. Command line options is /Yh and /Nh(default).||~130DI~
         "EOL" cuts lines at the End-Of-Line(line feed code) rather than the screen width.||~130DI~
         It is for the case text contains RightToLeft formatting characters.||~130DI~
-######################################################################||+130ER~
-130E:2026/08/05                                                       ||+130ER~
-     1.BUGs                                                           ||+130ER~
-                                                                      ||+130ER~
-     2.Additional function.                                           ||+130ER~
-       -XBC/TC command                                                ||+130ER~
-         Support for time conversion of millisecond-precision timestamps.||+130ER~
-         e.g.) XBC 19f7bf51717/m; TC 40-60=m10-25                     ||+130ER~
-       -(Win) OneDrive Support                                        ||+130ER~
-     4.Tools                                                          ||+130ER~
-       -xdc                                                           ||+130ER~
-          Additional options                                          ||+130ER~
-            /u2 : Ignore timestamp differences of less than 2 seconds.||+130ER~
-            /uF : Compare timestamps for files only.                  ||+130ER~
-          (Bug) Differences in capitalization in the second byte of 2-byte Kanji characters||+130ER~
-                were not being recognized.                            ||+130ER~
-       -xfg                                                           ||+130ER~
-          (Bug) the handling of the x5c (\) character in search strings.||+130ER~
-          Apply the /F (include) and /X (exclude) options to all hierarchy levels.||+130ER~
+######################################################################||~130ER~
+130E:2026/08/05                                                       ||~130ER~
+     1.BUGs                                                           ||~130ER~
+                                                                      ||~130ER~
+     2.Additional function.                                           ||~130ER~
+       -XBC/TC command                                                ||~130ER~
+         Support for time conversion of millisecond-precision timestamps.||~130ER~
+         e.g.) XBC 19f7bf51717/m; TC 40-60=m10-25                     ||~130ER~
+       -(Win) OneDrive Support                                        ||~130ER~
+     4.Tools                                                          ||~130ER~
+       -xdc                                                           ||~130ER~
+          Additional options                                          ||~130ER~
+            /u2 : Ignore timestamp differences of less than 2 seconds.||~130ER~
+            /uF : Compare timestamps for files only.                  ||~130ER~
+          (Bug) Differences in capitalization in the second byte of 2-byte Kanji characters||~130ER~
+                were not being recognized.                            ||~130ER~
+       -xfg                                                           ||~130ER~
+          (Bug) the handling of the x5c (\) character in search strings.||~130ER~
+          Apply the /F (include) and /X (exclude) options to all hierarchy levels.||~130ER~
+######################################################################||+130FI~
+130F:2026/12/13                                                       ||+130FI~
+     1.BUGs                                                           ||+130FI~
+       -Submit cmd.                                                   ||+130FI~
+        Specifying "**" in a filename results in a permission error.  ||+130FI~
+                                                                      ||+130FI~
+     2.Additional function.                                           ||+130FI~
+       - URL encoding/decoding support.                               ||+130FI~
+       -FTP functionality removed.                                    ||+130FI~
+       - Supports filenames containing special characters such as spaces,||+130FI~
+         commas, backslashes (\), and double quotes (").              ||+130FI~
+       -On =A pannel, support for UTF-8 strings and Unicode in `\uxxxx` format||+130FI~
+        in the shortcut key settings.                                 ||+130FI~
+       - Added a file/directory copy feature between directories, triggered by "^" (send filename).||+130FI~
+                                                                      ||+130FI~
+     3.Miscellaneous.                                                 ||+130FI~
+       -Review of buffer overflows, etc.                              ||+130FI~
+       -When running on a Linux virtual console (Ctrl+Alt+Fx: tty1-tty6):||+130FI~
+        Since changing the key-to-string mappings requires root permissions,||+130FI~
+        do not modify them and use the default values instead.        ||+130FI~
+        Accordingly the use of Ctrl/Alt/Shift modifier keys will not work.||+130FI~
+                                                                      ||+130FI~
+     4.Tools                                                          ||+130FI~
+       -xfg                                                           ||+130FI~
+         .-f (file name selection) option was not working for directories.||+130FI~
+       -xfs                                                           ||+130FI~
+         .A checksum mismatch occurs at restore.                      ||+130FI~
+         .Support for %n (Windows) / $n (Linux) in subfile name specifications||+130FI~
+          (n:number of digits for the subfile sequence number).       ||+130FI~

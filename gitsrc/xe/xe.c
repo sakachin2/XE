@@ -1,7 +1,10 @@
-//*CID://+v7fzR~:                              update#=  949;      //~v7fzR~
+//*CID://+vbGfR~:                              update#=  957;      //~vbGfR~
 //*************************************************************
 //*XE.c*                                                           //~v641R~
 //*************************************************************
+//vbGf:241028 about vbzL, also print pid at term for xeerrmsg      //~vbGfI~
+//vbG8:261018 githubPatch#7:                                       //~vbG8R~
+//vbG0:260926 ARM:cwd recover always                               //~vbG0I~
 //v7fz:251205 (gxe) hcopy eol option for also gxe                  //~v7fzI~
 //v7fy:251205 (LNXCON) hcopy eol option for LNXCON                 //~v7fyI~
 //v7fx:251205 (Wxe)addtionally to WINCON, optionally chk EOL for also Wxe.//~v7fxI~
@@ -418,11 +421,19 @@ static  UCHAR *Sinifile=0;    //.ini use option                    //~v53UR~
 static  int Suerrmsgopt=0;                                         //~v53UR~
 static  int Sdebughelp=0;                                          //~v53rI~
 static char  Sallocexit=0;           //errexit when alloc err      //~v53UR~
+#ifdef ARM                                                         //~vbG0I~
+static UCHAR Srestorecdsw=1;         //restore previous CD setting //~vbG0I~
+#else                                                              //~vbG0I~
 static UCHAR Srestorecdsw=0;         //restore previous CD setting //~v53UR~
+#endif                                                             //~vbG0I~
 //static int Sheightparm=0;         //screen height parm           //~v47rR~
 static int Sscrparm[2]={0,0};         //screen height parm         //~v47rI~
 #ifdef FTPSUPP                                                     //~v53YI~
+  #ifdef XEUSEFTP                                                  //~vbG8I~
 	static int Sftpopt=0;                                          //~v53YI~
+  #else                                                            //~vbG8I~
+	static int Sftpopt=XEFTP_NOUSE;                                //~vbG8I~
+  #endif                                                           //~vbG8I~
 	static char  *Shostsfnm=0;                                     //~v54nI~
 #endif                                                             //~v53YI~
 #ifdef UNX                                                         //~v19jI~
@@ -2624,6 +2635,7 @@ void parmproc(int Pparmc,char *Pparmp[])
                     	uerrexit("Too long parameter",0);          //~vaj8I~
                     break;                                         //~vaj8I~
                 }                                                  //~vaj8I~
+  			#ifdef XEUSEFTP                                        //~vbG8I~
                 cptr+=2;                                           //~vaj8I~
                 switch (*cptr)                                     //~v53YR~
                 {                                                  //~v53YR~
@@ -2662,6 +2674,7 @@ void parmproc(int Pparmc,char *Pparmp[])
     	            	uerrexit("FTP optionerr(%s)",0,            //~v714I~
                               Pparmp[parmno]);                     //~v714I~
                 }                                                  //~v54xI~
+			#endif	//XEUSEFTP                                     //~vbG8I~
                 break;                                             //~v53YI~
 #endif                                                             //~v53YM~
             case 'G':    //ambig glyphchk                          //~vbzzI~
@@ -2787,6 +2800,9 @@ void parmproc(int Pparmc,char *Pparmp[])
 //    #endif                                                         //~v500I~//~vbzuR~
 //#endif                                                             //~v0jtI~//~vbzuR~
                         break;                                     //~v0jtI~
+                    case 'P':             //Yp                     //~vbGfI~
+						Gotheropt|=GOTHERO_UTF8_PATH_PARTIAL;	// 0x00000100    //display green not the path but utf8 char only//~vbGfI~
+                        break;                                     //~vbGfI~
                     case 'R':                                   //~5110I~
 //                    if (UCBITCHK(Gopt,GOPTRCTLENTER))	//doubled "r"//~v793R~
                       if (toupper(*(cptr+1))=='R')   //Nrr         //~v793I~
@@ -2909,6 +2925,9 @@ void parmproc(int Pparmc,char *Pparmp[])
 //    #endif                                                         //~v500I~//~vbzuR~
 //#endif                                                             //~v0jtI~//~vbzuR~
                         break;                                     //~v0jtI~
+                    case 'P':             //Np                     //~vbGfR~
+						Gotheropt&=(ULONG)(~GOTHERO_UTF8_PATH_PARTIAL);	// 0x00000100    //display green not the path but utf8 char only//~vbGfR~
+                        break;                                     //~vbGfI~
                     case 'R':                                   //~5110I~
                       if (toupper(*(cptr+1))=='R')   //Nrr         //~v793R~
                       {                                            //~v793I~
@@ -3215,9 +3234,9 @@ void titlemsg(void)
 #else                                                              //~vbdaI~
             Gverdate);                                          //~v031R~
 #endif                                                             //~vbdaI~
-#ifndef NOTRACE                                                    //~vbzLI~
+//#ifndef NOTRACE                                                    //~vbzLI~//~vbGfR~
     printf("end of pid:%ld\n",ugetpid());                          //~vbzLR~
-#endif                                                             //~vbzLI~
+//#endif                                                             //~vbzLI~//~vbGfR~
     return;
 }//titlemsg
 //**********************************************************************
@@ -3364,6 +3383,7 @@ void help(void)
     HELPMSG "                cfg=[no|filepath] : Temporally overide EBCDIC_CFG of ini file.\n",//~vbBeR~
             "                cfg=filepath : iniファイルのEBCDIC_cfgの一時的変更\n");//~vbBeR~
 #ifdef FTPSUPP                                                     //~v53YM~
+ #ifdef XEUSEFTP                                                   //~vbG8I~
   if (Sdebughelp)                                                  //~v54xI~
 //  HELPMSG "  %cFx[t][:hosts]:FTP option: x=0:no use FTP func, x=1:use FTP w/o log,\n",//~v54xI~//~vaj8R~
 //          "  %cFx[t][:hosts]:FTP option: x=0:FTP 不使用, x=1:FTP 使用(log無し),\n",//~v54xI~//~vaj8R~
@@ -3390,6 +3410,7 @@ void help(void)
     HELPMSG "               :Default is %cFTP1.(hosts=\"%s\", log=\"%s\").\n",//~vbBxI~
             "               :省略値は %cFTP1。(hosts=\"%s\", log=\"%s\")。\n",//~vbBxI~
 			CMDFLAG_PREFIX,FTPHOSTS,FTPLOG);                       //~v53YI~
+  #endif //XEUSEFTP                                                //~vbG8I~
 #endif                                                             //~v53YM~
 #ifdef WINCON                                                      //~vbzqI~
 //    HELPMSG "  %cF{[8-]fontname[:charset] | @font_param_filename}\n",//~vbzqR~//~vbzCR~
@@ -3648,8 +3669,8 @@ void help(void)
 			CMDFLAG_PREFIX);                                       //~vbq7I~
   }                                                                //~vbq7I~
 //#ifdef WINCON                                                      //~v7fuI~//~v7fzR~
-    HELPMSG "      x=h (%cNh):ScreenHardcopy: cut lines by EndOfLine.\n",//+v7fzR~
-            "      x=h (%cNh):画面ハードコピー：行は行長でカットする\n",//+v7fzR~
+    HELPMSG "      x=h (%cNh):ScreenHardcopy: cut lines by EndOfLine.\n",//~v7fzR~
+            "      x=h (%cNh):画面ハードコピー：行は行長でカットする\n",//~v7fzR~
 			CMDFLAG_PREFIX);                                       //~v7fuI~
 //#endif                                                             //~v7fuI~//~v7fzR~
 #ifdef LNX                                                         //~vad0I~
@@ -3741,6 +3762,11 @@ if (Sdebughelp)                                                    //~vbzuI~
     HELPMSG "      x=n (/Yn):No trace while mapinit.\n",           //~vbzKI~
             "      x=n (/Yn):mapinit中は UTRACE をスキップする\n");//~vbzKI~
 }                                                                  //~vbzuI~
+if (Sdebughelp)                                                    //~vbGfI~
+{                                                                  //~vbGfI~
+    HELPMSG "      x=p (/Np):show green utf8 char only in filename path.\n",//~vbGfI~
+            "      x=p (/Np):ファイル名中の緑色\x95\\示は UTF8 文字のみとする\n");//+vbGfR~
+}                                                                  //~vbGfI~
 //#endif                                                           //~v500I~//~vbt5R~
 //#endif                                                           //~vbzLR~
 //#ifdef UNX                                                       //~v790R~

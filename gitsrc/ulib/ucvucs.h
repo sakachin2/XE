@@ -1,8 +1,9 @@
-//*CID://+v7arR~:                             update#=  197;       //+v7arR~
+//*CID://+vbG1R~:                             update#=  202;       //~vbG1R~
 //**************************************************               //~v57cI~
 //* ucvucs.h                                                       //~v57cI~
 //**************************************************               //~v66DI~
-//v7ar:240315 (BUG)v7a8 should not to use UTF option               //+v7arI~
+//vbG1:261009 support url encoding/decording                       //~vbG1I~
+//v7ar:240315 (BUG)v7a8 should not to use UTF option               //~v7arI~
 //v7a9:240226 UTF_GETUTF8STR(Pucs,Pwku8,Plen) --> U2FCHAR(Pucs)    //~v7a9I~
 //v6uY:140613 (LNX)f2u accept always UCS4 like as W32              //~v6uYI~
 //v6uF:140529 (W32)UCVUCS_UCS4:if v6uE output is 4byte ucs,so specify only when 4byte ucs is required,else output surrogate pair for UCS4//~v6uFI~
@@ -59,7 +60,7 @@
 #define UCVUCS_CP943C   0x2000 //sjis -->ucs by ibm cp943c         //~v57kR~
 #define UCVUCS_CPMS932  0x4000 //sjis -->ucs by ms932              //~v57kR~
 #define UCVUCS_NEC      0x8000 //sjis<-- ucs to NEC select SJIS range//~v57kR~
-#define UCVUCS_STRZU8   0x8000 //strz for to utf8                  //+v7arI~
+#define UCVUCS_STRZU8   0x8000 //strz for to utf8                  //~v7arI~
 #define UCVUCS_ESCUCS 0x010000 //input is \uxxxx unicode fmt       //~v5b3R~
 #define UCVUCS_LATIN  0x020000 //ucs->sjis;keep ucs<=0xff          //~v5icI~
 //#ifdef UTF8SUPP                                                  //~v5mmR~
@@ -176,3 +177,8 @@ ULONG ucvgetucss(ULONG Popt,UCHAR *Pucs);                          //~v57kR~
 //*****************************************************************//~v7a9I~
 #define  UCV_U2F1(Pucs) ucvucs_u2f1((UWUCS)Pucs)                   //~v7a9R~
 char *ucvucs_u2f1(UWUCS Ppucs);                                    //~v7a9R~
+//*****************************************************************//~vbG1I~
+int ucvssUrlDecode(ULONG Popt,UCHAR *Pibuff,int Pibufflen,UCHAR *Pobuff,int Pobufflen,//~vbG1I~
+				int *Ppoutlen,int *Pperrctr);                      //~vbG1I~
+int ucvssUrlEncode(ULONG Popt,UCHAR *Pibuff,int Pibufflen,UCHAR *Pobuff,int Pobufflen,//~vbG1I~
+				int *Ppoutlen,int *Ppcvctr);                       //~vbG1R~

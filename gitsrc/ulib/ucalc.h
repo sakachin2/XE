@@ -1,6 +1,7 @@
-//*CID://+vbDuR~:                             update#=   66;       //+vbDuR~
+//*CID://+vbF2R~:                             update#=   69;       //~vbF2R~
 //*******************************************************
-//vbDu:250805 tc calc support long long by hex notation            //+vbDuI~
+//vbF2:260720 support android currentTimeMills(unit miliseconds) by /M//~vbF2I~
+//vbDu:250805 tc calc support long long by hex notation            //~vbDuI~
 //v6K6:170320 (BUG)calc_time, hh>0x7fff was cut                    //~v6K6I~
 //v6K5:170320 output days when hour>24                             //~v6K5I~
 //v6hh:120623 Compile on VC10x64 (__LP64 is not defined but _M_X64 and _M_AMD64 and long is 4 byte).  defines ULPTR(unsigned long long)//~v6hhI~
@@ -23,8 +24,10 @@
 //v314 000513:ucalc from xecalc for XBC cmd.                       //~v314I~
 //v155:000318 numeric calc func(NEW)
 //*******************************************************
-#define DWORDID_SPLIT ".."                                         //+vbDuM~
-#define DATATYPE_DWORD  'W'                                        //+vbDuM~
+#define DWORDID_SPLIT ".."                                         //~vbDuM~
+#define DATATYPE_DWORD  'W'                                        //~vbDuM~
+#define DATATYPE_MILISEC  'M'                                      //~vbF2R~
+#define DATATYPE_SEC  'L'                                          //~vbF2I~
 #define  MAX_POINT_NUM   9
 #define  ULMINUS        0xffffffff                                 //~v5drR~
 #define  ULMINUSBIT     0x80000000                                 //~v5drR~

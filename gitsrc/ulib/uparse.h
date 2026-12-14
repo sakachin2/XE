@@ -1,8 +1,17 @@
-//CID://+v6H2R~:                                                   //+v6H2R~
+//CID://+vbGJR~:                                                   //~v7j4R~//+vbGJR~
 //*******************************************************
 //*uparse.h                                                        //~v098R~
 //*******************************************************
-//v6H2:170103 (BUG)uparsefname cut last 1 byte for len=259(_MAX_MATH-1)//+v6H2I~
+//vbGJ:261204 (Bug)"&"(spawn) dlcmd/dcmd faile if \-->\\ by parsein//+vbGJI~
+//            if space embeding ok even with enclosing char("a , b"). but not space is included("a,b.bat") fail, even "a,b.exe" is OK.//+vbGJI~
+//            so skip escaping and enclose by the condition of space containing.//+vbGJI~
+//v7j4:261129 new UPARSE_ENCLOSE_CHAR win/lnx                      //~v7j4I~
+//            Win by test ^ = ; , and space                        //~v7j4R~
+//            Lnx by test * ? # ~  & ; | < > ( ) ` \ ' " and space //~v7j4I~
+//v7iz:261124 parsein;no embedding " is required for " if other delm " ","," is not contained//~v7izI~
+//vbGk:261110 =1/=2 panel; filename contins " cause err for edit   //~vbGkI~
+//v7iw:261108 senddnd file for filename contains \" like as e "abc\"efg". Use new filename enclosing logic.//~v7iwI~
+//v6H2:170103 (BUG)uparsefname cut last 1 byte for len=259(_MAX_MATH-1)//~v6H2I~
 //v5j4:060913 uparse no single quotation(') option(process double quote(") only)//~v5j4I~
 //v5iz:060910 (BUG)contdelm option is not functional(change #define name to conform currentry not used)//~v5izI~
 //v5h5:060224 (BUG)grep:when space containing dir for *\ or ^*\,it should not enclose wildcard by unix shell standard.//~v5h5I~
@@ -37,6 +46,14 @@
 //            add ustrnrchr2=(ustrrchr2 with length)               //~v017I~
 //960324:uparse2:with delm/qaute return function                //~6324I~
 //*******************************************************       //~6324I~
+//#define UPARSE_ENCLOSE_CHAR " ,;\"" //filename should be enclosed  //~vbGkI~//~v7izR~
+//#define UPARSE_ENCLOSE_CHAR " ,;" //filename should be enclosed    //~v7izI~//~v7j4R~
+#ifdef LNX                                                         //~v7j4I~
+	#define UPARSE_ENCLOSE_CHAR  " *?#~&;|<>()`\\\'\""  //enclose as "-->\",  \-->\\, `-->\`//~v7j4I~
+#else                                                              //~v7j4I~
+	#define UPARSE_ENCLOSE_CHAR  " ^=;,\""      //'"'  is err char, so enclose as \"//~v7j4I~
+#endif                                                             //~v7j4I~
+#define CHDQ                '\"'                                   //~vbGkR~
 #define UPARSERC(pin,pout,pno,popt,pdelm)  \
 		{                                            \
         	int rc_uparse;                                  \
@@ -59,10 +76,15 @@ typedef struct _UPODELMTBL		//parse out delimeter table     //~6324R~
 typedef UPODELMTBL *PUPODELMTBL;                                //~6324I~
 #define UPODELMTBLSZ (sizeof(UPODELMTBL))                       //~6324I~
                                                                 //~6324I~
+#define UPQENC1  0x1e       //enclosing start for contains '\"' and  ' ' and  ','//~v7iwI~
+#define UPQENC2  0x1f       //enclosing end                        //~v7iwI~
                                                                 //~6324I~
 //******************************************************           //~v080I~
 int uparsein(char *Pin,char *Pout,int Poutlen,char *Pdelmtbl,char Pquate);//~v080I~
-                                                                   //~v080I~
+//******************************************************           //~v7iwI~
+#define UPQO_KEEPDQ   0x01   //keep enclosing " of both side       //~v7iwI~
+#define UPQO_ADDDQ    0x02   //add enclosing " to both side        //~v7iwI~
+int uparseinQ(int Popt,char *Pin,char *Pout,int Pbuffsz,char *Pdelmtbl/*may be null*/);//~v7iwR~
 //******************************************************           //~v5h5I~
 int uparseindir(int Popt,char *Pin,char *Pout,int Poutlen);        //~v5h5R~
                                                                    //~v5h5I~
@@ -94,8 +116,8 @@ int uparse(UCHAR *Pin,UCHAR *Pout,int *Ppwordno,int Popt,UCHAR *Pdelmtbl);//~543
 #define UPARSENOSQUOTE   	UPARSE2NOSQUOTE                        //~v5j4I~
 
 //*******************************************************          //~v117I~
-//int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int *Poutlen);//+v6H2R~
-int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int Pbuffsz,int *Poutlen);//+v6H2I~
+//int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int *Poutlen);//~v6H2R~
+int uparsefname(int Popt,char *Pifname,char *Pofname,int *Pdelmpos,int Pbuffsz,int *Poutlen);//~v6H2I~
                                                                    //~v127I~
 //*******************************************************          //~v127I~
 int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v127I~
@@ -103,6 +125,7 @@ int uparsecmd(int Popt,char *Pcmd,int *Popdno,char **Ppout,char ***Ppopdv,//~v12
 #define UPCMD_DROPQ      0                                         //~v127I~
 #define UPCMD_ASIS       1                                         //~v127R~
 #define UPCMD_GETENDOFFS 2  //get terminater offset                //~v5ezI~
+#define UPCMD_DROPESCAPE 0x10                                      //+vbGJI~
 #define UPCMD_TERMCHMASK 0xff00  //terminater char mask            //~v5ezI~
 //******************************************************           //~v130I~
 int uparsecmdin(char *Pin,char *Pout,int Poutarealen,int *Poutlen);//~v130I~

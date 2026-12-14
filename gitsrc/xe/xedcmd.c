@@ -1,9 +1,9 @@
-//*CID://+vbz2R~:                             update#=  393;       //+vbz2R~
+//*CID://+vbz2R~:                             update#=  394;       //~vbz2R~
 //*************************************************************
 //*xedcmd.c                                                     //~v041R~
 //* drive,cd,xdelete,rmdir,mkdir,rename,attrib,xcopy,xmove      //~v05oR~
 //*************************************************************
-//vbz2:230827 del cmd issue warning "it may be remain dir entry" whel delctr=0//+vbz2I~
+//vbz2:230827 del cmd issue warning "it may be remain dir entry" whel delctr=0//~vbz2I~
 //vbz1:230817 ARM:correct errmsg for attrib.(DOS is out of consern)//~vbz1I~
 //vbyg:230508 correct errmsg;distinguish for dlcmd and dcmd        //~vbygI~
 //vbyf:230502 (ARM) "//" option required to delete sortpath root(such as //Axe)//~vbyfI~
@@ -1344,13 +1344,13 @@ int dcmdxdelete(PUCLIENTWE Ppcw,UCHAR *Pfullpath,UINT Pattrmask,//~v05RR~
         if (Pxddid & DCMDXDDIDXDD)                              //~v060R~
             rc=uxddsub(Pfullpath,Pxdelopt,UXDDNOCONF,Pfullpath);//~v05QR~
         else                                                    //~v05QI~
-        {                                                          //+vbz2I~
+        {                                                          //~vbz2I~
             rc=uxdelete(Pfullpath,Pattrmask,Pxdelopt,&total,&ronly,&deleted);//~v05QR~
-            if (rc && !deleted)                                    //+vbz2I~
-            	if (!(Pattrmask & FILE_DIRECTORY))                 //+vbz2I~
-    				uerrmsgcat("; addtional option is required to delete Directory.",//+vbz2I~
-            					"; ディレクトリーを削除するには追加のオプション指定が必要です");//+vbz2I~
-        }                                                          //+vbz2I~
+            if (rc && !deleted)                                    //~vbz2I~
+            	if (!(Pattrmask & FILE_DIRECTORY))                 //~vbz2I~
+    				uerrmsgcat("; addtional option is required to delete Directory.",//~vbz2I~
+            					"; ディレクトリーを削除するには追加のオプション指定が必要です");//~vbz2I~
+        }                                                          //~vbz2I~
         if (rc)                                                 //~v05QI~
             return 4;                                           //~v05QR~
         rc=1;   //id of deleted(not undo)                       //~v05QI~
@@ -1767,6 +1767,7 @@ int dcmd_xcopy(PUCLIENTWE Ppcw)                                 //~v041I~
     if (!(pc=Ppcw->UCWparm))                                    //~v041I~
 //      return errmissing();                                       //~v13eR~
         return dcmdhelpcopy();                                     //~v13eR~
+    UTRACER("UCWparm=%s",pc);                                      //+vbz2I~
     UPARSERC(pc,pc,&opdno,0,",");   //parse out string(accept cr/lf)//~v041R~
     if (Sappendsw)                                                 //~v0iaI~
         opt|=DCPY_APPEND;                                          //~v0iaI~

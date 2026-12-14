@@ -1,11 +1,13 @@
-//CID://+v7fzR~:       update#= 504                                //~v7fzR~
+//CID://+v7h3R~:       update#= 510                                //+v7h3R~
 //*************************************************************
+//v7h5:260430 Axe:merge AXE:uvio2.c (including vc81)               //~v7h5I~
 //v7fz:251205 (gxe) hcopy eol option for also gxe                  //~v7fzI~
 //v7fc:251109 (WINCON)for v7f9(facename of english and japanese),chk by enumfont//~v7fcI~
 //v7fb:251109 (WINCON)warning /Ffontname is not supported on conhost//~v7fbI~
 //v7fa:251108 settings.json:name is not font alias but application name("コマンドプロンプト"), del v7f9//~v7faI~
 //v7f9:251107 createFont failed by compareing fontname and facename("MS Gothic" and japanese "MS ゴシック")//~v7f9I~
 //vbE7:250923 (LNX)add gliph chk option "w"(/G{Y|N|W}[0|1|2|y|w] to use wcwidth() and default is /GWw.//~vbE7I~
+//vc81 2025/03/17 ndk compile err(update by ulib/xe):vbz5:240120 try vbz3 to XXE(apichk by char extent)//~v7h5I~
 //v7d0:240801 errmsg by printf missing EOL                         //~v7d0I~
 //v7ca:240628 (gxe) hardcopy support                               //~v7caI~
 //v7c9:240628 (W32) print fontname selected at termination         //~v7c9I~
@@ -135,7 +137,9 @@
 int showFontWarning(int Popt/*1:fprintf,0:uerrmsg*/,char *Pmsg,int Pparm);//~v7bhM~
 #ifdef LNX                                                         //~v7agR~
 #ifdef LNXCON                                                      //~v7agI~
+#ifndef ARM                                                        //~v7h5I~
 	#include <gtk/gtk.h>                                           //~v7agI~
+#endif                                                             //~v7h5I~
 	static char SconsoleFont[LF_FACESIZE]; //                      //~v7agI~
 int getLinuxConsoleFont(int Popt,char *Ppfontface,int Pbuffsz);    //~v7anM~
 #define GLCFO_MSG 0x01                                             //~v7anM~
@@ -1768,6 +1772,7 @@ void setConsoleFont(char *Pfontface)                               //~v7a7I~//~v
 //#endif   //ndef WXE                                                //~v7a7I~//~v7agR~
 //#endif   //W32                                                          //~v156I~//~v7a7R~//~v7agR~
 #ifdef LNXCON                                                      //~v7agI~
+#ifndef ARM                                                        //~v7h5I~
 //********************************************************************///~v7agI~
 int getPangoSize(PangoLayout *Pplayout,int Pucs,int *Pww,int *Phh)                     //~4305I~//~v7agR~
 {                                                                  //~4305I~//~v7agI~
@@ -1999,6 +2004,7 @@ static	PangoLayout *Splayout;                                          //~4305R~
     }                                                              //~v7agI~
     return rc;                                                     //~v7agI~
 }//uvioGetCursorWidth                                              //~v7agI~
+#endif //ARM                                                       //~v7h5I~
 #ifdef AAA                                                         //~v7c0I~
 //********************************************************         //~v7anI~
 int getLinuxConsoleFont(int Popt,char *Ppfontface,int Pbuffsz)     //~v7anI~
@@ -2572,9 +2578,15 @@ int showFontWarning(int Popt/*1:fprintf,0:uerrmsg*/,char *Pmsg,int Pparm)//~v7bh
 //int uvioGetCellDataXXE(int Popt,int Prow,int PcmaxCol,int PsplitHpos,int PsplitVpos,UCHAR *Ppdddata,UCHAR *Ppdddbcs)//~v7caR~//~v7fzR~
 int uvioGetCellDataXXE(int Popt,int Prow,int PcmaxCol,int PsplitHpos,int PsplitVpos,UCHAR *Ppdddata,UCHAR *Ppdddbcs,int *Ppddlen)//~v7fzI~
 {                                                                  //~v7caM~
+#ifndef ARM                                                        //+v7h3R~
     int lenL,lenR,rc2;                                             //~v7caR~
     int ddlen,ddlenR;                                              //~v7fzI~
+#endif                                                             //+v7h3R~
 //************************                                         //~v7caM~
+#ifdef ARM                                                         //~v7h5I~
+    UTRACEP("%s:ARM rc=-1\n",UTT);                                 //~v7h5I~
+    return -1;                                                     //~v7h5I~
+#else                                                              //~v7h5I~
 	UTRACEP("%s:opt=%04x,row=%d,PcmaxCol=%d,splitVpos=%d,splitHpos=%d\n",UTT,Popt,Prow,PcmaxCol,PsplitVpos,PsplitHpos);//~v7caR~
     if (PsplitVpos)                                                //~v7caR~
     {                                                              //~v7caR~
@@ -2598,9 +2610,10 @@ int uvioGetCellDataXXE(int Popt,int Prow,int PcmaxCol,int PsplitHpos,int PsplitV
         UTRACEP("%s:end of row\n",UTT);                            //~v7caI~
         return -1;                                                 //~v7caI~
     }                                                              //~v7caI~
-    *Ppddlen=ddlen;                                                //+v7fzR~
+    *Ppddlen=ddlen;                                                //~v7fzR~
     UTRACEP("%s:ddlen=%d\n",UTT,ddlen);                            //~v7fzR~
     return 0;                                                      //~v7caM~
+#endif //ARM                                                       //~v7h5I~
 }//uvioGetCellDataXXE                                              //~v7caM~
 #endif //XXE                                                       //~v7caR~
 #ifdef WINCON                                                      //~v7fcI~
@@ -2655,3 +2668,11 @@ int confirmEnumFont(wchar_t *PselectedFacenameW/*HDC:textFace*/,wchar_t*Pconsole
     return 1;                                                      //~v7fcI~
 }                                                                  //~v7fcI~
 #endif //WINCON                                                    //~v7fcI~
+//*************************************************************************//~v7h5I~
+#ifdef ARM                                                         //~v7h5I~
+int uvioGetCursorWidth(int Popt,ULONG Pucs)                        //~v7h5I~
+{                                                                  //~v7h5I~
+	UTRACEP("%s:return -1 ARM\n",UTT);                             //~v7h5I~
+    return -1;                                                     //~v7h5I~
+}                                                                  //~v7h5I~
+#endif                                                             //~v7h5I~

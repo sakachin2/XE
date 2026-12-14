@@ -1,8 +1,11 @@
-//*CID://+vbE3R~:                             update#=  919;       //~vbE3R~
+//*CID://+vbGuR~:                             update#=  940;       //~vbGuR~
 //*************************************************************
 //*xedir.c                                                         //~vbv5R~
 //* draw
 //*************************************************************
+//vbGu:261118 utf8 filename;optionally show green the path or utf8 char only//~vbGuI~
+//vbGt:261118 on dir list, try to display partial utf8 code attr(green)//~vbGtI~
+//vbF1:260430 coding miss                                          //~vbF1I~
 //vbE3:250919 (LNX)when username display mode,display filesystem name on date/time fld//~vbE3I~
 //vbE2:250918 (LNX)dirlist, display free rate for mount point      //~vbE2I~
 //vbE1:250917 dirlist, display large fileszie by unit:M            //~vbE1I~
@@ -1878,7 +1881,8 @@ void dirddsetup(PUCLIENTWE Ppcw,PULINEH Pplh,PUPANELL Pppl)        //~v07eR~
                     *(pddexpand->UDDsize+12)=0;                    //~vbv5R~
 //                  *(pdd->UDDsize+12)='K';                        //~v59TR~
                     *(pddexpand->UDDsize+12)='K';                  //~v59TI~
-                    if (*pddexpand->UDDsize!=' ');                 //~vbE1I~
+//                  if (*pddexpand->UDDsize!=' ');                 //~vbF1R~
+                    if (*pddexpand->UDDsize!=' ')                  //~vbF1I~
                   	{                                              //~vbE1I~
                     	long mega=disktotsz[2]/1024;               //~vbE1I~
                     	disktotsz[2]=mega;                         //~vbE1I~
@@ -2351,6 +2355,18 @@ void dirlineattr(PUCLIENTWE Ppcw,PULINEH Pplh,PUSCRD Ppsd)
 //             else                                                  //~vavaR~//~vavgR~
 //#endif                                                             //~vavaR~//~vavgR~
              {                                                     //~vavaR~
+                UTRACEP("%s:*(pc-1)=%c,*pc=%02x,*(pdddbcs-1)=%02x\n",UTT,*(pc-1),*pc,(pdddbcs0?*(pdddbcs-1):0));//~vbGtR~
+                UTRACEP("%s:fg=%02x,bg=%02x,Scolor_client_r=%02x\n",UTT,fg,bg,Scolor_client_r);//~vbGtR~
+//#ifndef DDD                                                      //~vbGuR~
+//			 if (UTF8ISASCII(*(pc-1)))                             //~vbF1R~
+//  		 if (pdddbcs0 && !*(pdddbcs-1))                        //~vbGuR~
+			 if (IS_PARTIAL_U8()                                   //~vbGuR~
+    		 &&  (pdddbcs0 && !*(pdddbcs-1)))                      //~vbGuR~
+             {                                                     //~vbGtR~
+            UTRACEP("%s:*pc=%02x\n",UTT,*pc);                      //~vbGtR~
+             }                                                     //~vbGtR~
+             else                                                  //~vbGtR~
+//#endif                                                           //+vbGuR~
 #ifdef UTF8SUPPH //difference                                      //~va00I~
               if (*pc==Scolor_client_r)		//reverse color        //~va00I~
 //  	        *pc=(*pc & 0x0f)|bg;                //normal color //~v918I~//~va00I~//~vb2pR~
@@ -2360,6 +2376,7 @@ void dirlineattr(PUCLIENTWE Ppcw,PULINEH Pplh,PUSCRD Ppsd)
 //  	        *pc=(*pc & 0xf0)|fg;                //normal color //~v918I~//~va00I~//~vb2pR~
     	        *pc=(UCHAR)((*pc & 0xf0)|fg);                //normal color//~vb2pI~
              }                                                     //~vavaR~
+            UTRACEP("%s:*pc=%02x\n",UTT,*pc);                      //~vbGtR~
             }                                                          //~v90dI~//~va00I~
             UTRACED("dirlineattr cell",Ppsd->USDcell+(UDHLINENOSZ+offs)*2,fnmlimit*2);//~vau1I~
         }                                                              //~v90dI~//~va00I~
@@ -4486,7 +4503,7 @@ void editMountPointRoot(PUDIRLH Ppdh,PUDIRLD Ppddexpand)           //~vbE3I~
 	    return;                                                    //~vbE3I~
   	char *fsname=pufsinfo->filesystem;                             //~vbE3I~
   	char *fsname_s;                                                //~vbE3I~
-//  fsname="/dev/nvme0n1pabc"; //test                              //+vbE3R~
+//  fsname="/dev/nvme0n1pabc"; //test                              //~vbE3R~
     int fsname_l=(int)strlen(fsname);                              //~vbE3I~
     int dddatetime_l=PTRDIFF(Ppddexpand->UDDsize,Ppddexpand->UDDdate);//~vbE3I~
     if (fsname_l>dddatetime_l)                                     //~vbE3I~

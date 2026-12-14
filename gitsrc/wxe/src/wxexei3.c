@@ -1,9 +1,9 @@
-//*CID://+v7fxR~:                               update#=  599;     //+v7fxR~
+//*CID://+v7fxR~:                               update#=  600;     //~v7fxR~
 //*********************************************************************//~v55cI~
 //* wxe interface definition-3                                     //~v55cI~
 //* rctl; menu enability;openwith;at cmd                           //~v55WR~
 //*********************************************************************//~v55cI~
-//v7fx:251205 (Wxe)addtionally to WINCON, optionally chk EOL for also Wxe.//+v7fxI~
+//v7fx:251205 (Wxe)addtionally to WINCON, optionally chk EOL for also Wxe.//~v7fxI~
 //vbEd:251107 (WXE)hcopy by saving TextOutW to buffer              //~vbEdI~
 //vbAn:240627 for performance bypass glyphchk when help            //~vbAnI~
 //vbzM:240408 (WXE) support hardcopy function                      //~vbzMI~
@@ -978,11 +978,13 @@ int  wxe_dndutil(int Popt,char *Pfnm,int Prow)                     //~v76gR~
 	int rc,funcid;                                                 //~v76jR~
     char cmdp[_MAX_PATH+8];                                        //~v76gI~
 //***********************                                          //~v76gI~
+	UTRACER("row=%d,fnm=%s",Prow,Pfnm);                            //+v7fxI~
 	sprintf(cmdp,"%d \"%s\"",Prow,Pfnm);                           //~v76gR~
     if (Popt & DROPFILE_REP)    //by paste rep mode                //~v76jI~
     	funcid=FUNCID_SENDREP;                                     //~v76jI~
     else                                                           //~v76jI~
     	funcid=FUNCID_SENDINS;                                     //~v76jI~
+	UTRACER("cmdp=%s",cmdp);                                       //+v7fxI~
 	rc=wxe_funccall(funcid,cmdp);                                  //~v76jR~
     return rc;                                                     //~v76gI~
 }//wxe_dndutil                                                     //~v76gI~
@@ -1180,11 +1182,11 @@ int wxe_u2altch(int Popt,int Prow,int Pcol,UCHAR *Ppdata,UCHAR *Ppdbcs,int Plen,
 }                                                                  //~vbzMI~
 #else                                                              //~vbEdI~
 //*****************************************************************//~vbEdI~
-//void wxe_getucsHC(int Popt,int Prow,int Pmaxcol,UWCH **Ppucs,int *Ppucsctr)//+v7fxR~
-void wxe_getucsHC(int Popt,int Prow,int Pmaxcol,int PsplitVpos,UWCH **Ppucs,int *Ppucsctr)//+v7fxI~
+//void wxe_getucsHC(int Popt,int Prow,int Pmaxcol,UWCH **Ppucs,int *Ppucsctr)//~v7fxR~
+void wxe_getucsHC(int Popt,int Prow,int Pmaxcol,int PsplitVpos,UWCH **Ppucs,int *Ppucsctr)//~v7fxI~
 {                                                                  //~vbEdI~
-	UTRACEP("%s:opt=0x%02x,row=%d.maxcol=%d,vpos=%d\n",UTT,Popt,Prow,Pmaxcol,PsplitVpos);//+v7fxR~
-//  csubGetUcsHC(Popt,Prow,Pmaxcol,Ppucs,Ppucsctr);                //+v7fxR~
-    csubGetUcsHC(Popt,Prow,Pmaxcol,PsplitVpos,Ppucs,Ppucsctr);     //+v7fxI~
+	UTRACEP("%s:opt=0x%02x,row=%d.maxcol=%d,vpos=%d\n",UTT,Popt,Prow,Pmaxcol,PsplitVpos);//~v7fxR~
+//  csubGetUcsHC(Popt,Prow,Pmaxcol,Ppucs,Ppucsctr);                //~v7fxR~
+    csubGetUcsHC(Popt,Prow,Pmaxcol,PsplitVpos,Ppucs,Ppucsctr);     //~v7fxI~
 }                                                                  //~vbEdI~
 #endif                                                             //~vbEdI~

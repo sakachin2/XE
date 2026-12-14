@@ -1,7 +1,8 @@
-//*CID://+vbByR:                              update#=  685;       //~vbByR
+//*CID://+vbG4R:                              update#=  695;       //~vbG4R
 //************************************************************* //~5102I~
 //* xesub.c                                                      //~5102R~
 //************************************************************* //~5102I~
+//vbG4:261013 githubPatch#2:                                       //~vbG4I
 //vbBy:241129 Windows:for EOFid(0x1a) dir size or line-ctr         //~vbByI
 //vbzt:240302 (BUG)crush by UTRACE parm err                        //~vbztI
 //vbya:230420 (ARM)open doc optionally. limit to load/save now.    //~vbyaI
@@ -767,7 +768,7 @@ int subgetfilelc(int Popt,UCHAR *Ppfnm,ULONG *Pplinecnt)           //~v10rI~
     pul=(ULONG*)(void*)(Gfilebuff+MAXLINEDATA-sizeof(ULONG)-1);                  //~v10rR~//~vazeI
     *pul=chkval;                                                   //~v10rR~
 //  while (fgets(Gfilebuff,MAXLINEDATA,fh))                        //~v10rI~//~vbByR
-    while (ufgetline(0,fh,Gfilebuff,MAXLINEDATA-sizeof(ULONG)-1,0/*Ppreadlen*/,0/*Ppeolid*/)==0)                        //~v10rI~//+vbByR
+    while (ufgetline(0,fh,Gfilebuff,MAXLINEDATA-sizeof(ULONG)-1,0/*Ppreadlen*/,0/*Ppeolid*/)==0)                        //~v10rI~//~vbByR
     {                                                              //~v10rI~
         if (*pul==chkval)   //not overrided,crlf may detected      //~v10rR~
             lc++;                                                  //~v10rM~
@@ -806,6 +807,7 @@ int filefullpatha(int Popt,PUCLIENTWE Ppcw,char* Pfnm,char *Plocalfnm,char *Pfpa
 	char fpathlocal[_MAX_PATH];                                    //~v76pI~
 #endif                                                             //~v76pI~
 //***************************                                      //~v76pI~
+    UTRACER("opt=%02x,pfnm=%s",Popt,Pfnm);                         //+vbG4I
     if (Popt & FFPA_WILDPATH)                                      //~v76pI~
 		opt|=XESUB_GBLOPT_WILDPATH;                                //~v76pI~
     if (Popt & FFPA_WILDMEMB)                                      //~v76pI~
@@ -819,6 +821,7 @@ int filefullpatha(int Popt,PUCLIENTWE Ppcw,char* Pfnm,char *Plocalfnm,char *Pfpa
         *(fpathwk2+len)=0;                                         //~v76pI~
         pfnm=fpathwk2;                                             //~v76pI~
     }                                                              //~v76pI~
+    UTRACER("pfnm=%s",pfnm);                                       //+vbG4I
 	Gsubgblopt|=opt;                                               //~v76pI~
     if (Ppcw)	//*\,**\ is resolvable                             //~v76pI~
 		pc=dcmdfullpath(Ppcw,fpathwk,pfnm);	    //call filefullpath2 after "*" process//~v76pR~
@@ -1159,7 +1162,8 @@ int filefullpath2ndedit(char *Pfullpath,PUFILEH Ppfh,char *Pmodifier)//~v60yI~
     	if (!*modf)	//"*2\" fmt                                    //~v60yI~
     		return 0;	//no concatination required                //~v60yI~
         pathlen=(int)strlen(Pfullpath);	//path len                 //~v60yI~
-		strcat(Pfullpath,modf);	//concat after "\"                 //~v60yR~
+//		strcat(Pfullpath,modf);	//concat after "\"                 //~v60yR~//~vbG4R
+  		Ustrncat(Pfullpath,modf,_MAX_PATH);	//concat after "\"                 //~v60yR~//~vbG4R
     }                                                              //~v60yI~
     else                                                           //~v60yI~
     {                                                              //~v60yI~
@@ -2079,6 +2083,8 @@ int setflddatadd(int Popt,PUCLIENTWE Ppcw,int Prow,int Pfldno,UCHAR *Pdata,UCHAR
     ddlen=min(len-1,Plen);                                         //~va5tR~
     memcpy(pc,Pdata,(UINT)ddlen);                                  //~va5tI~
     memcpy(pcd,Pdbcs,(UINT)ddlen);                                 //~va5tI~
+    UTRACED("pc",pc,ddlen);                                        //~vbG4I
+    UTRACED("pcd",pcd,ddlen);                                      //~vbG4I
     reslen=len-ddlen;                                              //~va5tI~
     memset(pc+ddlen,0,(UINT)reslen);                               //~va5tR~
     memset(pcd+ddlen,0,(UINT)reslen);                              //~va5tR~
@@ -3423,7 +3429,7 @@ int setflddatadbcscmd_byutf8(int Popt,PUCLIENTWE Ppcw,int Ppos,UCHAR *Pdata,UCHA
 	int rc,/*rc2,*/fldoffs,opt,inplen,/*utf8len,*/srcutf8len,buffsz;       //~va00R~//~vaa7R~
     int offsu8,ddstrlen,u8pos,paddlen;                             //~vaarI~
 //************************                                         //~va0gI~
-    UTRACEP("setflddatadbcscmd_byutf8 opt=%x\n",Popt);             //~vauDR
+    UTRACEP("%s:opt=%x\n",UTT,Popt);                               //~vbG4R
     UTRACED("setflddatadbcscmd_byutf8 data",Pdata,Plen);           //~vauDI
     UTRACED("setflddatadbcscmd_byutf8 dbcs",Pdbcs,Plen);           //~vauDI
     ppc=Ppcw->UCWppc;                                              //~va0gI~
@@ -3466,6 +3472,7 @@ UTRACEP("cmdlinepos2offs pos=%d-->%d\n",Ppos,u8pos);               //~vaarR~
   if (Popt & SFDDCUO_SETCT) //Gcmdbuffct was setup                 //~va1rI~
   {                                                                //~va1rI~
     UTRACED("setflddatadbcscmd_byutf8 SETCT Gcmdbufflc",Gcmdbufflc,Gcmdbufflclen);//~vawGI
+    UTRACED("setflddatadbcscmd_byutf8 SETCT Gcmdbuffct",Gcmdbuffct,Gcmdbufflclen);//~vbG4I
   	UmemcpyZ(pdata,Gcmdbufflc,(UINT)Gcmdbufflclen);                //~va1rR~
   	UmemcpyZ(pu8,Pdata,(UINT)inplen);                              //~va1rR~
   	memcpy(pct,Gcmdbuffct,(UINT)Gcmdbufflclen);                    //~va1rI~

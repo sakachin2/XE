@@ -1,9 +1,14 @@
-//*CID://+v7fvR~:                             update#=  925;       //+v7fvR~
+//*CID://+v7j1R~:                             update#=  951;       //+v7j1R~
 //*********************************************************************//~7712I~
 //utf22.c                                                           //~7716R~//~vbz3R~
 //* utf8 data manipulation:process using chof                      //~7712I~
 //*********************************************************************//~7712I~
-//v7fv:251204 Wxe: split combiningchar is not combinable. 1080(char)-1082(comb)-1067(SCM) whe csr is on 1080, 1082-1067 was shown yellow//+v7fvI~
+//v7j1:261128 at getSingleWidth, gtk warning by GPview is not yet setup. bypass from wcinit and depend to utfucsmapinitXXE.//+v7j1I~
+//v7i4:261009 for Win/Lnx/ARM, not to xeerrmsg but stdout because it is annoying.//~v7i4I~
+//v7i3:260927 for also ARM, use xeerrmsg.uid for mapinit warning   //~v7i3I~
+//v7h6:260430 coding miss                                          //~v7h6I~
+//v7h3:260429 Axe:compile warning                                  //~v7h3I~
+//v7fv:251204 Wxe: split combiningchar is not combinable. 1080(char)-1082(comb)-1067(SCM) whe csr is on 1080, 1082-1067 was shown yellow//~v7fvI~
 //vbEm:251201 (W32 bug)under splitmode, u-309a(handakuten such as for katakana-Po) is not shown as split mode//~vbEmI~
 //v7fn:251126 avoid combin to "+"(altch of zwj)                    //~v7fnI~
 //v7fh:251113 (WXE)vsplit hcopy; 21b5 is 2cell the right panel shift 1 column to right because wcwidth(21b5) is unmatch 1:wxe and 2:xecon by glyph width.//~v7fhI~
@@ -293,6 +298,9 @@ static int Stabs[]={                                               //~v6F3M~
                     0                                              //~v6F3M~
                     };                                             //~v6F3M~
   static int Sinitsw;                                              //~v6F3I~
+#ifdef XXE                                                         //+v7j1I~
+  static int SinitswXXE=0;	//called utfucsmapinitXXE              //+v7j1I~
+#endif                                                             //+v7j1I~
 //#define OVFMSG   	"UCS map tbl overflow"                         //~v67ZR~//~v697R~
 //#define OVFMSG   	"Warning:UCS map tbl overflow. Treate this range as DBCS(adjustable by ini file)."//~v697R~//~v6BYR~
 //#define OVFMSG      "Warning:UCS map tbl overflow. Treated this range as DBCS(adjustable by ini file)."//~v6BYI~//~v70mR~
@@ -1777,6 +1785,7 @@ void utfucsmapinitXXE()                                            //~vbz5I~
 	Gulibutfmode&=~GULIBSETUCS2MAP;	//redo mapinit                 //~vbz5I~
     memset(Gucs2ddmap,0,sizeof(Gucs2ddmap));                       //~vbz5I~
     memset(Gucs2ddmap_i2u,0,sizeof(Gucs2ddmap_i2u));               //~vbz5I~
+	SinitswXXE=1;	//called from utfucsmapinitXXE                 //+v7j1I~
 	utfucsmapinit(0);                                              //~vbz5I~
 }//utfucsmapinitWXE()                                              //~vbz5I~
     #endif  //XXE                                                  //~vbz5I~
@@ -1806,6 +1815,10 @@ int utfucsmapinit(int Popt)                                        //~v640I~
 #endif                                                             //~v6BYI~
 	int unpctr=0,dbcsctr=0,sbcsidctr=0;                            //~v@@@R~
 //*********************                                            //~v640I~
+#ifdef XXE                                                         //+v7j1I~
+	if (!SinitswXXE)	//NOT called from utfucsmapinitXXE         //+v7j1I~
+    	return 0;                                                  //+v7j1I~
+#endif                                                             //+v7j1I~
 #ifdef WXEXXE                                                      //~v79rR~
     if (Gulibutfmode & GULIBUTF_APICHK_CSR) //csr chk option by xe.c//~v79rI~
     {                                                              //~v79rI~
@@ -1824,6 +1837,7 @@ int utfucsmapinit(int Popt)                                        //~v640I~
     opt=0;                                                         //~v6c7I~
   if (!utfucsloadmap(opt,&savehdr))                                //~v6c7I~
   {                                                                //~v6c7I~
+	UTRACED("savehdr",&savehdr,sizeof(savehdr));                   //~v7h6R~
   	seqno=savehdr.SSTseqno;                                        //~v6c7I~
     ovfctr=savehdr.SSTovfctr;                                      //~v6c7I~
     ovfctrw0=savehdr.SSTovfctrw0;                                  //~v6c7I~
@@ -1925,6 +1939,7 @@ int utfucsmapinit(int Popt)                                        //~v640I~
                 	ovfucs=ii;                                     //~v67ZI~
                 ovfucslast=ii;                                     //~v67ZI~
                 ovfctr++;                                          //~v650I~
+				UTRACEP("%s:ovfctr=%d,ucs=x%04x\n",UTT,ovfctr,ii); //~v7h6R~
             }                                                      //~v650I~
             else                                                   //~v640I~
             {                                                      //~v640I~
@@ -1970,7 +1985,10 @@ UTRACEP("%s:sbcsid ucs=0x%04x,sbcsid=0x%04x,width=%d,flag=0x%04x\n",UTT,ii,sbcsi
 #ifdef WWW                                                         //~v6BYM~
 #else   //!WWW not fixed width0 boundary                           //~v6BYM~
 	UTRACEP("%s:total width0ctr=%04d\n",UTT,sbcsw0ctr);            //~v6BYI~
+  if (dbcsctr || sbcsidctr)                                        //~v7h3I~
+  {                                                                //~v7h3I~
     UTRACEP("%s:last sbcsid=%04x,sbcsctr=%06x,sbcsidctr=0x%x,dbcsctr=0x%x,unprintable=0x%x/0x%x\n",UTT,seqno,sbcsctr,sbcsidctr,dbcsctr,unpctr,UCS2DDMAP_ENTNO);//~v6BYR~//~v@@@R~
+  }                                                                //~v7h3I~
 	utf22_mapwidth0(plist_width00,sbcsw0ctr,&ovfucs,&ovfucslast,&ovfctr);//~v6BYR~
     ufree(plist_width00);                                          //~v6BYM~
 #endif //!WWW not fixed width0 boundary                            //~v6BYM~
@@ -1986,7 +2004,7 @@ UTRACEP("%s:sbcsid ucs=0x%04x,sbcsid=0x%04x,width=%d,flag=0x%04x\n",UTT,ii,sbcsi
 	Gulibutfmode|=GULIBSETUCS2MAP;  //map for utfwcwidth was initialized//~v640I~
 //  Slastsbcsid=seqno;                                             //~v67ZR~
 //  Slastsbcsidw0=seqnow0;                                         //~v67ZR~
-	UTRACEP("%s:ovfctr=%d,ovfctrw=%d,ovfucs=0x%04x\n",UTT,ovfctr,ovfctrw0,ovfucs);//~v79aI~
+	UTRACEP("%s:ovfctr=%d,ovfctrw0=%d,ovfucs=0x%04x\n",UTT,ovfctr,ovfctrw0,ovfucs);//~v79aI~//+v7j1R~
     if (ovfctr||ovfctrw0)                                          //~v650I~
     {                                                              //~v67ZI~
 //    	uerrmsg("sbcs map overflow ovfctr=%x(max=%x), for width0:%x(max=%x)",0,//~v67ZR~
@@ -2008,43 +2026,71 @@ UTRACEP("%s:sbcsid ucs=0x%04x,sbcsid=0x%04x,width=%d,flag=0x%04x\n",UTT,ii,sbcsi
 #else                                                              //~v6T7I~
          {                                                         //~vbz4I~
 //         	printf("%s",uerrsprintf("%s. u-%06x-->u-%06x(0x%04x SBCSs of total 0x%04x,unprintable=%d/%d).\n",0,//~v6T7R~//~v740R~
-           	printf("%s",uerrsprintf("%s. u-%06x-->u-%06x(%d SBCSs of total %d,unprintable=%d/%d).\n",0,//~v740I~
-                    OVFMSG,                                        //~v6T7I~
-          			ovfucs,ovfucslast,ovfctr,sbcsctr,unpctr,UCS2DDMAP_ENTNO));            //~v6T7I~//~v@@@R~
-           	UTRACEP("%s:@@@@Warn %s\n",UTT,uerrsprintf("%s. u-%06x-->u-%06x(%d SBCSs of total %d,unprintable=%d/%d).\n",0,//~vbz4I~
+//         	printf("%s",uerrsprintf("%s. u-%06x-->u-%06x(%d SBCSs of total %d,unprintable=%d/%d).\n",0,//~v740I~//~v7i3R~
+//                    OVFMSG,                                        //~v6T7I~//~v7i3R~
+//          			ovfucs,ovfucslast,ovfctr,sbcsctr,unpctr,UCS2DDMAP_ENTNO));            //~v6T7I~//~v@@@R~//~v7i3R~
+          if (1)                                                   //~v7i4I~
+           	fprintf(stderr,"%s",uerrsprintf("%s. u-%06x-->u-%06x(%d SBCSs of total %d,unprintable=%d/%d).\n",0/*jmsg*/,//~v7i4R~
+                    OVFMSG,                                        //~v7i4M~
+          			ovfucs,ovfucslast,ovfctr,sbcsctr,unpctr,UCS2DDMAP_ENTNO));//~v7i4M~
+          else                                                     //~v7i4I~
+           	uerrmsg("%s. u-%06x-->u-%06x(%d SBCSs of total %d,unprintable=%d/%d",0,//~v7i3I~
                     OVFMSG,                                        //~vbz4I~
-          			ovfucs,ovfucslast,ovfctr,sbcsctr,unpctr,UCS2DDMAP_ENTNO));//~vbz4I~
+          			ovfucs,ovfucslast,ovfctr,sbcsctr,unpctr,UCS2DDMAP_ENTNO);//~vbz4I~//~v7i3R~
          }                                                         //~vbz4I~
        if (ovfucs)                                                 //~v79aI~
          if (ovfucs<UCS2DDMAP_ENTNO)	//mapmodify reject if over //~v740I~
          {                                                         //~vbz4I~
+#ifndef ARM                                                        //~v7i3I~
 //            printf("%s",uerrsprintf("Note:Unicode u-%06x-->u-%06x occupies 2 columns.(Adjustable by UnicodeTbl option of ini file if you want)\n",//~v740R~//~v7b3R~
 //                                    "注意:u-%06x-->u-%06xのユニコードは２桁\x95\\示になります.(不都合ならiniファイルのUnicodeTblパラメータで調整できます)",//~v740R~//~v7b3R~
 //                    ovfucs,ovfucslast));                           //~v70mI~//~v7b3R~
-            printf("%s",uerrsprintf("Note:Unicode u-%06x-->u-%06x occupies 2 columns.(Try to adjust by -G commandline option))\n",//~v7b3I~
+//          printf("%s",uerrsprintf("Note:Unicode u-%06x-->u-%06x occupies 2 columns.(Try to adjust by -G commandline option))\n",//~v7b3I~//~v7i3R~
+//          uerrmsg("Note:Unicode u-%06x-->u-%06x occupies 2 columns.(Try to adjust by -G commandline option))",//~v7i3R~//~v7i4R~
+            fprintf(stderr,"%s",uerrsprintf("Note:Unicode u-%06x-->u-%06x occupies 2 columns.(Try to adjust by -G commandline option)\n",//~v7i4R~
 #ifdef LNX                                                         //~vbe8I~
                     0,                                             //~vbe8I~
 #else                                                              //~vbe8I~
                                     "注意:u-%06x-->u-%06xのユニコードは２桁\x95\\示になります.(-G オプションで調整してみてください)",//~v7b3I~
 #endif                                                             //~vbe8I~
-                    ovfucs,ovfucslast));                           //~v7b3I~
-          	UTRACEP("%s:@@@@Warn %s\n",UTT,uerrsprintf("Note:Unicode u-%06x-->u-%06x occupies 2 columns.\n",//~vbz4I~//~v7b3R~
+//                  ovfucs,ovfucslast));                           //~v7b3I~//~v7i3R~
+//                  ovfucs,ovfucslast);                            //~v7i3I~//~v7i4R~
+                    ovfucs,ovfucslast));                           //~v7i4I~
+#endif                                                             //~v7i3I~
+          	UTRACEP("%s:@@@@Warn %s\n",UTT,uerrsprintf("Note:Unicode u-%06x-->u-%06x occupies 2 columns.\n",//~vbz4I~//~v7b3R~//~v7i3R~
           							"注意:u-%06x-->u-%06xのユニコードは２桁\x95\\示になります.",//~vbz4I~//~v7b3R~
           			ovfucs,ovfucslast));                           //~vbz4I~
         }                                                          //~vbz4I~
     	if (ovfctrw0)                                              //~v6T7I~
         {                                                          //~vbz4I~
-	      	printf("%s",uerrsprintf(";%s. u-%06x-->u-%06x(x%04x ucs) for width=0.",0,//~v6T7I~
-                    OVFMSG,                                        //~v6T7I~
-          			ovfucsw0,ovfucsw0last,ovfctrw0));              //~v6T7I~
+//        	printf("%s",uerrsprintf(";%s. u-%06x-->u-%06x(x%04x ucs) for width=0.",0,//~v6T7I~//~v7i3R~
+//                    OVFMSG,                                        //~v6T7I~//~v7i3R~
+//          			ovfucsw0,ovfucswl 20600last,ovfctrw0));              //~v6T7I~//~v7i3R~
+          if (1)                                                   //~v7i4I~
+          	fprintf(stderr,"%s",uerrsprintf(";%s. u-%06x-->u-%06x(x%04x ucs) for width=0.",0/*jmsg*/,//~v7i4R~
+                    OVFMSG,                                        //~v7i4I~
+//          		ovfucsw0,ovfucswl 20600last,ovfctrw0));        //~v7i4R~
+          			ovfucsw0,ovfucsw0last,ovfctrw0));              //~v7i4I~
+          else                                                     //~v7i4I~
+          	uerrmsg("%s. u-%06x-->u-%06x(x%04x ucs) for width=0.",0,//~v7i3I~
+                    OVFMSG,                                        //~v7i3I~
+          			ovfucsw0,ovfucsw0last,ovfctrw0);               //~v7i3I~
 	      	UTRACEP("%s:@@@@Warn %s\n",UTT,uerrsprintf(";%s. u-%06x-->u-%06x(x%04x ucs) for width=0.",0,//~vbz4I~
                     OVFMSG,                                        //~vbz4I~
           			ovfucsw0,ovfucsw0last,ovfctrw0));              //~vbz4I~
         }                                                          //~vbz4I~
     	if (loaded)                                                //~v6T7I~
-	      	printf("%s",uerrsprintf(";(Warning)try to clear ::%s.xxx",0,    //~v6T7I~//~v740R~
-            			SBCSTBFNM));                               //~v6T7I~
-          	printf("\n");                                          //~v6T7I~
+        {                                                          //~v7i4I~
+//	      	printf("%s",uerrsprintf(";(Warning)try to clear ::%s.xxx",0,    //~v6T7I~//~v740R~//~v7i3R~
+//            			SBCSTBFNM));                               //~v6T7I~//~v7i3R~
+          if (1)                                                   //~v7i4I~
+  	      	fprintf(stderr,"%s",uerrsprintf(";(Warning)try to clear ::%s.xxx",0/*jmsg*/,//~v7i4R~
+              			SBCSTBFNM));                               //~v7i4I~
+          else                                                     //~v7i4I~
+  	      	uerrmsg("(Warning)try after once clear ::%s.xxx if language env changed",0,//~v7i3M~
+            			SBCSTBFNM);                                //~v7i3I~
+//        	printf("\n");                                          //~v6T7I~//~v7i3R~
+        }                                                          //~v7i4I~
 #endif                                                             //~v6T7I~
 	Gulibutfmode|=GULIBUTFSBCSIDOVF; //mapinit SBCSid overflow     //~v67ZI~
     }                                                              //~v67ZI~
@@ -4767,6 +4813,10 @@ int utfddissbcsstr(int Popt,UCHAR *Pdata,UCHAR *Ppdbcs,int Plen)   //~v667I~
 		if (dbcsid && !UDBCSCHK_ISUCSSBCS(dbcsid))//also for locale/ebc str//~v667R~
         	return 0;                                              //~v667I~
     }                                                              //~v667I~
+    if (pdata)                                                     //~v7h3I~
+    {                                                              //~v7h3I~
+    	UTRACEP("%s:pdata=%p\n",UTT,pdata);                        //~v7h3I~
+    }                                                              //~v7h3I~
     return 1;	//all ascii                                        //~v667I~
 }//utfddissbcsstr                                                  //~v667R~
 //**************************************************               //~v640I~
@@ -6720,16 +6770,17 @@ int utf_iscombinable(int Popt,ULONG Pucs)                          //~v6VsR~
         	rc=0;                                                  //~v79MI~
         else                                                       //~v79MI~
         	rc=1;                                                  //~v79MI~
-        if (rc)                                                    //+v7fvI~
-	        if (Popt && UICAO_STR_TOP)   //starting char of string //+v7fvI~
-    	    	if (!mk_wcwidth_combining((UWUCS)Pucs))	//found on combining tbl//+v7fvI~
-                {                                                  //+v7fvI~
-				    UTRACEP("%s:reset combinable for combining char by option ucs=%04x\n",UTT,Pucs);//+v7fvI~
-		        	rc=0;       //combining at string top is not combinable//+v7fvI~
-                }                                                  //+v7fvI~
+        if (rc)                                                    //~v7fvI~
+//	        if (Popt && UICAO_STR_TOP)   //starting char of string //~v7h6R~
+  	        if (Popt & UICAO_STR_TOP)   //starting char of string  //~v7h6I~
+    	    	if (!mk_wcwidth_combining((UWUCS)Pucs))	//found on combining tbl//~v7fvI~
+                {                                                  //~v7fvI~
+				    UTRACEP("%s:reset combinable for combining char by option ucs=%04x\n",UTT,Pucs);//~v7fvI~
+		        	rc=0;       //combining at string top is not combinable//~v7fvI~
+                }                                                  //~v7fvI~
 #endif                                                             //~v79MI~
     }                                                              //~v6VsR~
-    UTRACEP("%s:Popt=%02x,rc=%d,ucs=%04x\n",UTT,Popt,rc,Pucs);     //+v7fvR~
+    UTRACEP("%s:Popt=%02x,rc=%d,ucs=%04x\n",UTT,Popt,rc,Pucs);     //~v7fvR~
     return rc;                                                     //~v6VsR~
 }//utf_iscombinable                                                //~v6VsR~
 //***************************************************************************//~v6WrI~

@@ -1,8 +1,9 @@
-//*CID://+vas4R~:                            update#=  298;        //~vas4R~
+//*CID://+vav5R~:                            update#=  300;        //~vav5R~
 //*************************************************************
 //*xfmt.c
 //* extract data from input by column or fieldno specification
 //*************************************************************
+//vav5:260430 Axe warning                                          //~vav5I~
 //vas4:230701 (Bug) xfmt on UNX, issue specify input for /xxx      //~vas4I~
 //vas3:230630 ARM;closeall for arm subthread execution             //~vas3I~
 //va67:120628 VC10-32 compile(va66 for also 32bit)                 //~va67I~
@@ -85,6 +86,7 @@
 #include <ucalc.h>
 #include <ucalc2.h>
 #include <ufile5.h>                                                //~0009I~
+#include <utrace.h>                                                //+vav5I~
 
 //*******************************************************
 #define VER "V1.5"   //version                                     //~va4fR~//~vas4R~
@@ -1126,6 +1128,10 @@ int fmtmain(int *Pparm,char *Pfmtfldtbl)                              //~v40MR~
         fwrite("\n",1,1,Sfho);                                     //~0004R~
         Swriteline++;
 	}//all plh
+    if (recno)                                                     //~vav5I~
+    {                                                              //~vav5I~
+        UTRACEP("%s:recno=%d",UTT,recno);                          //~vav5I~
+    }                                                              //~vav5I~
     return rc;
 }//fmtmain
 //****************************************************************
@@ -2390,7 +2396,7 @@ char confirm(char *Pmsg,char *Preply)                              //~0004I~
         if (pc)                                                    //~0004I~
         	break;                                                 //~0004I~
     	uerrmsg("Invalid reply.",                                  //~0004I~
-    	    	"無効な入力.");                                    //+vas4I~
+    	    	"無効な入力.");                                    //~vas4I~
 	}                                                              //~0004I~
     return reply;                                                  //~0004I~
 }//confirm                                                         //~0004I~
@@ -2427,7 +2433,7 @@ int help(void)
 "                 S:この文字列を含む行から抽出開始。\n");          //~vas4I~
         HELPMSG
 "                 E: line selection End with the line containing this string.\n",//~0032R~
-"                 E:この文字列を含む行で抽出終了。\n");            //+vas4I~
+"                 E:この文字列を含む行で抽出終了。\n");            //~vas4I~
         HELPMSG
 "                 I: select the line Including this string.\n",    //~0032R~
 "                 I:(Include)この文字列を含む行は抽出。\n");       //~vas4I~
@@ -2504,7 +2510,7 @@ int help(void)
 				CMDFLAG_PREFIX,CMDFLAG_PREFIX);
         HELPMSG
 "                Na:no field alignment as default. Without Ys,copy write.\n",//~0030R~
-"                Na:フィールド整列をしない。Ys 指定がなければコピー出力。\n");//+vas4I~
+"                Na:フィールド整列をしない。Ys 指定がなければコピー出力。\n");//~vas4I~
         HELPMSG                                                    //~0030I~
 "                   With Ys,output space compressed.\n",           //~0030I~
 "                   Ys 指定があればスペース圧縮出力。\n");         //~vas4I~

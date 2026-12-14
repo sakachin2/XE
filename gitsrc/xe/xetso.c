@@ -1,8 +1,9 @@
-//*CID://+vbs7R~:                             update#=  538;       //~vbs7R~
+//*CID://+vbG8R~:                             update#=  540;       //~vbG8R~
 //*************************************************************
 //*xetso.c
 //**interface to xe3270
 //*************************************************************
+//vbG8:261018 githubPatch#7:                                       //+vbG8R~
 //vbs7:201028 Debian10 compiler warning -Wformat-overflow          //~vbs7I~
 //vb7e:170108 FTP crash by longname                                //~vb7eI~
 //vb72:161212 (Win10) missing error.h , use winerror.h             //~vb72I~
@@ -116,9 +117,11 @@ int xetsoinit(int Popt)
 	int opt=0;
     char fpath[_MAX_PATH];
 //  char cmdwk[_MAX_PATH+128];                                     //~v715I~//~vbs7R~
-    char cmdwk[_MAX_PATH*2+128];                                   //+vbs7R~
+    char cmdwk[_MAX_PATH*2+128];                                   //~vbs7R~
     void *parg[4];                                                 //~v715R~
 //*****************************::
+    if (Popt & XEFTP_NOUSE)                                        //+vbG8I~
+    	return 4;                                                  //+vbG8I~
 	Sftpopt=Popt;
     if (Popt & XEFTP_LOG)
 		opt|=XE3270OPT_LOG;	//alwas log append mode
@@ -159,6 +162,14 @@ int func_tso(PUCLIENTWE Ppcw)
     int cmdcmdsw;                                                  //~v72ER~
     int actionsw;                                                  //~v8@BI~
 //*********************************
+	#ifdef XEUSEFTP                                                //~vbG8I~
+    #else                                                          //~vbG8I~
+    	if (1)                                                     //~vbG8I~
+        {                                                          //~vbG8I~
+	        uerrmsg("TSO cmd was deprecated",0);                   //~vbG8I~
+            return 4;                                              //~vbG8I~
+        }                                                          //~vbG8I~
+    #endif                                                         //~vbG8I~
 	if (!Ppcw->UCWparm)		//operand
     {
 //      uerrmsg("TSO hostid { %s | %s | Logoff | Cancel | %s [\"text..\"] | {%s | %s} hostfile [options] }",0,//~v72uR~

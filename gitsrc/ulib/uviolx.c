@@ -1,8 +1,9 @@
-//*CID://+v7f6R~:                             update#=  110;       //~vbDaR~//+v7f6R~
+//*CID://+v7h4R~:                             update#=  112;       //~v7h4R~
 //*************************************************************
 //*uviol for gxe and Axe                                           //~v6ErI~
 //*************************************************************    //~v6ErI~
-//v7f6:251009 (gxe)rep combining by altch is already done on f23.setlineattr//+v7f6I~
+//v7h4:260429 Axe:compile err                                      //~v7h4I~
+//v7f6:251009 (gxe)rep combining by altch is already done on f23.setlineattr//~v7f6I~
 //vbDa:250703 (gxe)helpmsg was not controled by scr height.        //~vbDaI~
 //v6Et:160816 (XXE)for xe:vb4A,when Ligature mode display at xxecsub altch of UNICOMB UNPR//~v6EtI~
 //v6Er:160814 (Bug:XXE)UNCOMB UNPR was ignored                     //~v6ErI~
@@ -489,7 +490,7 @@ UINT uviowrtcellstr(int Popt,PCH pchCellStr,int Plen,int Prow,int Pcol)//~v6EoI~
                 pdbcs=Sdbcstbl+pos;//xe's Gscrdbcstbl              //~v6ErR~
                 UTRACED("inp pChCEllStr",pchCellStr,reqctr*2);     //~v6ErM~
                 UTRACED("inp dbcs",pdbcs,reqctr);                  //~v6ErI~
-#ifdef KKK                                                         //+v7f6I~
+#ifdef KKK                                                         //~v7f6I~
     		  if (xxe_optligature(XXEIOLO_ISON,0))//ligature mode  //~v6EtR~
                 swcombaltch=0;                                     //~v6EtI~
               else                                                 //~v6EtI~
@@ -498,9 +499,9 @@ UINT uviowrtcellstr(int Popt,PCH pchCellStr,int Plen,int Prow,int Pcol)//~v6EoI~
 							&& (UTF_UCS2DDSBCS((ULONG)Gutfcombaltch,wkdddata,wkdddbcs)<=1)//~v6ErR~
                             );                                     //~v6ErI~
                 UTRACEP("%s:swcombaltch=%x,altch=%02x,attrfg=%02x,altch dddata=%02x,dddbcs=%02x\n",UTT,swcombaltch,Gutfcombaltch,ATTR_COMBINENP_FG,*wkdddata,*wkdddbcs);//~v6ErR~
-#else                                                              //+v7f6I~
-                swcombaltch=0;                                     //+v7f6I~
-#endif                                                             //+v7f6I~
+#else                                                              //~v7f6I~
+                swcombaltch=0;                                     //~v7f6I~
+#endif                                                             //~v7f6I~
             	for (len=0;len<reqctr;len++)  //charstring+attrtbl //~v042I~
                 {                                                  //~v042I~
                 	*wpch++=*pchCellStr++;                         //~v042I~
@@ -1009,9 +1010,13 @@ UINT uviosetstate(PVOID Ppreqblk)
 int uviolxGetMaxHelpLines()                                        //~vbDaR~
 {                                                                  //~vbDaI~
     UTRACEP("%s:entry\n",UTT);                                     //~vbDaI~
+#ifndef ARM    //initscr is curses api                             //~v7h4I~
     initscr();                                                     //~vbDaI~
     int hh=LINES;                                                  //~vbDaI~
     endwin();                                                      //~vbDaI~
+#else                                                              //+v7h4I~
+    int hh=256;   //no help() for Axe                              //+v7h4I~
+#endif                                                             //~v7h4I~
     UTRACEP("%s:exit hh=%d\n",UTT,hh);                             //~vbDaR~
     return hh;                                                     //~vbDaR~
 }                                                                  //~vbDaI~

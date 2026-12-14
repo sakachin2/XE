@@ -1,3 +1,584 @@
+//vbGP:261211 ^(send) dlcmd supports copy file from dir to dir
+//            xedlcmd6.c
+//vbGN:261210 LNX;display utf8 
+//            xekbchk.c
+//vbGM:261209 support \uxxxx format for shortcut string
+//            xefunc2.c ucvucs.c xekbd.c xekbchk.c
+//vbGL:261208 (Bug)getmixedstr when U8 and dbcs are adjacent
+//            xeutf.c
+//vbGK:261206 sortcut key utf8 input support
+//            xefunc2.c/h xekbd.c/h xefunct2.c/h xekbchk.c xeutf.c/h
+//vbGJ:261204 (Bug)"&"(spawn) dlcmd/dcmd faile if \-->\\ by parsein
+//            if space embeding ok even with enclosing char("a , b"). but not space is included("a,b.bat") fail, even "a,b.exe" is OK.
+//            so skip escaping and enclose by the condition of space containing.
+//            xedcmd2.c uparse.c/h
+//vbGH:261203 (Bug)"#" lcmd for enclosing required file fails.
+//            xedlcmd6.c
+//vbGF:261130 (Bug)app dlcmd, duplicated enclosing err
+//            xedlcmd6.c
+//vbGE:261130 xfc has "=" facility(copy path), no enclosing char have to ignor it if contains "=" in filename
+//            xedlcmd6.c xepan23.c
+//vbGD:261129 system() parameter filename need parsein if contains enclosing char
+//            xepan23.c ufile12.c dlcmd2.c
+//vbGC:261129 wkbuff not init,UTRACEP show long not init storage
+//            xefunc.c
+//vbGB:261127 (LNX:BUG)parmission err for "**" by "SUB **".
+//            xedcmd3.c
+//vbGA:261126 "," and "'" is valid char for windows filename. "," sould be enclosed to avoid separated by parse.
+//            (uparsein "," only is OK if uparse is only ",".(";" is not enclosed but it is not parsintg delm)
+//            filename invalid char
+//              windows < > : " / \ | ? *      &
+//                   encloing requires for  [ ] { } ^ = ; ! ' + , ` ~ and space
+//                     by test                     ^ = ;       ,     and space    requires "
+//                     ' is available and no need to enclose
+//              Linux   / only
+//                  but quote requires/escape required for  by TEST
+//                      * ? # ~  & ; | < > ( ) ` \ ' " and space 
+//                  "\""-->"  "\\"-->\  "\`"-->`
+//                  enclosing ' accepted all exccept ' itself  and ' could not be escaped
+//                  So enclose by " and escape " itself by \
+//            xedlcmd2.c xepan2.c xedcmd3.c
+//web document
+//SJIS
+//Windowsのファイル名・フォルダー名には、半角の \ / : * ? " < > | の9記号と制御文字（U+0000？U+001F）は使えません。
+//使えない半角記号：\（日本語環境では ? と表示される場合あり）、/、:、*、?、"、<、>、|
+//EUC
+//Windowsのファイル名・フォルダー名には、
+//半角の \ / : * ? " < > | の9記号と制御文字（U+0000～U+001F）は使えません。
+//使えない半角記号：\（日本語環境では \ と表示される場合あり）、/、:、*、?、"、<、>、|
+//LNX
+// Shell & command-line gotchas:
+// Spaces, *, ?, [, ], $, !, &, ;, |, <, >, quotes (", ', `), and \
+// need quoting or escaping in shells.
+// Starting a filename with - can make commands treat it as an option flag.
+// Leading dots: A filename starting with . is treated as hidden by default (ls won't show it without -a),
+// and . or .. refer to the current and parent directories.
+// Control & invalid bytes: Newlines, tabs, and other control characters make terminal output messy.
+// Filesystems configured for UTF-8 can also reject invalid UTF-8 byte sequences.
+// Cross-platform / specific filesystems: If files might move to
+// Windows or FAT/exFAT/NTFS drives, avoid \, :, *, ?, ", <, >, and |.
+//Safest bet: Stick to letters (a-z, A-Z), numbers (0-9), hyphens (-), underscores (_), and dots (.), and don't start with -.
+//vbGz:261126 clear prev err msg for dnd
+//            xedlcmd6.c
+//vbGy:261126 wxe link err; needs extern "C"
+//            utrace.h
+//vbGx:261125 wxe_dndutil(dnd to utility panel),invalid enclosing for the case including space and ".
+//            xxexei3.c
+//vbGw:261124 adjust scshorcut help
+//            xefile7.c
+//vbGv:261118 utf8 filename not partial green ;multiple u8 path
+//            xepan22.c/h xefile2.c
+//vbGu:261118 utf8 filename;optionally show green the path or utf8 char only
+//            xe.c/h xedir2.c xepan22.c
+//vbGt:261118 on dir list, try to display partial utf8 code attr(green)
+//            xedir2.c xepan22.c
+//vbGs:261118 ascii code may have codetype=0x01 by expanding to the pathname containing U8 code.
+//            It cause cut ddname on filehdr.
+//			  xepan22.c xeutf.c/h
+//vbGr:261117 filename list; path is green on list, but enter show partial green
+//			  xepan22.c/h xefunc.c xefile2.c
+//vbGq:261115 (LNX)filename encodeing for DBCS; lc/utf depend cmd option or mount device type(FAT:LC, etc4:UTF8).  
+//            But open from filenamelist use displayed codetype from Gcmdbuffct
+//			  xefile.c
+//vbGp:261115 filenamelist(=1/=2) attr green(utf8) range err
+//			  xepan22.c
+//vbGn:261114 (Bug)missing lcmd for help at filename panel
+//			  xepan22.c
+//vbGm:261114 (Bug)parm droped by lcmd except enter
+//			  xepan22.c
+//vbGk:261110 =1/=2 panel; filename contins " cause err for edit
+//			  xepan22.c/h uparse.h
+//vbGj:261110 ^(send cmd) err msg chng. spcific target scr is not util
+//			  xedlcmd6.c xepan23.c
+//vbGi:261107 ovflow chk fnquate( UCWparm minimum=_MAO_PATH when opt=01(additional option)
+//			  xefile13.c
+//vbGh:261107 =2/=1 panel support option for dirname also
+//			  xepan2.c
+//vbGg:261105 confirm last null
+//			  xefile13.c xepan2.c
+//vbGf:261028 about vbzL, also print pid at term for xeerrmsg
+//			  xe.c
+//vbGe:261025 avoid mapinit-->uvioGetCursorWidth-->xeGetFont.sh for xekbchk. No need to care need font size.
+//            xekbchk.c
+//vbGd:261024 copy cmd failed by utf8 conv err when non specific to LC file.
+//            xefcmd.c
+//vbGc:261023 add option --t to trace to utrace.out while ukbd initializing-->aboundan -d01 cover it
+//            xemainl.c ukbdl.h xekbd.c
+Subject: [PATCH 10/11] Give the print-command chain its own argv-only exec
+//vbGb:261022 githubPatch#10:*************************************************************
+Subject: [PATCH 10/11] Give the print-command chain its own argv-only exec
+ path (CWE-78)
+
+dcmd_print() substitutes the PRINT command's typed operand into the
+.ini-configured Gprintcmd template, then previously ran the result
+through the shared dcmdsystemcall_intf() -> dcmdsystemcall() -> usystem()
+-> system() chain shared by several other callers (typed "OS"-style
+panel commands) that may genuinely rely on real shell semantics
+(pipes/chaining), so that shared implementation is left untouched.
+
+Added dcmdprintexec(), used only by dcmd_print(): a copy of
+dcmdsystemcall() with the exec step permanently replaced by
+uparsev()+uspawnvp() - no system()/usystem() call exists anywhere in its
+body, so no shell ever parses the substituted operand text regardless of
+its content. Everything else (redirect setup via uredirect(), ::SOn
+scratch-view handling, :: workdir substitution, command-panel logging,
+lock reset) is preserved exactly, so print commands keep their existing
+behavior unchanged.
+
+A first attempt at this used a runtime opt flag on the shared
+dcmdsystemcall() instead of a dedicated function - that doesn't reliably
+close this class of finding, since static analysis doesn't reason about
+runtime flag values and still finds a callgraph path into the
+still-present shell-exec line regardless of the flag; removing the sink
+from the reachable code entirely is what's required.
+ gxe/src/xe/xedcmd2.c | 316 ++++++++++++++++++++++++++++++++++++++++++-
+	---- Not apply         "p" linecmd on dirlist fails if xe.ini file specified as following.
+ 							Print_Command     ="type %1 | tee x:\x2p"
+                            ***
+                            Eexecuting cmd on shell occures some other case than ini file specification
+                            such as SUBmit, EXEc cmd etc.
+                            How attacker injects spam for shell execution ?
+                            xe may resident not so long time,
+                            and I can not care anyone modified ini file or cmd file for submit.
+                            > | & are convenient operation.
+ 1 file changed, 315 insertions(+), 1 deletion(-)
+
+//vbGb:261022 vbGa is not meaning(cmd result is not shown rc only)
+//            xeini2.c
+//vbGa:261022 ini file,Win_Shell_wxe is missing to read/write
+//            xeini2.c
+//vbG9:261018 githubPatch#8:*************************************************************
+//            uproc3.c uproc.h xfg.c ufile1l2.c xdc.c
+Subject: [PATCH 08/11] Replace shell-string command execution with argv-based
+ process spawning
+
+Every listed site built a command line for system()/usystem()/usystem2()
+by sprintf-ing values into a string, some of them attacker-influenceable
+(a file name from a directory walk or drag-and-drop, a remote listing
+entry). Any shell metacharacter or quote embedded in that value could
+break out of the intended command and inject additional shell commands
+(CWE-78) or arguments (CWE-88). Converting to uparsev()+uspawnvp()/
+uspawnlp() removes the shell from the picture entirely, so no amount of
+embedded punctuation in the interpolated value can escape its own
+argument slot:
+
+- ufile1l2.c: mtools shell commands (mdir/mattrib/mcd) built from a
+  filename - added has_shellmetachar() and reject the filename outright
+  if it contains a shell-significant character, since these commands are
+  still built as strings for usystem_redirect() rather than argv (mtools'
+  own command syntax mixes flags and paths in ways not easily
+  argv-ised); bounded every sprintf with snprintf as a second layer.
+- xfg.c: grepsub()'s non-redirecting path now spawns "grep" directly via
+  uspawnlp() with the pattern/filename as separate argv elements; the
+  redirecting path (needs shell ">" for the temp-file capture) keeps
+  building a string but rejects shell-metacharacter-containing input
+  first and uses snprintf.
+- xdc.c: filecompbyxfc() (the external diff/compare-tool launcher) gets
+  the same shell-metacharacter rejection on both file paths, and a new
+  subst2args() helper replaces sprintf(cmd,cmdstr,...) - cmdstr is a
+  user-configurable value (Scompcmd), so using it directly as a
+  printf-family format string is itself a separate format-string risk;
+  subst2args() only ever substitutes literal "%s" tokens, never
+  interprets Ptmpl as a format specifier.
+- xedcmd2.c: dcmd_system2()'s interactive-subshell launch and
+  dcmdxxe1cmd()'s dropped-command execution both convert directly to
+  uparsev()+uspawnvp(P_WAIT,...).
+- xts.c: cmdtime()'s system() call is intentionally left as-is - running
+  an arbitrary shell command and timing it is this tool's entire
+  purpose, the same way a shell's own "time" builtin works. Only a
+  missing return-value check was added.
+- xxexei3.c: wxe_dndutil() (drag-and-drop file-open) rejects a dropped
+  filename containing an embedded double-quote before building its
+  quoted command string, and bounds the sprintf with snprintf.
+- uproc3.c: ushellexecsub() replaces /bin/sh -c "cmd 'fpath'" (Pfpath is
+  attacker-influenceable and single-quote-wrapping it for a shell is
+  exactly what lets an embedded quote break out) with an argv build via
+  uparsev(); startserver()'s Windows-only (#ifdef W32) branch still calls
+  system() directly, but that whole branch never compiles into this
+  repo's actual Linux build target - the Linux branch of the same
+  function already uses the safe argv pattern and is the only variant
+  that's ever built here, so the Windows sink is left as a documented,
+  unbuildable-here limitation rather than shipping an unverified
+  CreateProcess rewrite.
+
+---
+ gxe/src/ulib/ufile1l2.c | 38 +++++++++++++++++++--------
+	@@@@ Apply             metachar chk
+	---- Not apply         target mtoolscmd[_max_PATH+32] is enough to copy src[_MAX_PATH]
+ gxe/src/ulib/uproc3.c   | 24 +++++++++++++----
+	---- Not apply         using -DNOGNOME2 now
+ gxe/src/xe/xedcmd2.c    | 18 +++++++++++--
+	---- Not apply         initcmd is set at case 53(LNX_Subshell_xe) of xeini2.
+                           it is used by "DOS"(">") cmd, 
+	                       spawnvp failes, for ex, LNX_Subshell_xe="ls >/x/x1".
+ gxe/src/xsub/xdc.c      | 58 ++++++++++++++++++++++++++++++++++++++---
+	@@@@ Apply              expands cmd and redirect, checks cmd string validity
+ gxe/src/xsub/xfg.c      | 45 +++++++++++++++++++++++---------
+	@@@@ Apply              grep cmd may hung to wait input by meta char.
+ gxe/src/xsub/xts.c      |  2 +-
+	---- Not apply          no data
+ gxe/src/xxexei3.c       |  3 ++-
+	@@@@ Apply              expand cmdp[_MAX_PATH+8] to [_MAX_PATH+16], dnd is operation on dir list
+ 7 files changed, 151 insertions(+), 37 deletions(-)
+
+//vbG8:261018 githubPatch#7:*************************************************************
+//            xe.c xeftp.c xetso.c
+Subject: [PATCH 07/11] Reject control characters before they reach FTP command
+ scripts (CWE-93)
+
+Remote path and symlink-target names flow into multi-line FTP client
+command scripts written to the FTP subprocess's stdin. A name containing
+CR or LF could terminate the intended command early and inject additional
+FTP protocol commands that the remote server would then execute.
+
+Added uftp_hasctlchar() and reject-before-build checks in the three
+functions that interpolate a remote-derived name into an FTP command
+script (uftpfstatudl, uftpopendir, uftpslinklscmd), and bounded every
+associated sprintf() call with snprintf() sized to the destination
+buffer.
+
+---
+ gxe/src/ulib/uftp.c | 36 +++++++++++++++++++++++++++++-------
+	@@@@ Not Apply, FTP will be deprecated
+ 1 file changed, 29 insertions(+), 7 deletions(-)
+
+//vbG7:261016 githubPatch#5:*************************************************************
+//            ucalc2.c ufile1l.c xefile4.c
+
+Subject: [PATCH 05/11] Replace localtime()/asctime() with
+ localtime_r()/asctime_r()
+
+Both functions return a pointer into a single process-wide static
+buffer. Any interleaved call anywhere in the process - a signal handler,
+a nested call during formatting, another code path entered before the
+first result is consumed - can silently overwrite the buffer out from
+under a caller still holding the earlier pointer.
+
+Converted every call site to the reentrant variants with a caller-owned
+struct tm (and, where asctime is involved, a caller-owned char buffer),
+removing the shared-buffer dependency entirely.
+---
+ gxe/src/ulib/ucalc2.c  | 3 ++-
+	@@@@ Apply            
+ gxe/src/ulib/ufile1l.c | 3 ++-
+	@@@@ Apply            
+ gxe/src/xe/xefile4.c   | 3 ++-
+	@@@@ Apply            
+ gxe/src/xp/xppf.c      | 3 ++-
+	---- Not Apply        xprint/gxp is single thread.
+ gxe/src/xsub/xdc.c     | 4 +++-
+	---- Not Apply        xdc is single thread.
+ 5 files changed, 11 insertions(+), 5 deletions(-)
+
+//vbG6:261016 githubPatch#1:*************************************************************
+//            ufile.c/h uunxsub.c
+Subject: [PATCH 01/11] Create files at owner-restricted permissions instead of umask-dependent 0666
+
+fopen(path,"w"/"wb"/"a") creates new files at mode 0666 masked only by
+the process umask - on a permissive umask, every log/temp/output file
+these call sites create ends up world-writable. Added usecure_wfopen(),
+an fopen() replacement that opens with O_WRONLY|O_CREAT (O_TRUNC or
+O_APPEND depending on the mode string) and an explicit 0600
+(S_IRUSR|S_IWUSR), then wraps the fd with fdopen() - same call signature
+and return value as fopen(), so every write-creating call site converts
+to it directly.
+
+Three shared /tmp lock-file sites also create files without an explicit
+mode and needed individual analysis rather than a blanket conversion,
+since they coordinate across different OS users editing the same file
+over a shared filesystem and genuinely can't just drop to owner-only:
+
+- The cross-session "already being edited" lock (a <file>.lock next to
+  whatever's being edited) and the keyboard-remap-state lock file are
+  each created once via O_EXCL by whichever session gets there first;
+  every other session only ever opens them O_RDONLY to check. Only
+  world-*read* is exercised by any code path, so both go to 0644.
+- The keyboard-remap coordination file is a pure flock() semaphore with
+  no content ever read or written through its fd - it exists only to be
+  flock()'d SHARED/EXCLUSIVE by every session on the host. flock() on
+  Linux doesn't require the fd to be opened for writing, so switching its
+  open() from O_WRONLY to O_RDONLY removes the need for the write bit
+  entirely, letting it also go to 0644.
+---
+ gxe/src/ulib/uallocl.c  |  2 +-
+	---- Not apply        ualloc_init(<--xetraceinit) is not called only debug version(#ifndef NOTRACE). -->ile with 664, xe supports chmod on dirlaist panel.
+ gxe/src/ulib/uerr.c     |  2 +-
+	---- Not apply        gedit/nano create file with 664, usually 1 user/ 1 group on Linux and xe supports chmod on dir list panel.
+ gxe/src/ulib/ufile.c    | 48 +++++++++++++++++++++++++++++++++++------
+	@@@@ Apply            same as gedit
+	                      But leave this secureopen function for future use.
+ gxe/src/ulib/ufile.h    |  2 ++
+	@@@@ Apply            Leave this secureopen function for future use.
+ gxe/src/ulib/ufile2.c   |  2 +-
+	---- Not apply        same as gedit.
+ gxe/src/ulib/ufile3.c   |  2 +-
+	---- Not apply        same as gedit.
+ gxe/src/ulib/ufile5.c   |  2 +-
+	---- Not apply        same as gedit.
+ gxe/src/ulib/uftp2.c    |  2 +-
+	---- Not apply        ftp function will be deprecated.
+ gxe/src/ulib/uftp3.c    |  2 +-
+	---- Not apply        ftp function will be deprecated.
+ gxe/src/ulib/ukbdlnxc.c | 18 +++++++++++++---
+	---- Not apply        A function of ukbdlnxc is to utilize more function keys
+						  conbined with modifier shift/ctrl/alt on virtual console(Ctrl+Alt+Fx).
+	                      Adding new escape sequence to, such as Ctrl+F1, using ioctl(KDSKBENT).
+	                      At exit process changes are restored from the file saved on /tmp.
+						  I'm not sure from when,but now KDSKBENT required root permission.
+	                      This design will be abonded accepting limited number of function keys on tty.
+						  So lock files will be used no longer.
+ gxe/src/ulib/utrace.c   |  4 ++--
+	---- Not apply        ::xe_wd is in /home/user
+ gxe/src/ulib/uunxsub.c  | 12 ++++++++++-
+	@@@@ Apply            This function is used to determin available nn of ::SOnn file to write stdout of =6 cmd.
+                          Key point is SOnn.lck is exist or not. ::Sonn is in private(/home/user),
+                          but apply as lock function expected.
+ gxe/src/xe/xeacb.c      |  8 +++----
+	---- Not apply        xeacb was deprecated
+ gxe/src/xe/xedcmd2.c    | 12 +++++------
+	---- Not apply        same as gedit.
+ gxe/src/xe/xefcmd6.c    |  4 ++--
+	---- Not apply        same as gedit.
+ gxe/src/xe/xefcmd7.c    |  2 +-
+	---- Not apply        same as gedit.
+ gxe/src/xp/xpdesp.c     |  4 ++--
+	---- Not apply        same as gedit.
+ gxe/src/xsub/xci.c      |  2 +-
+	---- Not apply        same as gedit.
+ gxe/src/xsub/xcv.c      |  4 ++--
+	---- Not apply        same as gedit.
+ gxe/src/xsub/xdc.c      |  2 +-
+	---- Not apply        same as gedit.
+ gxe/src/xsub/xfmt.c     |  2 +-
+	---- Not apply        same as gedit.
+ gxe/src/xsub/xmj.c      |  2 +-
+	---- Not apply        same as gedit.
+ gxe/src/xxecsub.c       |  4 ++--
+	---- Not apply        same as gedit.
+ 23 files changed, 102 insertions(+), 42 deletions(-)
+
+//vbG5:261013 githubPatch#4:*************************************************************
+//            ustring.h xxedef.h 
+Subject: [PATCH 04/11] Replace umalloc()+strcpy() with strdup() for
+ config-string copies, add NULL checks
+
+Every site converted here did dest=umalloc(strlen(src)+1); strcpy(dest,src);
+two lines apart - strdup() is a strictly simpler, equivalent replacement
+with no change in behavior.
+
+Converting these also surfaces a real gap in fcmdbndstupdate()
+(xefcmd23.c): none of its three umalloc() calls (the BNDSTBL entry itself
+and both BNDSTextname branches) were checked for NULL before being
+written through. umalloc() genuinely can return NULL here rather than
+aborting - it switches from exit-on-failure to return-NULL-on-failure once
+startup/.ini-load completes (see ualloc_init()'s mode switch), and
+fcmdbndstupdate() is reachable from live, interactive file-handle-based
+callers, not just from ini-load time. Added NULL checks that return an
+existing error code instead of writing through a NULL pointer.
+---
+ gxe/src/ulib/uproc.c  |  3 +--
+	---- Not apply        umalloc has function of tracing get/free additional to malloc.
+ gxe/src/xe/xe.c       |  8 +++-----
+	---- Not apply #1     src(pc) is tgt(Gworkdir)+strspn(Gworkdir," ");
+	---- Not apply #2-3   umalloc has trace function.
+ gxe/src/xe/xeebc.c    |  3 +--
+	---- Not apply        umalloc has trace function.
+ gxe/src/xe/xefcmd23.c | 13 ++++++++----
+	---- Not apply #1     BNDSZSZ is small chunk. Under the condition malloc fails, anything may fail, so accept sigsegv.
+	---- Not apply #2-3   umalloc has trace function.
+	---- Not apply #4     small chunk
+ gxe/src/xe/xeftp.c    |  3 +--
+	---- Not apply        umalloc has trace function.
+ gxe/src/xe/xeini2.c   | 48 +++++++++++++++----------------------------
+	---- Not apply        umalloc has trace function additional to malloc.
+ 6 files changed, 31 insertions(+), 47 deletions(-)
+
+//vbG4:261013 githubPatch#2:*******************************************************************
+//            ucalc.c ucalc2.c xedlcmd3.c xedcmd2.c xeini2.c xesub2.c xxexei.c xxeprt.c
+//            ustring.h xxedef.h 
+Subject: [PATCH 02/11] Fix mechanical CodeQL buffer/string-safety findings
+ across the tree
+
+Every strcat into a fixed-size buffer here had no verified relationship
+between the destination's remaining capacity and the source length -
+bounded each with strncat/an explicit length check, or eliminated the
+raw call in favor of memcpy once a bound was already established by a
+preceding guard the static analyzer doesn't credit (e.g. an early-return
+strlen(dest)+strlen(src)>=sizeof(dest) check a few lines above a strcat
+is logically equivalent to snprintf, but a bare strcat/strcpy pattern is
+what gets flagged either way).
+
+ gxe/src/gxedlg.c       |  2 +-
+	---- Not apply        alternatively expanded receive buffer at xxedef.h. interface.c set max chars by gtk_entry_set_max_length.
+ gxe/src/gxedlg.h       | 18 ++++++-----------
+	---- Not apply        same as gxedlg.c
+ gxe/src/gxepage.c      | 12 ++++++------
+	---- Not apply        same as gxedlg.c
+ gxe/src/ulib/u32703.c  |  2 +-
+	---- Not apply        3270 connection was deprecated.
+ gxe/src/ulib/ucalc.c   |  2 +-
+	@@@@ Apply.
+ gxe/src/ulib/ucalc2.c  |  2 +-
+	@@@@ Apply.           harmless, but.
+ gxe/src/ulib/ufile.c   |  6 +++---
+	---- No apply. #1:   target length is _MAX_PATH*2
+	---- No apply. #2:   target length is _MAX_PATH*2
+	---- No apply. #3:   caller is ufile1l2 which treates floppy 8.3 name.
+ gxe/src/ulib/ufile3.c  |  4 ++--
+	---- No apply.       target length is _MAX_PATH*2
+ gxe/src/ulib/ufile3f.c |  2 +-
+	---- No apply.       target length is >_4096*2  and FTP was deprecated(sshfs etc is alternative)
+ gxe/src/ulib/uproc.h   |  2 +-
+	---- No apply.        caller is initcmd[256], alternatively limiting cmd length to 240 at xeini2.c
+ gxe/src/ulib/uproc3.c  | 18 +++++++++--------
+	---- Not apply       Alternative: initcmd[256],cmdstr[_MAX_PATH+256], so limit cmd string length to 240 at xeini2.c,
+ gxe/src/xe/xecalc22.c  |  3 ++-
+	---- No apply.       ucalc_binop treates the case of Popd1==null.
+ gxe/src/xe/xedcmd2.c   | 21 ++++++++++++++------
+	---- No apply. #1:   target is [2+_MAX_PATH+1+sizeof(Sxpopt)], strcat src "-W" is after Gworkdir[_MAX_PATH] 
+	@@@@ Apply     #2:
+	---- Not apply #3:   alternative limits cmd length at xeini2.c
+	---- Not apply #4:   alternative limits cmd length. (Note. "UNX" is defined with "LNX")
+	---- Not apply #5:   same as #3
+ gxe/src/xe/xedcmd3.c   |  4 ++--
+	---- No apply.       target is [MAX_PATH*3+MAXCOLUMN], which is "-W"+Gworkdir[_MAX_PATH]
+ gxe/src/xe/xedlcmd3.c  |  2 +-
+	@@@@ Apply
+ gxe/src/xe/xefcmd3.c   |  5 +++--
+	@@@@ Apply           No default case of switch(Poption) for all caller, so if fcmdchkcidtop()!=0 pc point of Stopcid___
+	                     But it is dangerous to overwrite static area.
+ gxe/src/xe/xefunc2.c   |  2 +-
+	---- No apply.       when Pfiletype==-1, returns 4 if getting it from file failed.
+	                     if pc!=toplinedata, it means also *pc!=0 (static variable)
+ gxe/src/xe/xeini.c     |  4 ++--
+	---- No apply.       target is [4] and error if strlen(src)>=4 at line 795.
+ gxe/src/xe/xeini2.c    | 44 ++++++++++++++++++++++++++++++++----------
+	---- No apply.  #1   [65] is not last but specific position
+	@@@@ Apply      #2   Except, CIDTcidfmt[6] is null terminated at inircid
+	---- No apply.  #3   See uproc.h
+	---- No apply.  #4   See uproc.h
+	---- No apply.  #5   strcpy append last null.
+	---- No apply.  #6   strcpy append last null.
+	---- No apply.  #7   strcpy append last null.
+	@@@@ Apply      #8
+ gxe/src/xe/xesub.c     |  2 +-
+	@@@@ Apply
+ gxe/src/xe/xetso.c     |  2 +-
+	---- No apply.       TSO function was deprecated
+ gxe/src/xp/xppf.c      |  2 +-
+	---- No apply.       unit*count may not be overflow(>=4G) as one line length
+ gxe/src/xsub/xfg.c     |  2 +-
+	@@@@ Apply.           
+ gxe/src/xxeprt.c       | 27 ++++++++++++++++++--------
+	@@@@ Apply   .       Alternatively, reject print if linenosz>8 (lineno>99,999,999  or filesize>0xffffffff)
+ gxe/src/xxexei.c       |  5 +++--
+	---- Not apply. #1   alternatively force XESUB_DBCSSPLITCTR(xesub2.c:xesub_cleardbcs1) to return <=4(MAX_MBCSLENLC).
+	@@@@ Apply   .  #2   target:Gcmdbuff[_MAX_PATH+MAXCOLUMN*UTF8_MAXCHARSZ], src for XCOPY cmd requires _MAX_PATH*2.
+	---- No Apply.  #3   target[_MAX_PATH+3] is enough(_MAX_PATH include null terminator). 
+ 25 files changed, 119 insertions(+), 76 deletions(-)
+
+//vbG3:261013 githubPatch#3:****************************************************************
+              xfs.c
+
+Subject: [PATCH 03/11] Add 2 missed bounded-write conversions: xepan23.c,
+ xfs.c
+
+Two files were missed when this branch was first built: xepan23.c had 3
+strcpy calls into fixed-offset fields of a caller-provided record
+(UPANCopt/UPANGopt/UPANGfnm[]), converted to snprintf bounded by the
+field's known column width (MAXCOLUMN/_MAX_PATH). xfs.c had 4 strcpy calls
+into fixed-size static buffers with no length relationship to their
+source, converted to strncpy with an explicit terminator.
+---
+ gxe/src/xe/xepan23.c | 6 +++---
+	---- Not Apply      src operand is limited by "MAXCULOMN-Sutilcolstart"  as input field and it is <_MAX_PATH
+ gxe/src/xsub/xfs.c   | 8 ++++----
+	@@@@ Apply           _MAX_PATH may not contains last null depending the distribution.
+ 2 files changed, 7 insertions(+), 7 deletions(-)
+
+//vbG2:261013 githubPatch#6:**********************************************************************
+              dlcmd4.c
+Subject: [PATCH 06/11] Fix 6 small independent static-analysis findings
+
+Six unrelated one-or-two-site issues, each too narrow to warrant its own
+change:
+
+- xedlcmd4.c: dlcmdundelfromsave()'s index is read on a path where it was
+  never assigned - initialize at declaration.
+- ufile1l.c: filegetdevicename() used sscanf's return value without
+  checking it, so a malformed /proc/diskstats line could leave mj/mn/
+  devname partially set and get compared anyway; also bounds the %s
+  conversion to the destination buffer size.
+- ucvebc.c, utf3.c: a null check exists on Ppoutlen/Ppreadlen but the
+  pointer gets dereferenced regardless in the code that should be guarded
+  by it - the check itself needs to gate the dereference, not just exist
+  nearby.
+- xppf.c: ufwrite() computed pageoutlen+=unit*count as a 32-bit int
+  multiply before widening to long, so the product itself can overflow
+  before the addition ever sees the wider type - cast an operand to long
+  before multiplying.
+- uerr.c: fprintf(Shandle1,ppathmsg) used a non-literal value as the
+  format string; any %-conversion characters inside it get interpreted
+  instead of printed literally.
+- xfg.c: chkLang() malloc'd a UTF-8 work buffer sized exactly to the
+  expected max length, then wrote a trailing NUL into it via a later
+  call - off-by-one, widen the allocation by one byte.
+---
+- ucvebc.c, utf3.c: 
+    ---- Not Apply  there are no caller with Poutlen==null. And it should not be null.
+- uerr.c: 
+	---- Not apply, pathmsg never contains "%".
+- ufile1l.c:
+    @@@@ Apply.
+- utf3.c: 
+    @@@@ Apply, currently there is no caller with Preadlen==null. but apply for future safety.
+- xedlcmd4.c:
+    @@@@ Apply  It is initialized at sscanf(,&index,),but sscanf may faile.
+- xppf.c:      
+    ---- Not Apply   ovwrflow case exceeds xe's capability, apply if compiler warns.
+- xfg.c: chkLang() 
+    ---- Not apply   same as pathch 02/11
+- xcv.c: 
+    ---- Not apply   listconverter()/mapinitcallInternalTable() calls mapinit() after confirmed Pmapfile!=null
+ 7 files changed, 10 insertions(+), 9 deletions(-)
+//**********************************
+Subject: [PATCH 09/11] Scoped mitigation for weak credential storage in the FTP host-file (CWE-312/327)
+
+The ::xehosts file stores FTP host credentials obfuscated with a fixed,
+keyless XOR-style transform - this protects against casual inspection
+only, not against anyone with read access to the file or a copy of it.
+Rather than a larger storage-model change (OS-keychain migration), this
+applies a scoped mitigation: uftphoststbinit() now self-heals the file's
+permissions to owner-only (0600) on every load, and a comment on
+uftphostscrypt() documents precisely what guarantee the obfuscation does
+and doesn't provide, pointing at the existing in-memory-only alternative
+(UFTPHFMEMPSWD) for anyone who needs real secrecy.
+---
+ gxe/src/ulib/uftp.c | 7 +++++++
+	---- Not Apply, FTP will be deprecated.
+ 1 file changed, 7 insertions(+)
+//**********************************
+Subject: [PATCH 11/11] Use usecure_wfopen() in dcmdprintexec() for consistency
+ with the rest of this branch
+
+---
+ gxe/src/xe/xedcmd2.c | 12 ++++++------
+	---- Not apply        gedit create file with 664
+ 1 file changed, 6 insertions(+), 6 deletions(-)
+
+//vbG1:261009*support url encoding/decording ****************************************
+//            ucvucs.c/h xcv.c xefcmd5.c
+//vbG0:260926 ARM:cwd recover always
+//            xe.c
+//*v130E *** 2026/08/05 upload 
+//vbF3:260720*TC cmd; support android datatype L/M for =(copy) operation
+//            xecalc2.c xecalc22.c
+//vbF2:260720*support android currentTimeMills(unit miliseconds) by /M
+//            ucalc.c/h ucalc2.c xbc
+//vbF1:260430 coding miss
+//             xedir2.c
+//vbF0:260430 Axe warning
+//             xedcmd3.c xedir.c xedlcmd.c xedir2.c xefunc2.c xefile6.c
 //*v130D *** 2025/12/14 upload ********************************************
 //vbEr:251206 add HCO cmd for hardcopy
 //            HCO EOL|NOEOL|?

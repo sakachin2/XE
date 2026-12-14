@@ -1,8 +1,9 @@
-//*CID://+vbDdR~:                              update#=  360       //~vbDdR~
+//*CID://+v7i3R~:                              update#=  363       //~v7i3R~
 //*************************************************************
 //*uerrexit/uerrmsg/uerrexit_init/uerrmsg_init/ugeterrmsg**
 //*uerrapi1,uerrapi1x,uerrapi0,uerrapi0x                           //~v040R~
 //*************************************************************
+//v7i3:260927 for also ARM, use xeerrmsg.uid                       //~v7i3I~
 //vbDd:250704 compiler err c2059(typedef function). missing *      //~vbDdI~
 //vbDa:250703 (gxe)helpmsg was not controled by scr height.        //~vbDaI~
 //v7e2:250626 (Win)flush when abend                                //~v7e2I~
@@ -288,15 +289,15 @@ static char  Stitle1[MAXTITLE]="";
 static int   Sinit2=0;		//init called sw
 static FILE *Shandle2;
 static char  Stitle2[MAXTITLE]="";
-//static UEXITFUNC *Sexitfunc;                                     //+vbDdR~
-static UEXITFUNC Sexitfunc;                                        //+vbDdI~
+//static UEXITFUNC *Sexitfunc;                                     //~vbDdR~
+static UEXITFUNC Sexitfunc;                                        //~vbDdI~
 static UPOPUPMSG *Supopupmsg;	//upopupmsg func addr           //~5902R~
 static void *Sexitparm;
 static UCHAR Sexitmapfile[_MAX_PATH];                              //~v101R~
-#ifndef ARM                                                        //~v702I~
+//#ifndef ARM                                                        //~v702I~//+v7i3R~
 static FILE *Sfhstack;                                             //~v6T7I~
 static char *Sworkdir;                                             //~v6T7I~
-#endif                                                             //~v702M~
+//#endif                                                             //~v702M~//+v7i3R~
 //****************************
 static unsigned char Sattr2='\x17';	//default:white char on blue back ground
 //******************************************************
@@ -2090,7 +2091,7 @@ size_t ufwriteWCONS(char *Pmsg,size_t Punit,size_t Pcount,FILE *Pfh)//~vaucI~
 //**************************************************************** //~v6T7I~
 void uerrmsg_initstart(char *Pworkdir)                             //~v6T7I~
 {                                                                  //~v6T7I~
-#ifndef ARM                                                         //~vb26I~//~v6T7I~
+//#ifndef ARM                                                         //~vb26I~//~v6T7I~//~v7i3R~
 	ULONG pid;                                                     //~v6T7I~
     char fpath[_MAX_PATH];                                         //~v6T7I~
 //******************                                               //~v6T7I~
@@ -2098,25 +2099,26 @@ void uerrmsg_initstart(char *Pworkdir)                             //~v6T7I~
     Guerropt2|=GBL_UERR2_INIT_INPROG; //xe init in progress        //~v6T7I~
     pid=ugetpid();                                                 //~vb26I~//~v6T7I~
     sprintf(fpath,"%s%s.%ld",Pworkdir,ERRFNM_STACK,pid);           //~v6T7I~
+    UTRACEP("%s:fpath=%s\n",UTT,fpath);                            //~vbDdI~
     Sfhstack=fopen(fpath,"w");                                     //~v6T7I~
-#endif                                                             //~v6T7I~
+//#endif                                                             //~v6T7I~//~v7i3R~
 }                                                                  //~v6T7I~
 //**************************************************************** //~v6T7I~
 void uerrmsg_initstack(char *Pmsg)                                 //~v6T7R~
 {                                                                  //~v6T7I~
-#ifndef ARM                                                        //~v6T7I~
+//#ifndef ARM                                                        //~v6T7I~//~v7i3R~
 //******************                                               //~v6T7I~
 	if (Sfhstack)                                                  //~v6T7I~
     {                                                              //~v6T7I~
 	    Guerropt2|=GBL_UERR2_INIT_MSGSTACK;                        //~v6T7I~
     	fprintf(Sfhstack,"%s\n",Pmsg);                             //~v6T7I~
     }                                                              //~v6T7I~
-#endif                                                             //~v6T7I~
+//#endif                                                             //~v6T7I~//~v7i3R~
 }                                                                  //~v6T7I~
 //**************************************************************** //~v6T7I~
 void uerrmsg_initcomp()                                            //~v6T7I~
 {                                                                  //~v6T7I~
-#ifndef ARM                                                        //~v6T7I~
+//#ifndef ARM                                                        //~v6T7I~//~v7i3R~
 	ULONG pid;                                                     //~v6T7I~
     char fpath[_MAX_PATH];                                         //~v6T7I~
 //******************                                               //~v6T7I~
@@ -2137,7 +2139,7 @@ void uerrmsg_initcomp()                                            //~v6T7I~
 	    sprintf(fpath,"%s%s.%ld",Sworkdir,ERRFNM_STACK,pid);       //~v6T7R~
     	uremove(fpath);                                            //~v6T7R~
     }                                                              //~v6T7I~
-#endif                                                             //~v6T7I~
+//#endif                                                             //~v6T7I~//~v7i3R~
 }                                                                  //~v6T7I~
 #ifdef XXE                                                         //~vbDaI~
 void  uerrhelpmsgSetScrHeight(int PscrH)                           //~vbDaI~

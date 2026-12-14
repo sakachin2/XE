@@ -1,7 +1,8 @@
-//*CID://+v7dLR~:                             update#=    3;       //~v7dLI~
+//*CID://+v7iyR~:                             update#=   28;       //~v7iyR~
 //***********************************************************************//~v026I~
 //* utrace.c                                                       //~v022R~
 //***********************************************************************
+//v7iy:261117 UTRACE, display file name (__FILE__)                 //~v7iyI~
 //v7dL:241106 utrace; del space between funcname and lineno(%-12s==>%s)//~v7dLI~
 //v7bA:240419 (Bug of vbzu)trace off revive by reopen              //~4419I~
 //vbzu:240302 add test option to notrace while mapinit for performance. (del prev option /Yn/Nn to winNT option)//~vbzuI~
@@ -80,6 +81,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdarg.h>                                             //~6203I~
+#include <ctype.h>                                                 //~v7dLI~
 #ifdef UNX                                                         //~v321R~
     #include <errno.h>                                             //~v321R~
     #include <time.h>                                              //~v321R~
@@ -134,6 +136,7 @@
 #include <ulibarm.h>	//timeb.h                                  //~v771I~
 #define UFTIME                                                     //~v711I~
 #include <umiscf.h>                                                //~v711I~
+#include <uparse.h>                                                //~v7iyI~
 
 //****************************************************************
 #ifdef DOS                                                         //~v026I~
@@ -393,11 +396,11 @@ void utrace_flush(char *Pcmt)                                      //~v778R~
         UTRACEP("utrace.flush:%s\n",Pcmt);                         //~v778R~
  		fflush(Sfile);                                             //~v778I~
     }                                                              //~v778I~
-	if (Sfile_force)  //file opened                                //+v7dLI~
-    {                                                              //+v7dLI~
-        UTRACEP("utrace_force.flush:%s\n",Pcmt);                   //+v7dLI~
- 		fflush(Sfile_force);                                       //+v7dLI~
-    }                                                              //+v7dLI~
+	if (Sfile_force)  //file opened                                //~v7dLI~
+    {                                                              //~v7dLI~
+        UTRACEP("utrace_force.flush:%s\n",Pcmt);                   //~v7dLI~
+ 		fflush(Sfile_force);                                       //~v7dLI~
+    }                                                              //~v7dLI~
 }                                                                  //~v778I~
 //****************************************************************//~6203I~
 //* printf format trace                                         //~6203I~
@@ -449,6 +452,26 @@ void utracepop(char *Pfmt,...)                                     //~v041R~
 #endif                                                             //~v5j0I~
     return;                                                     //~6203I~
 }//utracepop                                                       //~v041R~
+//**************************************************************** //~v7iyR~
+//* setup UTT                                                      //~v7iyR~
+//**************************************************************** //~v7iyR~
+char *utrace_UTT(char *Pfunc,int Pline,char *Pfile)                //~v7iyR~
+{                                                                  //~v7iyR~
+	char *pc=strrchr(Pfile,DIR_SEPC);                              //~v7iyR~
+                                                                   //~v7iyR~
+    if (!pc)                                                       //~v7iyR~
+    	pc=Pfile;                                                  //~v7iyR~
+    else                                                           //~v7iyR~
+        pc++;                                                      //~v7iyR~
+    int len=(int)strlen(pc);                                       //~v7iyR~
+    if (len>2 && !strcmp(pc+len-2,".c"))                           //~v7iyR~
+        len-=2;                                                    //~v7iyI~
+    else                                                           //~v7iyI~
+    if (len>4 && !strcmp(pc+len-4,".cpp"))                         //~v7iyR~
+        len-=4;                                                    //~v7iyI~
+	snprintf(Gtracehdr,GTRACEHDRSZ,"%s/%.*s-%d",Pfunc,len,pc,Pline);//~v7iyR~
+	return Gtracehdr;                                              //~v7iyR~
+}                                                                  //~v7iyR~
 //**************************************************************** //~v6b6I~
 //* printf format trace regardless trace option for elapsed time chk//~v6b6I~
 //**************************************************************** //~v6b6I~
@@ -543,6 +566,17 @@ void utrace_ebc(char * Pfile,int Pline,int Ptype,char *Pcomment,void *Paddr,int 
     LOCK_LEAVE()                                                   //~v5j0I~
 #endif                                                             //~v5j0I~
 }                                                                  //~v322R~
+//**************************************************************** //~v7dLI~
+//*show filename addtional to funcname                             //~v7dLI~
+//**************************************************************** //~v7dLI~
+static int swutraceD;                                              //~v7dLI~
+void utraceD(char * Pfunc,int Pline,char *Pfile,int Ptype,char *Pcomment,void *Paddr,int Plen)//~v7dLI~
+{                                                                  //~v7dLI~
+	utrace_UTT(Pfunc,Pline,Pfile);  //set Gtracehdr;               //~v7dLI~
+    swutraceD=1;                                                   //~v7dLI~
+	utrace(Pfunc,Pline,Ptype,Pcomment,Paddr,Plen);                 //~v7dLR~
+    swutraceD=0;                                                   //~v7dLI~
+}                                                                  //~v7dLI~
 //****************************************************************
 //*parm1 :source file name
 //*parm2 :source file line
@@ -619,6 +653,12 @@ void utrace (char * Pfile,int Pline,int Ptype,char *Pcomment,void *Paddr,int Ple
 //            comm);                                               //~v57bR~
 //  nextpos=sprintf(dump,"= %s = %-12s-%4d %s:",                   //~v57bR~//~v6ViR~
 //  nextpos=sprintf(dump,"= %s = %-12s-%d %s:",                    //~v6ViI~//~v7dLR~
+  if (swutraceD)                                                   //~v7dLI~
+    nextpos=sprintf(dump,"= %s = %s %s",                           //~v7dLR~
+            utracectime(),                                         //~v7dLI~
+            Gtracehdr,                                             //~v7dLI~
+            comm);                                                 //~v7dLI~
+  else                                                             //~v7dLI~
     nextpos=sprintf(dump,"= %s = %s-%d %s:",                       //~v7dLI~
             utracectime(),                                         //~v57bI~
             Pfile+i+1,Pline,                                       //~v57bR~
@@ -648,6 +688,12 @@ void utrace (char * Pfile,int Pline,int Ptype,char *Pcomment,void *Paddr,int Ple
 //              comm);                                             //~v57bR~
 //      nextpos=sprintf(dump,"= %s = %-12s-%4d %s:",               //~v57bR~//~v6ViR~
 //      nextpos=sprintf(dump,"= %s = %-12s-%d %s:",                //~v6ViI~//~v7dLR~
+  	if (swutraceD)                                                 //~v7dLI~
+    	nextpos=sprintf(dump,"= %s = %s %s",                       //~v7dLR~
+            utracectime(),                                         //~v7dLI~
+            Gtracehdr,                                             //~v7dLI~
+            comm);                                                 //~v7dLI~
+  	else                                                           //~v7dLI~
         nextpos=sprintf(dump,"= %s = %s-%d %s:",                   //~v7dLI~
                 utracectime(),                                     //~v57bI~
                 Pfile+i+1,Pline,                                   //~v57bR~
@@ -1394,3 +1440,40 @@ int utrace_term(int Popt)                                          //~v6B1I~
     Sutraceopt=0;                                                  //~v6B1I~
     return 0;                                                      //~v6B1I~
 }//utrace_term                                                     //~v6B1I~
+//*************************************************************    //~v7iyI~
+void utrace_pot(char *Putt,char *Pcmt,char *Ppot,void *Ppodt,int Popdno)//~v7iyR~
+{                                                                  //~v7iyI~
+	#define MAX_WORD_SIZE 256                                      //~v7iyI~
+	#define MAX_WORD_CTR  16                                       //~v7iyI~
+	#define NULLDELM '_'                                           //~v7iyI~
+	char word[MAX_WORD_SIZE];                                      //~v7iyI~
+	char words[MAX_WORD_SIZE*MAX_WORD_CTR]={0};                    //~v7iyI~
+    int ii,lentotal,maxtotal=(int)sizeof(words);                   //~v7iyR~
+    char *pc=Ppot,*pco=words;;                                     //~v7iyI~
+    PUPODELMTBL podt=(PUPODELMTBL)Ppodt;                           //~v7iyR~
+    int maxctr=min(Popdno,MAX_WORD_CTR);                           //~v7iyI~
+//***************                                                  //~v7iyI~
+//    printf("putt=%s\n",Putt);                                    //~v7iyI~
+	lentotal=0;                                                    //~v7iyR~
+    for (ii=0;ii<maxctr;ii++,podt++)                               //~v7iyI~
+    {                                                              //~v7iyI~
+    	int lenput;                                                //~v7iyI~
+//      UTRACEP("ii=%d,Ppopdt=%p\n",ii,Ppodt);                     //~v7iyI~
+        if (Ppodt)                                                 //~v7iyI~
+        {                                                          //~v7iyI~
+			char chdelm=podt->upodelm;                             //~v7iyI~
+			lenput=snprintf(word,sizeof(word),"[%s](%d%c) ",pc,(int)podt->upodelmoffs,chdelm?chdelm:NULLDELM);//+v7iyR~
+        }                                                          //~v7iyI~
+        else                                                       //~v7iyI~
+			lenput=snprintf(word,sizeof(word),"[%s] ",pc);         //~v7iyR~
+    	pc+=(int)strlen(pc)+1;                                     //~v7iyI~
+        int len=min(maxtotal-lentotal-1,lenput);                   //~v7iyI~
+        strncpy(pco,word,(size_t)len);                             //~v7iyI~
+        pco+=lenput;                                               //~v7iyI~
+        *pco=0;                                                    //~v7iyI~
+        lentotal+=lenput;                                          //~v7iyI~
+        if (lentotal>=maxtotal)                                    //~v7iyI~
+        	break;                                                 //~v7iyI~
+    }                                                              //~v7iyI~
+    UTRACEP("%s:%s:opdno=%d,pot=%s\n",Putt,Pcmt,Popdno,words);     //~v7iyR~
+}                                                                  //~v7iyI~

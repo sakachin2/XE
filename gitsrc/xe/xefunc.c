@@ -1,8 +1,10 @@
-//*CID://+vbDyR~:                             update#=  446;       //+vbDyR~
+//*CID://+vbGCR~:                             update#=  472;       //~vbGCR~
 //*************************************************************
 //*xefunc.c
 //************************************************************* //~v020I~
-//vbDy:250828 put CMD string to kbdtrace                           //+vbDyI~
+//vbGC:261129 wkbuff not init,UTRACEP show long not init storage   //~vbGCI~
+//vbGr:261117 filename list; path is green on list, but enter show partial green//~vbGrI~
+//vbDy:250828 put CMD string to kbdtrace                           //~vbDyI~
 //vbDb:250704 display func description(FTnamee/j) to scrtype err   //~vbDbI~
 //vby1:230323 sys/timeb.h is not found on ARM                      //~vby1I~
 //vbvk:221130 0.1 alias cmd; allow line comment starting by #      //~vbvkI~
@@ -932,7 +934,8 @@ static 	FTFUNC *func_draw[UCWMAXTYPE]={func_draw_pan,func_draw_file,//~v020R~
     FUNCTBL *pft=0;	//FUNKTBL ptr                                  //~vaf9R~
     FUNCTBL *pfto;                                                 //~va3ZI~
 //  char wkbuff[MAXCOLUMN+1];                                      //~v0imR~//~va04R~
-    char wkbuff[MAXPARMSZ+1];                                      //~va04I~
+//  char wkbuff[MAXPARMSZ+1];                                      //~va04I~//~vbGCR~
+    char wkbuff[MAXPARMSZ+1]={0};                                  //~vbGCI~
 //#ifdef W32                                                       //~v651R~
 #if defined(W32)||defined(XXE)                                     //~v651I~
     struct timeb tmb;                                              //~v560I~
@@ -946,7 +949,7 @@ static int Sccfuncmsgctr=0;                                        //~v75zI~
 #endif                                                             //~va1rI~
 //*********************
 //  UTRACEP("xefunc.funccall keytype=%d,key=%s,UCWflg2=0x%x,keydata=%s,ut8=%s\n",Pkeytype,Pkey,Ppcw->UCWflag2,Ppcw->UCWkeydata,Ppcw->UCWkeydata_utf8str);//~vbi3R~//~vbr5R~
-    UTRACEP("xefunc.funccall Pkeytype=%d,key=%s,UCWflg2=0x%x,keydata=%s,utf8=%s\n",Pkeytype,ucode2str(0,Pkey,0),Ppcw->UCWflag2,ucode2str(1,Ppcw->UCWkeydata,0),ucode2str(2,Ppcw->UCWkeydata_utf8str,0));//~vbr5R~
+    UTRACER("Pkeytype=%d,Pkey=%s,ucode2str=%s,UCWflg2=0x%x,keydata=%s,utf8=%s",Pkeytype,Pkey,ucode2str(0,Pkey,0),Ppcw->UCWflag2,ucode2str(1,Ppcw->UCWkeydata,0),ucode2str(2,Ppcw->UCWkeydata_utf8str,0));//~vbr5R~//~vbGCR~
     if (Ppcw->UCWsplitid==Gscrcurclient)//not draw other client case//~v012R~
     {			//protect other client rcsr destroy             //~v012R~
 	Ppcw->UCWrcsrx	=Gcsrposx-Ppcw->UCWorgx;	//relative pos-x//~5128R~
@@ -969,7 +972,7 @@ static int Sccfuncmsgctr=0;                                        //~v75zI~
         uskey=(USHORT)((code)|(*(Pkey+1)<<8));	//uskey:scan+char  for dupkeychk//~vanaI~
       else                                      //*Pkey:scancode   //~vanaI~
         uskey=(USHORT)((code<<8)|*(Pkey+1));                       //~v691R~
-        UTRACEP("funccall uskey=%04x\n",uskey);                    //~vanaR~
+        UTRACER("uskey=%04x",uskey);                    //~vanaR~  //+vbGCR~
     }                                                              //~v691I~
 	switch (Pkeytype)
 	{
@@ -1113,6 +1116,7 @@ static int Sccfuncmsgctr=0;                                        //~v75zI~
     }                                                              //~v691I~
     if (pft && !UCBITCHK(pft->FTflag,FTFCSRKEY)) //not char     //~5504I~
     {                                                              //~v53mI~
+		UTRACEP("%s:not char\n",UTT);                              //~vbDyI~
 //  	if (getfldinput(Ppcw,CMDLINENO,0,wkbuff))	//input on cmdline//~v0imR~
 #ifdef UTF8SUPPH                                                   //~va00I~
 //    	if (BYUTF8_funcgetlongcmd(Ppcw,wkbuff))	//input on cmdline //~va00R~//~va1rR~
@@ -1129,6 +1133,7 @@ static int Sccfuncmsgctr=0;                                        //~v75zI~
 //      	&&  pft->FTfuncid!=FUNCID_DEL)                      //~v035R~
 //    			setflddata(Ppcw,CMDLINENO,0,wkbuff);//drop pre space//~v035R~
 			Ppcw->UCWparm=wkbuff;				//set operand   //~5504M~
+            UTRACEP("%s:UCWparm=%s\n",UTT,wkbuff);                     //~vbDyI~//~vbGrR~
 		}                                                       //~5527I~
 		else                                                    //~5504M~
 			Ppcw->UCWparm=0;                                    //~5504M~
@@ -1262,6 +1267,7 @@ int funcsaveopdcodetype(int Popt,PUCLIENTWE Ppcw,char *Popd)       //~va1CR~
     char wkddct[_MAX_PATH*2];                                      //~vau7I~
 #endif                                                             //~vau7I~
 //*****************                                                //~va1CR~
+    UTRACEP("%s:opt=%04x\n",UTT,Popt);                             //~vbDyI~
 	funcsaveopd2codetype(0,Ppcw);                                  //~vawtM~
     pu8=Popd;                                                      //~va1CR~
 //  lenu8=strlen(pu8);                                             //~va1CR~//~vb30R~
@@ -1273,7 +1279,9 @@ int funcsaveopdcodetype(int Popt,PUCLIENTWE Ppcw,char *Popd)       //~va1CR~
 //      lenlc=pan300stacksetctfromcmdbuffsub(0,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc));//~vau7R~
 //#ifdef LNX                                                       //~vavpR~
 #if defined(LNX) || defined(W32UNICODE)                            //~vavpI~
-        lenlc=pan300stacksetctfromcmdbuffsub(0,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc),wkdddata,wkdddbcs,wkddct,sizeof(wkdddata),&lendd);//~vau7I~
+//      lenlc=pan300stacksetctfromcmdbuffsub(0,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc),wkdddata,wkdddbcs,wkddct,sizeof(wkdddata),&lendd);//~vbGrR~
+		int opt2=P3SCCBSO_SETPATH; //            0x01 //set codetbl same in the path//~vbGrI~
+        lenlc=pan300stacksetctfromcmdbuffsub(opt2,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc),wkdddata,wkdddbcs,wkddct,sizeof(wkdddata),&lendd);//~vbGrI~
 #else                                                              //~vau7I~
         lenlc=pan300stacksetctfromcmdbuffsub(0,pu8,wkfpathlc,wkfpathct,sizeof(wkfpathlc),NULL,NULL,NULL,0,NULL);//~vau7I~
 #endif                                                             //~vau7I~
@@ -1402,7 +1410,8 @@ static UCHAR Sspecialeditcmd[]=PGMID;                              //~v55cR~
 	UCHAR *pcop,*pcend,*pdelm;                                  //~v020R~
 //  UCHAR wkbuff[MAXCOLUMN+1];                                     //~v0imR~//~va04R~
 //  UCHAR wkpot[MAXCOLUMN+1];                                      //~v08lI~//~va04R~
-    UCHAR wkbuff[MAXPARMSZ+1];                                     //~va04I~
+//  UCHAR wkbuff[MAXPARMSZ+1];                                     //~va04I~//~vbGCR~
+    UCHAR wkbuff[MAXPARMSZ+1]={0};                                 //~vbGCI~
     UCHAR wkpot[MAXPARMSZ+1];                                      //~va04I~
     UCHAR wkbuff_LC[MAXPARMSZ+1];                                  //~vavQI~
     UCHAR wkbuff_CT[MAXPARMSZ+1];                                  //~vavQI~
@@ -1427,6 +1436,7 @@ static UCHAR Sspecialeditcmd[]=PGMID;                              //~v55cR~
 #endif                                                             //~v55WI~
 //  UCHAR *pcw1,*pcw2;                                             //~v13aR~
 //************************************
+	UTRACEP("%s:\n",UTT);                                          //~vbDyI~
 //#ifdef WXE                                                       //~v651R~
 #ifdef WXEXXE                                                      //~v651I~
     Spendatcmd=0;                                                  //~v55WI~
@@ -1459,7 +1469,7 @@ static UCHAR Sspecialeditcmd[]=PGMID;                              //~v55cR~
     	return 0;                                                  //~v67DI~
   }                                                                //~v161I~
 	UTRACEP("func_cmd Ppcw=%p\n",Ppcw);                     //~v035R~//~vbi3R~
-	UTRACEPF2("%s:cmd=%s\n",UTT,wkbuff);                           //+vbDyI~
+	UTRACEPF2("%s:cmd=%s\n",UTT,wkbuff);                           //~vbDyI~
 	UTRACED("func_cmd",wkbuff,(int)cmdlen);                        //~vbi3I~
                                                                 //~v035I~
     if (*wkbuff=='=')           //menu call                     //~5504I~
@@ -1490,7 +1500,13 @@ static UCHAR Sspecialeditcmd[]=PGMID;                              //~v55cR~
 //  		UPARSE2USEAREAPARM|UPARSE2SETCONTDELM,",;"))>=4)       //~v13aR~
     		UPARSE2USEAREAPARM|UPARSE2SETCONTDLM2,",;"))>=4)       //~v13aI~
     	return rc;			//umalloc failed                    //~v06pI~
+    UTRACEP("%s:after uparse2 wkbuff=%s\n",UTT,wkbuff);            //~vbDyI~
+    UTRACED("pupod0",pupod0,(int)sizeof(UPODELMTBL)*wordno);       //~vbGrR~
+//  UTRACED("wkppot",wkpot,(int)((pupod0+wordno-1)->upodelmoffs));           //~vbDyI~//~vbGrR~
+    UTRACEPOT("wkppot",wkpot,pupod0,wordno);                       //~vbGrR~
     funcuparse2_LC(0,Ppcw,wkbuff,wordno,wkbuff_LC,wkbuff_CT,sizeof(wkbuff_LC));//parse lccmd//~vavQR~
+    UTRACED("after funcuparse2_LC lc",Ppcw->UCWcmdLC,Ppcw->UCWcmdLClen);//~vbDyR~
+    UTRACED("after funcuparse2_LC ct",Ppcw->UCWcmdCT,Ppcw->UCWcmdLClen);//~vbDyI~
 //  pupod0=pupod;                                                  //~v08lR~
     pupod=pupod0;                                                  //~v08lR~
 	for (ii=0;ii<wordno;ii++,pupod++)                           //~v06pI~
@@ -1672,6 +1688,7 @@ static UCHAR Sspecialeditcmd[]=PGMID;                              //~v55cR~
 
     Ppcw->UCWpfunct=Gproclastpft=pft;	//reset Execute to cmd processor//~5228R~
 	Ppcw->UCWparm=pcop;	//command parm	
+    UTRACEP("%s:UCWparm=%s\n",UTT,Ppcw->UCWparm);                  //~vbDyR~
   if (!(rc=funccmdprechk(Ppcw,pft)))	//cotinuous err            //~v09mR~
   {                                                                //~v09mI~
     csrsetwait(1);                      //display wait csr         //~v09lI~

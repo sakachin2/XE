@@ -14,44 +14,32 @@ a:hover{font-weight:bold;}-->
 <PRE>
 <SPAN STYLE="color:#000000;font-size:12pt;">    = Submit file.
 
-        SUBmit  [* | file-name [*] ] [parms,...]
+        SUBmit [* | ** | file-name ] [ ** parms,...]
+
                         [&lt;input-redirect-file-name] [&gt;output-redirect-file-name]
 
-            -Specify filename to submit file other than currently editing.
-             If PATH environment variable is not properly setup,it should be
-             contain path information. *\ , ^*\ , :: is available in these case.
+           - The first parameter is the filename to be executed.
+             You can use symbols such as `*`, `^*`, or `::`.
+             Use `*` when you want to execute the file currently being edited,
+             this is appropriate if the file requires parameters.
+             If no parameters are needed, you can simply use `SUB`.
+             `**` means that the original file is executed,
+             regardless of whether the file currently being edited has been modified.
+             `*` is useful when you want to perform iterative `SUB` operations
+             based on partial modifications, without altering the original file itself.
+               Example: `SUB *`
+             To execute the original file as it exists on the disk.
+               `SUB **`
 
-            -The 1st &quot;*&quot; parameter means the file currently editing is executed,
-             use when parms is also required.
-             If no additional parm required enter &quot;SUB&quot; simply.
-             For <A href="HID_TSOE_E.htm">TSO file</A>,&quot;SUB&quot; execute the JCL file on the remote system.
+           - The 2n parameters and followings are those passed to the executable
+             represented as `%n` (on Windows) or `$n` (on Linux).
+             '**' means the filename itself currently opened,          
+             If that is parameter itself enclose it by quotation marks&#8212;`&quot;**&quot;`.
 
-            -The 2nd &quot;*&quot; parameter means the file currently editing is passed to
-             the 1st parameter file.(&quot;*&quot; is replaced by the file name).
-             To pass the character &quot;*&quot;,enclose it by quotation.
-             When the opened file is updated,the contents are saved to a temporary file,
-             then the temporary file name is passed to the 1st operand file.
-             This is convenient in the case of repeated submit with a little update
-             and finally cancel update.
-             ex.) &quot;SUB subtool *&quot;.
-             To pass the original filename use &quot;**&quot; as parameter.
-             ex.) &quot;SUB subtool * **&quot;
-             To pass &quot;**&quot; itself enclose it by quotation.
+           - To use standard input/output redirection,          
+               &quot;SUB ** &lt;stdin-file &gt;stdout-file
+ 
 
-            -If the file is (member of) remote <A href="HID_TSOE_E.htm">TSO dataset</A>,parameters except filename
-             is ignored.
-             Enter &quot;SUB&quot; on the panel the file opened.
-             Or on any panel, enter &quot;SUB filename&quot;.
-             Filename format is dest:'DSN(MEMB)'.
-             If the opened file is updated,the contents are send to TSO dataset,
-             'XE3270.TEMP.SUBMIT' as default, the TSO SUBMIT cmd is issued.
-             Allocate this Sequential Dataset beforehand.
-             Or you can specify other Dataset(Member) by SUBMITWORK= statement on ::xe3270cfg
-
-            -To protect HUNG by stdin input wait issued by submitted file,
-             there are some case &quot;&lt;NUL&quot; (&quot;&lt;/dev/null under UNX) is appended as default
-             when input redirect is not specified.
-             Those cases are output redirect is specified or SUB on =6 screen etc.
 
 </SPAN></PRE>
 </BODY>

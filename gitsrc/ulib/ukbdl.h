@@ -1,8 +1,10 @@
-//*CID://+vbC8R~:                             update#=   79;       //+vbC8R~
+//*CID://+vbGcR~:                             update#=   86;       //~vbGcR~
 //****************************************************************
 //ukbdl.h    (intf between ukbd and ukbdlnxc)                      //~v324R~
 //****************************************************************
-//vbC8:250117 (Lnx) add qterminal xeGetFont.sh                     //+vbC8I~
+//vbGc:261023 add option --t to trace to utrace.out while ukbd initializing-->aboundan -d01 cover it//+vbGcI~
+//v7ij:261012 guthub recomendation;termios missing for LNX not ARM //~v7ijI~
+//vbC8:250117 (Lnx) add qterminal xeGetFont.sh                     //~vbC8I~
 //v6s2:140213 add xfce4-terminal as terminal emulator              //~v6s2R~
 //v6qh:131214 change terminal type:SCO Esc string by v6q6 as optional//~v6qhI~
 //v6a0:110520 Android porting(-DARM)                               //~v6a0I~
@@ -38,7 +40,8 @@
 //v342:000924 LINUX support(mono color option)                     //~v342R~
 //v324 000813:LINUX support                                        //~v324I~
 //**************************************************************** //~v324I~
-#ifdef ARM                                                         //~v6a0I~
+//#ifdef ARM                                                         //~v6a0I~//~v7ijR~
+#if defined(ARM) || defined(LNX) || defined(UNX)                   //~v7ijI~
     #include <termios.h>                                           //~v6a0I~
 #endif                                                             //~v6a0I~
 #ifdef UKBDL_GBL                                                   //~v50zI~
@@ -72,6 +75,7 @@ void ukbdl_init(int Popt,unsigned char *Pkeyassign);               //~v384R~
 #define UKBDL_BOLD       0x00008000  //use A_BOLD on CONSOLE       //~v5nbR~
 #define UKBDL_NOSCO      0x00004000  //no use terminal type:SCO esc string//~v6qhI~
 #define UKBDL_Z2         0x00002000  //^[[Z is F2 by SCO,if not S+Tab//~v6qhR~
+//#define UKBDL_UTRACE     0x00001000  //to utrace.out             //~vbGcR~
                                                                    //~v6qhI~
 #define OPTSTR_NOSCO  "NOSCO"                                      //~vangI~//~v6qhM~
 #define OPTSTR_Z2     "Z2"                                         //~v6qhI~
@@ -118,7 +122,7 @@ int ukbdl_gettermid(void);                                         //~v501I~
 #define    TERM_OTHERSIM 0x0800 //other x-terminal                 //~v57zR~
 #define    TERM_KONSOLE  0x0900 //Kubuntu Konsole                  //~v5kkI~
 #define    TERM_XFCE4TERM  0x0b00 //xfce4-terminal                 //~v6s2I~
-#define    TERM_QTERMINAL  0x0c00 //qterminal                      //+vbC8I~
+#define    TERM_QTERMINAL  0x0c00 //qterminal                      //~vbC8I~
 #define    TERM_AIXTERMSIM 0x1000 //aixterm                        //~v57ER~
 #define    TERM_DTTERMSIM  0x2000 //dtterm                         //~v57ER~
 #define    TERM_TELNET     0x3000 //through telnet(also for teraterm)//~v587I~

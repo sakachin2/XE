@@ -1,5 +1,6 @@
-//*CID://+v7e5R~:                                   update#= 1335; //~v7e5R~
+//*CID://+v7i2R~:                                   update#= 1337; //~v7i2R~
 //***********************************************************************
+//v7i2:260927 UTRACE ptr was %x, it should be %p                   //~v7i2I~
 //v7e5:250705 xeebc.map: reject SJIS_OPT=ENG/KANA and DBCS_CHARSET was mixed//~v7e5I~
 //v7dS:241115 errmsg for DBCS_CHARSET name if it is not DBCS by icu ebc2ucs1//~v7dSI~
 //vbBt:241114 add /ebc;defaultmapeuro                              //~vbBtI~
@@ -1118,8 +1119,8 @@ UTRACEP("%s:OPEN inp=%s,fh=%p,Ppcfg=%p\n",UTT,Pcfgfnm,fh,Ppcfg);                
 #ifdef UTF8EBCD                                                    //~v660I~
     		if (!stricmp(pval,EBCID_ENGEXT))     //CP939           //~v660R~
             {                                                      //~v7d5I~
-                if (*Ppcfg->UCECcsnamesbcs || *Ppcfg->UCECcsnamedbcs)//+v7e5I~
-					return errMixedCS();                           //+v7e5I~
+                if (*Ppcfg->UCECcsnamesbcs || *Ppcfg->UCECcsnamedbcs)//~v7e5I~
+					return errMixedCS();                           //~v7e5I~
             	Ppcfg->UCECflag|=UCECF_CP939;	//use internal map//~v660R~//~v66hR~
             	Ppcfg->UCECflag&=~UCECF_CP930;	//use internal map //~v7d5I~
 //          	Ppcfg->UCECflag2&=~(UCECF2_BASE|UCECF2_CP931);	//use internal map //~v7d5R~//~vbB9R~//~v7dmR~
@@ -1130,8 +1131,8 @@ UTRACEP("%s:OPEN inp=%s,fh=%p,Ppcfg=%p\n",UTT,Pcfgfnm,fh,Ppcfg);                
         	else                                                   //~v660I~
     		if (!stricmp(pval,EBCID_KANAEXT))      //CP930         //~v660R~
             {                                                      //~v7d5I~
-                if (*Ppcfg->UCECcsnamesbcs || *Ppcfg->UCECcsnamedbcs)//+v7e5I~
-					return errMixedCS();                           //+v7e5I~
+                if (*Ppcfg->UCECcsnamesbcs || *Ppcfg->UCECcsnamedbcs)//~v7e5I~
+					return errMixedCS();                           //~v7e5I~
             	Ppcfg->UCECflag|=UCECF_CP930;         //~v660R~    //~v66hR~
             	Ppcfg->UCECflag&=~UCECF_CP939;	//use internal map //~v7d5I~
 //          	Ppcfg->UCECflag2&=~(UCECF2_BASE|UCECF2_CP931);	//use internal map //~v7d5R~//~vbB9R~//~v7dmR~
@@ -4211,7 +4212,7 @@ int ucvext_setlocalconverter(int Popt,PUCVEXTCFG Ppcfg)            //~v6c4I~
             rc=4;                                                  //~v6c4I~
         }                                                          //~v6c4I~
     }                                                              //~v6c4I~
-    UTRACEP("%s:charset=%s,rc=%d,converter=%x\n",UTT,plocalcharset,rc,Ppcfg->UCECconverterlocal);//~v6c4I~//~vbB9R~
+    UTRACEP("%s:charset=%s,rc=%d,converter=%p\n",UTT,plocalcharset,rc,Ppcfg->UCECconverterlocal);//~v6c4I~//~vbB9R~//+v7i2R~
     return rc;                                                     //~v6c4I~
 }//ucvext_setlocalconverter                                        //~v6c4I~
 //*************************************************************************//~v66DI~
@@ -4489,7 +4490,8 @@ int ucvext_icuclose(int Popt,ULPTR Pconverter)                     //~v6hhI~
     int rc=0;                                                      //~v6f4I~
 //***********************                                          //~v6f4I~
     ICU_INITCHK(8);    //if icuinit not called ,return 4           //~v6f4I~
-    UTRACEP("%s:converter=%x\n",UTT,Pconverter);          //~v6f4I~//~vbB9R~
+//  UTRACEP("%s:converter=%x\n",UTT,Pconverter);          //~v6f4I~//~vbB9R~//~v7i2R~
+    UTRACEP("%s:converter=%p\n",UTT,Pconverter);                   //~v7i2I~
     api=Spfuncclose;                                               //~v6f4I~
     (*api)((UConverter *)Pconverter);      //ucnv_close            //~v6f4I~
     return rc;                                                     //~v6f4I~
@@ -4505,7 +4507,8 @@ int ucvext_icureset(int Popt,ULPTR Pconverter)                     //~v6hhI~
     int rc=0;                                                      //~v6f3I~
 //***********************                                          //~v6f3I~
     ICU_INITCHK(8);    //if icuinit not called ,return 4           //~v6f3I~
-    UTRACEP("%s:converter=%x\n",UTT,Pconverter);          //~v6f3I~//~vbB9R~
+//  UTRACEP("%s:converter=%x\n",UTT,Pconverter);          //~v6f3I~//~vbB9R~//+v7i2R~
+    UTRACEP("%s:converter=%p\n",UTT,Pconverter);                   //+v7i2I~
     api=Spfuncreset;                                               //~v6f3I~
     (*api)((UConverter *)Pconverter);      //ucnv_open             //~v6f3I~
     return rc;                                                     //~v6f3I~
@@ -4544,7 +4547,7 @@ int ucvext_icugetmbconverter(int Popt,char *Pcharset,ULPTR *Ppconverter)//~v6hhI
         	ucvext_icuclose(0,(ULPTR)pconverter);	//available chk only//~v6hhI~
         rc=0;                                                      //~v6f3I~
     }                                                              //~v6f3I~
-    UTRACEP("%s:rc=%d,charset=%s,converter=%x,Ppconverter=%x\n",UTT,rc,Pcharset,pconverter,Ppconverter);//~v6f9I~//~vbB9R~
+    UTRACEP("%s:rc=%d,charset=%s,converter=%p,Ppconverter=%p\n",UTT,rc,Pcharset,pconverter,Ppconverter);//~v6f9I~//~vbB9R~//+v7i2R~
     return rc;                                                     //~v6f3I~
 }//ucvext_icugetmbconverter                                        //~v6f3I~
 //*************************************************************************//~v6f3M~

@@ -1,4 +1,4 @@
-//*CID://+v7etR~:                             update#=   96;       //~v7etR~
+//*CID://+vaviR~:                             update#=  107;       //~vaviR~
 //*************************************************************
 //*uedit.c                                                         //~v022R~
 //*  unumedit,utimeedit,uitoa10,ucmdparmedit,uwordrep              //~v066R~
@@ -6,6 +6,9 @@
 //*  ugetnumrange2 ugetnumrange3                                   //~v5fxR~
 //*  ux2is                                                         //~v79pI~
 //*************************************************************
+//vavi:261101 xfs;(BUG) chksum is changed to 8 byte by ULONG. It resulted chksum unmatch chksum unmatch at restore.//~vaviI~
+//            windows chksum is 4 byte. back to it also LNX.       //~vaviI~
+//v7ik:261021 evaluate correctly output area size for ucmdparmedit //~v7ikI~
 //v7et:250805 TC calc suuports DOWRD hex data                      //~v7etI~
 //v79p:240203 add ux2is(get int[] from hex string 0x__,X___,u___ fmt with any spliter//~v79pI~
 //v771:230323 sys/timeb.h is not found on ARM                      //~v771I~
@@ -481,6 +484,7 @@ int ucmdparmedit(int Popt,char *Pcmd,char *Popd,char **Popdv,char **Presult)//~v
     char   *parseopd=NULL;                                              //~v129R~//~v5h6R~
     char *pfnm,*pfnm2;                                             //~v6qgR~
     int swremainingused=0;                                         //~v6qgI~
+    int lenfnp=0;                                                  //~v7ikI~
 //*******************                                           //~5A14M~
     if (!Popd)                                                     //~v5iuR~
         Popd="";                                                   //~v5iuR~
@@ -488,6 +492,7 @@ int ucmdparmedit(int Popt,char *Pcmd,char *Popd,char **Popdv,char **Presult)//~v
     {                                                              //~v6qgI~
         pfnm=*Presult;                                             //~v6qgI~
         pfnm2=pfnm+strlen(pfnm)+1;                                 //~v6qgI~
+        lenfnp=(int)(strlen(pfnm)+strlen(pfnm2));                  //~v7ikR~
     }                                                              //~v6qgI~
     else                                                           //~v6qgI~
         pfnm=pfnm2=0;                                              //~v6qgR~
@@ -508,7 +513,9 @@ int ucmdparmedit(int Popt,char *Pcmd,char *Popd,char **Popdv,char **Presult)//~v
         UPARSECMDRC(UPCMD_ASIS,Popd,&opdno,&parseopd,&parsev,0);//no drop ",no delmt//~v129R~
     }                                                              //~v125I~
 //  rlen+=(int)strlen(Pcmd)+2+80;//80 is for dup parm(%2 %2 etc)   //~v125I~//~v6qgR~
-    rlen+=(int)strlen(Pcmd)+2+rlen*2+_MAX_PATH;//rlen*2 is for dup parm(%2 %2 etc),_MAX_PATH for %0//~v6qgI~
+//  rlen+=(int)strlen(Pcmd)+2+rlen*2+_MAX_PATH;//rlen*2 is for dup parm(%2 %2 etc),_MAX_PATH for %0//~v6qgI~//~v7ikR~
+    rlen+=lenfnp;                                                  //~v7ikI~
+    rlen=(int)strlen(Pcmd)+(rlen+3)*opdno+256; //for the case %@ all//~v7ikR~
     len=rlen+opdno;                                                //~v125I~
     pout=UALLOCM((UINT)len);                                       //~v125I~
     UALLOCCHK(pout,UALLOC_FAILED);                              //~5A14I~
@@ -1086,6 +1093,26 @@ int ux2l(char *Phex,ULONG *Ppulong)                                //~v025R~
     *Ppulong=USTR2UL(wk10);                                        //~v6q3I~
     return 0;                                                      //~v025I~
 }//ux2l                                                            //~v025I~
+//******************************************************************//~vaviI~
+//* get UINT from hex digit string                                 //~vaviR~
+//* return:0:ok,4 hex value err                                    //~vaviI~
+//******************************************************************//~vaviI~
+int ux2ui(char *Phex,UINT *Ppuint)                                 //+vaviR~
+{                                                                  //~vaviI~
+    char wk10[10];                                                 //~vaviI~
+    char wk5[5];                                                   //~vaviI~
+//********************                                             //~vaviI~
+    int len=(int)strnlen(Phex,8);                                  //~vaviI~
+	int numlen=unumlen(Phex,UNUMLEN_HEX,len);                      //~vaviI~
+    memset(wk10,'0',8);                                            //~vaviI~
+    memcpy(wk10+8-numlen,Phex,(size_t)numlen);                     //~vaviI~
+    if ((len=ugethex(wk10,wk5,8))<0)                               //~vaviI~
+        return -1;                                                 //~vaviI~
+    UINT ui=UBESTR2UL4(wk5);                                       //~vaviI~
+    *Ppuint=ui;                                                    //~vaviI~
+    UTRACEP("%s:str=%s,uint=%08x\n",UTT,Phex,ui);                  //~vaviI~
+    return 0;                                                      //~vaviI~
+}//ux2ui                                                           //~vaviI~
 #ifdef INT64SUPP                                                   //~v5k2I~
 //******************************************************************//~v5k2I~
 //* convert hex digit to binary long long                          //~v5k2I~
@@ -1867,7 +1894,7 @@ int ugethexll(int Popt,char *Pstr,int Plen,long long *Pll)         //~v7etI~
 	    if (len>15)                                                //~v7etI~
     		return 4;                                              //~v7etI~
     	hexstr[0]='0';                                             //~v7etI~
-        memcpy(hexstr+1,Pstr,(size_t)len);                         //+v7etR~
+        memcpy(hexstr+1,Pstr,(size_t)len);                         //~v7etR~
     	hexlen=ugethex(hexstr,hexbin,len+1);                       //~v7etI~
     }                                                              //~v7etI~
     else                                                           //~v7etI~
@@ -1888,7 +1915,7 @@ int ugethexll(int Popt,char *Pstr,int Plen,long long *Pll)         //~v7etI~
     ll>>=(8-hexlen)*8;                                             //~v7etI~
 //  printf("return ll=%016llx\n",ll);                              //~v7etI~
     UTRACEP("%s:str=%s,ll=%016llx\n",UTT,Pstr,ll);                 //~v7etR~
-    *Pll=(long long)ll;                                            //+v7etR~
+    *Pll=(long long)ll;                                            //~v7etR~
     return 0;                                                      //~v7etI~
 }                                                                  //~v7etI~
 //*************************************************************************//~v7etI~

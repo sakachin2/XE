@@ -1,8 +1,10 @@
-//*CID://+v7ewR~:                             update#=  463;       //~v7ewR~
+//*CID://+vbG4R~:                             update#=  472;       //~vbG4R~
 //*************************************************************
 //*xecalc.c
 //* basic calc
 //*************************************************************
+//vbG4:261013 githubPatch#2:                                       //~vbG4I~
+//vbF2:260720 support android currentTimeMills(unit miliseconds) by /M//~vbF2I~
 //v7ew:250806 Not v7eu, use display format option 'W'              //~v7ewI~
 //v7ev:250805 XBC:bug for xWORD-xDWORD                             //~v7evI~
 //v7eu:250805 XBC suuports DOWRD hex data(not .. fmt)              //~v7euI~
@@ -144,6 +146,7 @@
 #define UCALC_GBL	//for ucalc.h define gbl                       //~v5f9I~
 #include <ucalc.h>                                                 //~v314I~
 #include <ucalc2.h>                                                //~v50eI~
+#include <ustring.h>                                               //+vbG4I~
 
 //*******************************************************
 #define CALC_CONV2SEC     0x0100       //time conversion to x/o/d/z
@@ -151,6 +154,8 @@
 #define CALC_OPD2SEC      0x0400       //time +/- second
 #define CALC_OPD1SEC      0x0800       //time +/- second
 #define CALC_CONVTYPEMASK 0x00ff       //time +/- second
+                                                                   //~vbG4I~
+#define OUTCMDSZ 256                                               //~vbG4I~
                                                                    //~v5drI~
 #define MINUSSIGN   '-'                                            //~v5drR~
 typedef struct _OPDVALUE{                                          //~v6K3I~
@@ -222,7 +227,8 @@ int ucalc_bcmain(UCHAR *Pcmdstr,UCHAR *Presultstr)                 //~v57JI~
     char rval[UCALC_MAXRESULTLEN];                                 //~v5f9I~
     char varval[256];                                              //~v5f9I~
     char *pdelmt,*pc;
-    UCHAR outcmdstr[256];                                          //~v573I~
+//  UCHAR outcmdstr[256];                                          //~v573I~//~vbG4R~
+    UCHAR outcmdstr[OUTCMDSZ];                                     //~vbG4I~
     UCHAR outdays[32];                                             //~v6K5I~
     int parmopt;                                                   //~v5drI~
     int xresdispsw=0;                                              //~v5duR~
@@ -431,8 +437,17 @@ int ucalc_bcmain(UCHAR *Pcmdstr,UCHAR *Presultstr)                 //~v57JI~
     }                                                              //~v5e3I~
 //if (lvt1[1]==UCALC_DWORDID || lvt2[1]==UCALC_DWORDID)            //~v5djR~
 //if (lvt1[1]>=UCALC_DWORDID || lvt2[1]>=UCALC_DWORDID)            //~v5e9R~
+	if (convtype==DATATYPE_MILISEC)                                //~vbF2I~
+        if (lvt1[1]!=UCALC_DWORDID) //conv 'M' assume dword data   //~vbF2I~
+        {                                                          //~vbF2I~
+            lvt1[2]=lvt1[0];                                       //~vbF2I~
+            lvt1[0]=0;                                             //~vbF2I~
+            lvt1[1]=UCALC_DWORDID;                                 //~vbF2I~
+        }                                                          //~vbF2I~
   if (functype!='?'                                                //~v5e9I~
-  &&  (lvt1[1]>=UCALC_DWORDID || lvt2[1]>=UCALC_DWORDID))          //~v5e9I~
+//&&  (lvt1[1]>=UCALC_DWORDID || lvt2[1]>=UCALC_DWORDID))          //~v5e9I~//~vbF2R~
+//&&  (lvt1[1]>=UCALC_DWORDID || lvt2[1]>=UCALC_DWORDID || convtype==DATATYPE_MILISEC))//~vbF2R~
+  &&  (lvt1[1]>=UCALC_DWORDID || lvt2[1]>=UCALC_DWORDID))          //~vbF2I~
   {                                                                //~v50eI~
     int rc3;                                                       //~v7euI~
 //   if (bc_dweditnum(functype,convtype,lvt1,rval))                //~v7euR~
@@ -468,7 +483,7 @@ int ucalc_bcmain(UCHAR *Pcmdstr,UCHAR *Presultstr)                 //~v57JI~
     	convtype='D';                                              //~v5e9I~
     switch(convtype)
     {
-    case 'W':     //convert to HEX value(not dword)                //+v7ewI~
+    case 'W':     //convert to HEX value(not dword)                //~v7ewI~
     case 'X':     //convert to HEX value
 //        len=sprintf(rval,"x%lX",lvt1[0])-1;                      //~v56vR~
 //        if (len%2)  //odd number with top x                      //~v56vR~
@@ -510,6 +525,16 @@ int ucalc_bcmain(UCHAR *Pcmdstr,UCHAR *Presultstr)                 //~v57JI~
         if (bc_edittod(rval,lvt1))                                 //~v50tR~
         	return 4;                                              //~v50tI~
     	break;                                                     //~v50fI~
+//    case DATATYPE_MILISEC:     //'M' convert TOD by milisec      //~vbF2R~
+//        if (lvt1[1]!=UCALC_DWORDID) //conv 'M' assume dword data //~vbF2R~
+//        {                                                        //~vbF2R~
+//            lvt1[2]=lvt1[0];                                     //~vbF2R~
+//            lvt1[0]=0;                                           //~vbF2R~
+//            lvt1[1]=UCALC_DWORDID;                               //~vbF2R~
+//        }                                                        //~vbF2R~
+//        if (bc_edittod(rval,lvt1))                               //~vbF2R~
+//            return 4;                                            //~vbF2R~
+//        break;                                                   //~vbF2R~
     case 'S':     //convert TOD                                    //~v7asI~
         if (bc_surrogate(rval,lvt1))                               //~v7asI~
         	return 4;                                              //~v7asI~
@@ -619,7 +644,8 @@ int bc_opdchk(UCHAR *Pcmdstr,UCHAR *Poutcmdstr,int *Pfunctype,int *Pconvtype,lon
         if (!*pc)	//$n only                                      //~v5f9M~
         {                                                          //~v5f9M~
         	*Pfunctype=UCALC_LISTFUNC;                             //~v5f9M~
-            strcpy(Poutcmdstr,Pcmdstr);                            //~v5f9I~
+//          strcpy(Poutcmdstr,Pcmdstr);                            //~v5f9I~//~vbG4R~
+            UstrncpyZ(Poutcmdstr,Pcmdstr,OUTCMDSZ);                //~vbG4I~
             return 0;                                              //~v5f9M~
         }                                                          //~v5f9M~
         if (*pc=='=')                                              //~v5f9R~
@@ -735,6 +761,7 @@ int bc_opdchk(UCHAR *Pcmdstr,UCHAR *Poutcmdstr,int *Pfunctype,int *Pconvtype,lon
             &&  convtype!='U'
             &&  convtype!='T'
             &&  convtype!='L'   //clock conversion                 //~v50jR~
+            &&  convtype!=DATATYPE_MILISEC //'M'   //clock conversion//~vbF2R~
             &&  convtype!='S'   //clock conversion                 //~v7asI~
             &&  convtype!='V'   //Vnn                              //~v5e3I~
             &&  convtype!='R'   //Round option                     //~v5e3I~

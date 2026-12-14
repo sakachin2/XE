@@ -1,7 +1,10 @@
-//*CID://+vavpR~:                             update#=  106;       //~vavpR~
+//*CID://+vbGvR~:                             update#=  113;       //+vbGvR~
 //****************************************************************
 //xepan22.h
 //****************************************************************
+//vbGv:261118 utf8 filename not partial green ;multiple u8 path    //+vbGvI~
+//vbGr:261117 filename list; path is green on list, but enter show partial green//~vbGrI~
+//vbGk:261110 =1/=2 panel; filename contins " cause err for edit   //~vbGkI~
 //vavp:140426 (vaub for Win)maintain ddfmt for pan fnmlist and util panel//~vavpI~
 //vavc:140421 (Win)unicode support(UD fmt string)                  //~vavaI~
 //vava:140410 (Win)unicode support(UD fmt string)                  //~vavaI~
@@ -36,13 +39,17 @@
 #endif                                                             //~v557R~
 //**************************************************************** //~v61rI~
 typedef struct _UP300LIST {						//stack cmd                   ,//~v61rM~
-						UQUEE   U3Lqelem;   //fifo q                          ,//~v61rM~
+						UQUEE   U3Lqelem;   //fifo q               //~vbGkR~
                         int     U3Lflag;	                       //~v61cI~  ,//~v61rM~
 #define U3LFCMDMASK      0x00ff                                    //~v61cR~  ,//~v61rM~
 #define U3LFCMDBINCMD    'b'                                       //~v61cI~  ,//~v61rM~
 #define U3LFCMDBINLCMD   '3'                                       //~v61cR~  ,//~v61rM~
-#define U3LFSPACEEMBEDED 0x0100                                    //~v61cI~  ,//~v61rM~
+#define U3LFSPACEEMBEDED 0x0100     //include ' ,;"', to be enclosed//~vavpR~
 #define U3LFPARM         0x0200                                    //~v61cI~  ,//~v61rM~
+#define U3LFDQEMBEDED    0x0400    //include '"'                   //~vbGkI~
+#define U3LFSETLCCT    0x010000    //fnmlc/codepage was set,requires parsein if need//~vbGkR~
+#define U3LFLCCTEXP    0x020000    //fnlc/codepage was expanded by SPACE/DQ embeding//~vbGkR~
+#define U3LFDQEXPANDED 0x040000    //doubled " by enclosing        //~vbGkI~
                                                                    //~va00I~
 #ifdef UTF8SUPPH                                                   //~va00I~
 #define U3LFDRAW         0x1000    //editcmd at drawing            //~va00R~
@@ -168,8 +175,10 @@ int panfnlgetstartplhoffs(PUCLIENTWE Ppcw,PULINEH *Ppplh,int *Ppoffset,int Popt)
 //	int pan300stacksetctfromcmdbuffsub(int Popt,char *Ppu8,char *Pplc,char *Ppct,int Pbuffsz);//~vaubR~
   	int pan300stacksetctfromcmdbuffsub(int Popt,char *Ppu8,char *Pplc,char *Ppct,int Pbuffsz,//~vaubR~
     		char *Pdddata,char *Pdddbcs,char *Pddcode,int Pddbuffsz,int *Pddlen);//~vaubR~
+    #define P3SCCBSO_SETPATH            0x01 //set codetbl same in the path//~vbGrI~
 #endif                                                             //~va00I~
-//#ifdef LNX                                                         //~vaubI~//+vavpR~
-#if defined(LNX) || defined(W32UNICODE)                            //~vavaI~//+vavpI~
+//#ifdef LNX                                                         //~vaubI~//~vavpR~
+#if defined(LNX) || defined(W32UNICODE)                            //~vavaI~//~vavpI~
 int panutillf2dd(int Popt,PUCLIENTWE Ppcw,PUPANELL Ppupl,PUSCRD Ppsd,int Prow,int Pfldno,int Plclen);//~vaubI~
 #endif                                                             //~vaubI~
+int setPathCodetblDD(int Popt,char *Pdddata0,char *Pdddbcs0,char *Pddcode0,int Poffs,int Plen);//+vbGvI~
