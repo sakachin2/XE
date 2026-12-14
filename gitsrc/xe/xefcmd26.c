@@ -1,8 +1,10 @@
-//*CID://+vbDvR~:                             update#=  866;       //~vbDvR~
+//*CID://+vbGTR~:                             update#=  870;       //~vbGTR~
 //*************************************************************
 //*xefcmd2.c                                                       //~v53FR~
 //*  find/change/exclude                                           //~v11kR~
 //****************************************************************////~v438R~
+//vbGT:261214 (github issue) change word P'>>>' append unpreditable invalid char//~vbGTI~
+//vbGS:261214 (github issue) cvhenge -g cmd err for cpu8 file;  c "[0-9]+" "N" -g//~vbGSI~
 //vbDv:250809 find cvmd;not found if lrecl<srch word ucs4 size(3) when search word is \x______ on utf8 file.//~vbDvI~
 //vbAd:240608 lnx: compiler warning; stringop-override for UDDattrflag//~vbAdI~
 //vbr1:200615 ARM compiler warning                                 //~vbr1I~
@@ -227,8 +229,8 @@ int linesrchstring(PUCLIENTWE Ppcw,PULINEH *Ppplh,int *Ppoffset,int Plocatesw,//
         swebcfile=PFH_ISEBC(pfh);                                  //~va50I~
 	    swutf8file=FILEUTF8MODE(pfh);                              //~vbDvI~
         if (swutf8file)                                            //~vbDvI~
-			if (fcmdsetupddsrchUCS(0))                             //+vbDvR~
-            	return 8;                                          //+vbDvI~
+			if (fcmdsetupddsrchUCS(0))                             //~vbDvR~
+            	return 8;                                          //~vbDvI~
     }                                                              //~va50I~
     else                                                           //~va50I~
     	pfh=0;                                                     //~va50I~
@@ -3565,7 +3567,8 @@ int wordrep(PUCLIENTWE Ppcw,PULINEH Pplh,int Poffset)           //~5107R~
         repwordlen=Srepwordlen;                                    //~v49bI~
 #ifdef UTF8UCS2                                                    //~va20I~
 		ddlen=fcmdisddsrch(SEARCH_CHANGE,Ppcw,&prwdd,&prwdbcs);    //~va20I~
-        if (ddlen)                                                 //~va20I~
+//      if (ddlen)                                                 //~va20I~//~vbGSR~
+        if (ddlen && !(Sfindopt & FINDOPT_GREP))                   //~vbGSR~
             srchlen=Sucswordlen;                                   //~va20I~
         else                                                       //~va20I~
 			memset(rwdbcs,0,sizeof(rwdbcs));	//pointed by prwdbcs//~va20I~
@@ -3598,7 +3601,13 @@ int wordrep(PUCLIENTWE Ppcw,PULINEH Pplh,int Poffset)           //~5107R~
         repword=Srepword;                                          //~v0avI~
 #ifdef UTF8UCS2                                                    //~va20M~
 //  	Srepwordlen=strlen(Srepword);	//for not utf8 file        //~va20M~//~vb2pR~
+      if (Sfindopt & FINDOPT_GREPPTARGET   //change target is P'..' pattern//~vbGTI~
+      &&  Sulsrchsw!=LINE_SAMESRCH)  //!SMAELINE                   //+vbGTR~
+      	repwordlen=Srepwordlen;		//xefcmd2 set Srepwordlen-=3;  //~vbGTI~
+      else                                                         //~vbGTI~
     	Srepwordlen=(int)strlen(Srepword);	//for not utf8 file    //~vb2pI~
+      	UTRACER("repwordlen=%d,Srepwordlen=%d",repwordlen,Srepwordlen);//~vbGTI~
+                                                                   //~vbGTI~
 #ifdef UTF8EBCD	  //raw ebcdic file support                        //~va50I~
       	if (swebcfile)                                             //~va50I~
       	{                                                          //~va50I~

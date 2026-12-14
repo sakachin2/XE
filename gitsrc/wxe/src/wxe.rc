@@ -1,5 +1,6 @@
-//*CID://+vbj2R~:                             update#=   20;       //~vbj2R~
+//*CID://+vbGQR~:                             update#=   21;       //+vbGQR~
 //******************************************************************************//~vbj2I~
+//vbGQ:261214 wxe help shows v1.29                                 //+vbGQI~
 //vbj2:180424 popup menu on cmd history list                       //~vbj2I~
 //vbdp:171125 (wxe)del MRU menu, it is supported by =1/=2          //~vbdpI~
 //vbd2:171114 (Wxe)Add SelectAll menuitem                          //~vbd2I~
@@ -148,11 +149,11 @@ IDR_FLOATING_CHL MENU DISCARDABLE                                  //~vbj2I~
 BEGIN                                                              //~vbj2I~
     POPUP "Floating"                                               //~vbj2I~
     BEGIN                                                          //~vbj2I~
-        MENUITEM "x:Exec on Under",              ID_CHL_EXE_CLOSED //+vbj2I~
-        MENUITEM "X:     on Current",            ID_CHL_EXE_CURRENT//+vbj2M~
-        MENUITEM "y:     on Split",              ID_CHL_EXE_SPLIT  //+vbj2M~
-        MENUITEM SEPARATOR                                         //+vbj2I~
-        MENUITEM "s:Set on Under",               ID_CHL_SET_CLOSED //+vbj2R~
+        MENUITEM "x:Exec on Under",              ID_CHL_EXE_CLOSED //~vbj2I~
+        MENUITEM "X:     on Current",            ID_CHL_EXE_CURRENT//~vbj2M~
+        MENUITEM "y:     on Split",              ID_CHL_EXE_SPLIT  //~vbj2M~
+        MENUITEM SEPARATOR                                         //~vbj2I~
+        MENUITEM "s:Set on Under",               ID_CHL_SET_CLOSED //~vbj2R~
         MENUITEM "S:    on Current",             ID_CHL_SET_CURRENT//~vbj2I~
         MENUITEM "t:    on Split",               ID_CHL_SET_SPLIT  //~vbj2I~
         MENUITEM SEPARATOR                                         //~vbj2I~
@@ -180,7 +181,7 @@ CAPTION "wxe version"
 FONT 10, "Microsoft Sans Serif"
 BEGIN
     ICON            IDI_MAINFRAME,IDC_STATIC,11,17,20,20
-    LTEXT           "wxe Version 1.29",IDC_STATIC,40,10,119,8,SS_NOPREFIX//~@@@@R~//~vbd1R~
+    LTEXT           "wxe Version 1.30",IDC_STATIC,40,10,119,8,SS_NOPREFIX//~@@@@R~//~vbd1R~//+vbGQR~
     LTEXT           "Copyright (C) 2005",IDC_STATIC,40,25,119,8
     DEFPUSHBUTTON   "OK",IDOK,178,7,50,14,WS_GROUP
 END

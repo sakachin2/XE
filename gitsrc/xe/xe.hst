@@ -1,3 +1,11 @@
+//vbGT:261214 (github issue) change word P'>>>' append unpreditable invalid char
+//            xedfcmd26.c
+//vbGS:261214 (github issue) chenge -g cmd err for cpu8 file;  c "[0-9]+" "N" -g
+//            xedfcmd26.c
+//vbGR:261214 bug of vbG9(#08); fullpath contains \ wor windows
+//            xfg.c 
+//vbGQ:261214 wxe help shows v1.29 (github issue)
+//            wxe.rc
 //vbGP:261211 ^(send) dlcmd supports copy file from dir to dir
 //            xedlcmd6.c
 //vbGN:261210 LNX;display utf8 

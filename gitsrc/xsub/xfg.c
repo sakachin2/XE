@@ -1,7 +1,8 @@
-//*CID://+vaveR~:                             update#=  778;       //~vaveR~
+//*CID://+vbGRR~:                             update#=  783;       //~vbGRR~
 //***********************************************************
 //* xfg     : grep for binary file                                 //~v118R~
 //***********************************************************
+//vbGR:261214 bug of vbG9(#08); fullpath contains \ wor windows    //~vbGRI~
 //vbG9:261018 githubPatch#8:*************************************************************//~vbG9I~
 //vbG4:261013 githubPatch#2:*******************************************************************//~vbG4I~
 //vavh:261008 xfg;(BUG)wildcard /fmask was not effective( dir      //~vavhI~
@@ -150,6 +151,7 @@
     #include <uque.h>                                              //~va9xI~
     #include <utf.h>                                               //~van0R~
     #include <ustring.h>                                           //~va9xI~
+    #include <uparse.h>                                            //~vbGRI~
 //*********************************************************************
 #define MAXWORDNO       100                                        //~v1.1R~
 #define MAXWORDLEN      127                                        //~v1.1I~
@@ -757,7 +759,7 @@ int main(int parmc,char *parmp[])
         }                                                          //~v1.1R~
     }                                                              //~v118I~
   }//not grep only                                                 //~v119I~
-  	UTRACER("Sgrepword=%s,Sgrepwordlen=%d",Sgrepword,Sgrepwordlen);//~vbG9I~//~vbG4R~//+vaveR~
+  	UTRACER("Sgrepword=%s,Sgrepwordlen=%d",Sgrepword,Sgrepwordlen);//~vbG9I~//~vbG4R~//~vaveR~
     if (Sgrepwordlen>=MAX_GREPWORDLEN)                             //~vbG9M~
     	return errTooLongParm(Sgrepword);                         //~vbG9M~//~vbG4R~
     int opt2=UPCMCO_MSG/*issue warning msg if err*/;               //~vbG9I~
@@ -1734,12 +1736,19 @@ int grepsub(char *Pfnm)                                            //~v1.1I~
     Sswgrepsub=1;                                                  //~vak3I~
     fflush(stdout);                                                //~v1.1I~
     fflush(stderr);                                                //~v1.1I~
-    int opt=UPCMCO_MSG/*issue warning msg if err*/|UPCMCO_DQENCLOSE/*/string will be used encloseded by DoubleQuote*/;//~vbG9I~//~vbG4R~
-	int rc2=uprocChkMetaChar(opt,Pfnm);                           //~vbG9I~//~vbG4R~
-    if (rc2==4)	//err when enclosed by "                           //~vbG9I~
-    	return 4;                                                  //~vbG9I~
-#define UPCMCO_MSG         0x01         //issue warning msg if err //~vbG9I~
-#define UPCMCO_DQENCLOSE   0x02         //string will be used encloseded by DoubleQuote(")//~vbG9I~
+//  int opt=UPCMCO_MSG/*issue warning msg if err*/|UPCMCO_DQENCLOSE/*/string will be used encloseded by DoubleQuote*/;//~vbG9I~//~vbG4R~//~vbGRR~
+//	int rc2=uprocChkMetaChar(opt,Pfnm);                           //~vbG9I~//~vbG4R~//~vbGRR~
+//  if (rc2==4)	//err when enclosed by "                           //~vbG9I~//~vbGRR~
+//  	return 4;                                                  //~vbG9I~//~vbGRR~
+#ifdef AAA                                                         //~vbGRI~
+    char fnmenc[_MAX_PATH];       //enclosed filename              //+vbGRM~
+	int rc2=uparsein(Pfnm,fnmenc,(int)sizeof(fnmenc),0/*delmt*/,'\"');//~vbGRR~
+    if (rc2==4)	//buff ovf                                         //~vbGRI~
+    	return 4;                                                  //~vbGRI~
+    UTRACER("enclosed=%s",fnmenc);                                 //~vbGRI~
+    if (rc2!=0)  //enclosed                                        //~vbGRR~
+    	Pfnm=fnmenc;                                               //~vbGRI~
+#endif                                                             //~vbGRI~
 //if (Sgreponlysw)                                                 //~v11dR~
     caseid="";                                                     //~vak3I~
   if (Sgrepsw==2)                                                  //~v11dI~

@@ -1,6 +1,6 @@
-UTF8 encoding ||*CID:||+130FR~:                             update#=  866;||+130FR~
+UTF8 encoding ||*CID:||+130FR~:                             update#=  867;||~130FR~
 ######################################################################
-[English]    v1.30F   2026/12/13                                      ||+130FR~
+[English]    v1.30F   2026/12/13                                      ||~130FR~
 
 An easy-to-use editor for programmers who work on both mainframes (also useful for editing SPF files) and PCs.||~v130I~
 A hybrid of the host's SPF and the convenient key operations of a PC EDITOR.||~v130I~
@@ -795,32 +795,33 @@ How to execute.
        -xfg                                                           ||~130ER~
           (Bug) the handling of the x5c (\) character in search strings.||~130ER~
           Apply the /F (include) and /X (exclude) options to all hierarchy levels.||~130ER~
-######################################################################||+130FI~
-130F:2026/12/13                                                       ||+130FI~
-     1.BUGs                                                           ||+130FI~
-       -Submit cmd.                                                   ||+130FI~
-        Specifying "**" in a filename results in a permission error.  ||+130FI~
-                                                                      ||+130FI~
-     2.Additional function.                                           ||+130FI~
-       - URL encoding/decoding support.                               ||+130FI~
-       -FTP functionality removed.                                    ||+130FI~
-       - Supports filenames containing special characters such as spaces,||+130FI~
-         commas, backslashes (\), and double quotes (").              ||+130FI~
-       -On =A pannel, support for UTF-8 strings and Unicode in `\uxxxx` format||+130FI~
-        in the shortcut key settings.                                 ||+130FI~
-       - Added a file/directory copy feature between directories, triggered by "^" (send filename).||+130FI~
-                                                                      ||+130FI~
-     3.Miscellaneous.                                                 ||+130FI~
-       -Review of buffer overflows, etc.                              ||+130FI~
-       -When running on a Linux virtual console (Ctrl+Alt+Fx: tty1-tty6):||+130FI~
-        Since changing the key-to-string mappings requires root permissions,||+130FI~
-        do not modify them and use the default values instead.        ||+130FI~
-        Accordingly the use of Ctrl/Alt/Shift modifier keys will not work.||+130FI~
-                                                                      ||+130FI~
-     4.Tools                                                          ||+130FI~
-       -xfg                                                           ||+130FI~
-         .-f (file name selection) option was not working for directories.||+130FI~
-       -xfs                                                           ||+130FI~
-         .A checksum mismatch occurs at restore.                      ||+130FI~
-         .Support for %n (Windows) / $n (Linux) in subfile name specifications||+130FI~
-          (n:number of digits for the subfile sequence number).       ||+130FI~
+######################################################################||~130FI~
+130F:2026/12/13                                                       ||~130FI~
+     1.BUGs                                                           ||~130FI~
+       -Submit cmd.                                                   ||~130FI~
+        Specifying "**" in a filename results in a permission error.  ||~130FI~
+       -Github issues(CHAnge cmd of pattern "C [x-x]+ yy -g" or "C xx P'yy'" fails)||+130FI~
+                                                                      ||~130FI~
+     2.Additional function.                                           ||~130FI~
+       - URL encoding/decoding support.                               ||~130FI~
+       -FTP functionality removed.                                    ||~130FI~
+       - Supports filenames containing special characters such as spaces,||~130FI~
+         commas, backslashes (\), and double quotes (").              ||~130FI~
+       -On =A pannel, support for UTF-8 strings and Unicode in `\uxxxx` format||~130FI~
+        in the shortcut key settings.                                 ||~130FI~
+       - Added a file/directory copy feature between directories, triggered by "^" (send filename).||~130FI~
+                                                                      ||~130FI~
+     3.Miscellaneous.                                                 ||~130FI~
+       -Review of buffer overflows, etc.                              ||~130FI~
+       -When running on a Linux virtual console (Ctrl+Alt+Fx: tty1-tty6):||~130FI~
+        Since changing the key-to-string mappings requires root permissions,||~130FI~
+        do not modify them and use the default values instead.        ||~130FI~
+        Accordingly the use of Ctrl/Alt/Shift modifier keys will not work.||~130FI~
+                                                                      ||~130FI~
+     4.Tools                                                          ||~130FI~
+       -xfg                                                           ||~130FI~
+         .-f (file name selection) option was not working for directories.||~130FI~
+       -xfs                                                           ||~130FI~
+         .A checksum mismatch occurs at restore.                      ||~130FI~
+         .Support for %n (Windows) / $n (Linux) in subfile name specifications||~130FI~
+          (n:number of digits for the subfile sequence number).       ||~130FI~
